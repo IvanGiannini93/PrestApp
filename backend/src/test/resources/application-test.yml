@@ -1,15 +1,15 @@
+# La conexión a la base la provee Testcontainers (TestcontainersConfiguration + @ServiceConnection).
 spring:
-  datasource:
-    url: jdbc:postgresql://localhost:5432/prestapp_test
-    username: prestapp
-    password: prestapp
-
   jpa:
     hibernate:
-      ddl-auto: create-drop
+      ddl-auto: validate
 
   flyway:
-    enabled: false
+    enabled: true
+
+  mail:
+    host: localhost
+    port: 3025
 
 app:
   jwt:

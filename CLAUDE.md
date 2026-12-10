@@ -15,7 +15,7 @@ cd frontend && npm install && npm run dev    # http://localhost:5173 (proxy /api
 
 # Backend
 cd backend && mvn -q compile                          # compilar
-cd backend && mvn test                                # todos los tests (requieren Postgres, ver Trampas)
+cd backend && mvn test                                # todos los tests (requieren Docker: Testcontainers)
 cd backend && mvn test -Dtest=PrestAppApplicationTests            # un test
 cd backend && mvn test -Dtest=PrestAppApplicationTests#contextLoads  # un método
 
@@ -25,11 +25,11 @@ cd frontend && npm run build                 # único chequeo disponible (no hay
 
 ## Trampas
 
-- **Los tests necesitan Postgres real** (no hay Testcontainers): perfil `test` → `localhost:5432/prestapp_test`.
-  Docker compose solo crea la base `prestapp`; crear la de test una vez:
-  `docker exec prestapp-db psql -U prestapp -c "CREATE DATABASE prestapp_test;"`
-  Si en su lugar corre otro contenedor en el 5432 (ej. `postgres_15`), ahí `prestapp` no es superusuario:
-  crearla con `-U postgres ... "CREATE DATABASE prestapp_test OWNER prestapp;"`.
+- **Los tests necesitan Docker Desktop levantado**: Testcontainers crea un `postgres:15-alpine` efímero (uno por JVM) y Flyway
+  aplica las migraciones reales. No hace falta ninguna base local. Tests de integración nuevos: anotar con `@IntegrationTest`
+  (contexto completo + perfil `test` + `MockMvc`). La primera corrida baja la imagen (~3 min).
+- `testcontainers.version` está fijada en el `pom.xml` (1.21.4): la 1.19.x que trae Boot 3.3.0 usa la API 1.32 de Docker y
+  Docker Desktop actual responde 400 ("Could not find a valid Docker environment"). No bajarla.
 - El backend usa el puerto **8080**; si otro contenedor lo ocupa (ej. un WordPress local), pararlo o arrancar con `--server.port=8081`
   y ajustar el proxy de `frontend/vite.config.js`.
 - En Windows, cortar `mvn spring-boot:run` o `npm run dev` desde un proceso padre puede dejar vivos el `java`/`node` hijos
@@ -38,8 +38,7 @@ cd frontend && npm run build                 # único chequeo disponible (no hay
   y sin el flag la JVM en Windows manda el alias viejo `America/Buenos_Aires`, que Postgres rechaza (`FATAL: invalid value for parameter "TimeZone"`).
   Si corrés los tests desde el IDE sin Maven, agregá esa opción a la VM.
 - Si sobreescribís `-DargLine` en la línea de comandos, reemplaza al del pom: incluí ahí también `-Duser.timezone=...`.
-- En el perfil `test` Flyway está **apagado** y el esquema sale de `ddl-auto: create-drop`: los tests no validan las migraciones.
-  En runtime normal es al revés: Flyway migra y Hibernate hace `validate`, así que una entidad sin su migración rompe el arranque.
+- Flyway migra y Hibernate hace `validate` (en runtime y en tests): una entidad sin su migración rompe el arranque y los tests.
 - Perfil `local` (`backend/src/main/resources/application-local.yml`, gitignored): credenciales SMTP de Gmail. No se activa solo;
   sin él el arranque funciona igual, pero el envío de mails falla.
 - Variables de entorno opcionales: `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `MAIL_*` (hay defaults en `application.yml`).
@@ -53,6 +52,5 @@ cd frontend && npm run build                 # único chequeo disponible (no hay
 
 ## Git
 
-- Ramas históricas `PA-001`…`PA-026` (formato `PA-XXX`, con commits `feat(PA-XXX): ...`).
-  El trabajo reciente se commitea directo en `main` con conventional commits en español sin ID (`feat: ...`, `fix: ...`).
-- Mensajes de commit en español.
+- Una rama `PA-XXX` por ticket (siguiente número libre), commits `feat(PA-XXX): ...` / `fix(PA-XXX): ...` en español.
+- Cada ticket es un issue de GitHub (milestone "Salida a producción"); el PR lleva `Closes #N`. El merge lo hace una persona.
