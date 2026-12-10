@@ -2,6 +2,7 @@ package com.prestapp.domain.repository;
 
 import com.prestapp.domain.model.Pago;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 
@@ -41,4 +42,14 @@ public interface PagoRepository {
      * @return pagos del préstamo
      */
     List<Pago> findByPrestamoId(Long prestamoId);
+
+    /**
+     * Pagos vigentes (no anulados) cobrados entre dos fechas, de préstamos en cualquier estado,
+     * con la cuota y el préstamo cargados.
+     *
+     * @param desde primera fecha de cobro (inclusive)
+     * @param hasta última fecha de cobro (inclusive)
+     * @return pagos del período
+     */
+    List<Pago> findVigentesEntre(LocalDate desde, LocalDate hasta);
 }

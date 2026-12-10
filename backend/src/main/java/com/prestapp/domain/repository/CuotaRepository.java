@@ -98,4 +98,14 @@ public interface CuotaRepository {
      * @return ID del préstamo, si la cuota existe
      */
     Optional<Long> findPrestamoIdByCuotaId(Long cuotaId);
+
+    /**
+     * Cuotas que vencen entre dos fechas, de préstamos en cualquier estado, salvo las de un estado dado.
+     *
+     * @param desde  primera fecha de vencimiento (inclusive)
+     * @param hasta  última fecha de vencimiento (inclusive)
+     * @param estado estado a excluir
+     * @return cuotas del período
+     */
+    List<Cuota> findByFechaVencimientoBetweenAndEstadoNot(LocalDate desde, LocalDate hasta, EstadoCuota estado);
 }
