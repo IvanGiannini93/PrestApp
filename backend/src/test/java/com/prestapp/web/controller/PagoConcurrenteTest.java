@@ -8,6 +8,7 @@ import com.prestapp.infrastructure.external.EmailService;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -19,7 +20,7 @@ import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -27,6 +28,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
  */
 @IntegrationTest
 class PagoConcurrenteTest {
+
+    private static final String EFECTIVO = "{\"medioPago\":\"EFECTIVO\"}";
 
     @Autowired
     private MockMvc mockMvc;
@@ -47,7 +50,7 @@ class PagoConcurrenteTest {
 
         List<Integer> estados = pagarEnParalelo(cuotaId, cuotaId);
 
-        assertThat(estados).containsExactlyInAnyOrder(200, 409);
+        assertThat(estados).containsExactlyInAnyOrder(201, 409);
         JsonNode despues = datos.prestamo(prestamo.get("id").asLong());
         assertThat(despues.get("saldoRestante").decimalValue()).isEqualByComparingTo(new BigDecimal("550.00"));
     }
@@ -59,7 +62,7 @@ class PagoConcurrenteTest {
         List<Integer> estados = pagarEnParalelo(
                 prestamo.at("/cuotas/0/id").asLong(), prestamo.at("/cuotas/1/id").asLong());
 
-        assertThat(estados).containsExactly(200, 200);
+        assertThat(estados).containsExactly(201, 201);
         JsonNode despues = datos.prestamo(prestamo.get("id").asLong());
         assertThat(despues.get("saldoRestante").decimalValue()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(despues.get("estado").asText()).isEqualTo("COMPLETADO");
@@ -70,9 +73,11 @@ class PagoConcurrenteTest {
         long cuotaId = datos.crearPrestamo(1000, 10, 2).at("/cuotas/0/id").asLong();
         String admin = tokens.admin();
 
-        mockMvc.perform(patch("/api/v1/cuotas/{id}/pagar", cuotaId).header("Authorization", admin))
-                .andExpect(status().isOk());
-        mockMvc.perform(patch("/api/v1/cuotas/{id}/pagar", cuotaId).header("Authorization", admin))
+        mockMvc.perform(post("/api/v1/cuotas/{id}/pagos", cuotaId).header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON).content(EFECTIVO))
+                .andExpect(status().isCreated());
+        mockMvc.perform(post("/api/v1/cuotas/{id}/pagos", cuotaId).header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON).content(EFECTIVO))
                 .andExpect(status().isConflict());
     }
 
@@ -99,7 +104,8 @@ class PagoConcurrenteTest {
     private Callable<Integer> pago(long cuotaId, String admin, CountDownLatch largada) {
         return () -> {
             largada.await();
-            return mockMvc.perform(patch("/api/v1/cuotas/{id}/pagar", cuotaId).header("Authorization", admin))
+            return mockMvc.perform(post("/api/v1/cuotas/{id}/pagos", cuotaId).header("Authorization", admin)
+                            .contentType(MediaType.APPLICATION_JSON).content(EFECTIVO))
                     .andReturn().getResponse().getStatus();
         };
     }

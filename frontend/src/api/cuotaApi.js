@@ -5,14 +5,6 @@ import api from './axiosConfig';
  */
 
 /**
- * Registra el pago de una cuota.
- * @param {number} id - ID de la cuota
- * @param {Object} data - Datos del pago (monto)
- * @returns {Promise} Cuota actualizada
- */
-export const registrarPago = (id, data) => api.patch(`/cuotas/${id}/pagar`, data);
-
-/**
  * Obtiene las cuotas pendientes del cliente logueado.
  * @returns {Promise} Lista de cuotas pendientes
  */

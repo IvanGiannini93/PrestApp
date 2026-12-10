@@ -74,6 +74,16 @@ public class TestDatos {
         return objectMapper.readTree(respuesta).get("data");
     }
 
+    /**
+     * Paga una cuota en efectivo.
+     *
+     * @param cuotaId ID de la cuota
+     * @return pago registrado (campo {@code data} de la respuesta)
+     */
+    public JsonNode pagar(long cuotaId) throws Exception {
+        return postAdmin("/api/v1/cuotas/" + cuotaId + "/pagos", "{\"medioPago\":\"EFECTIVO\"}").get("data");
+    }
+
     private JsonNode postAdmin(String url, String body) throws Exception {
         String respuesta = mockMvc.perform(post(url)
                         .header("Authorization", tokens.admin())

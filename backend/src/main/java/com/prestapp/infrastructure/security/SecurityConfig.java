@@ -57,6 +57,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/clientes/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/prestamos/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/cuotas/**").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/pagos/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/reportes/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/mi-prestamo/**").hasRole("CLIENTE")
                         .requestMatchers("/api/v1/mis-cuotas/**").hasRole("CLIENTE")
