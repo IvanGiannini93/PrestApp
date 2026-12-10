@@ -54,7 +54,7 @@ class SecurityErrorResponsesTest {
 
     @Test
     void unClientePidiendoRecursosDeAdminRecibe403() throws Exception {
-        mockMvc.perform(get("/api/v1/clientes").header("Authorization", tokens.cliente("cli@test.com", 999L)))
+        mockMvc.perform(get("/api/v1/clientes").header("Authorization", tokens.cliente("cli-sin-permiso@test.com", null)))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Acceso denegado"));
     }

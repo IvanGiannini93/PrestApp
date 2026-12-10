@@ -27,6 +27,7 @@ public class JwtTokenProvider {
     static final int MIN_SECRET_BYTES = 32;
 
     private static final String CLAIM_DEBE_CAMBIAR_PASSWORD = "pwdChange";
+    private static final String CLAIM_CREDENCIALES_VERSION = "cv";
 
     private final SecretKey secretKey;
     private final long adminExpirationMs;
@@ -63,19 +64,21 @@ public class JwtTokenProvider {
      * @return token JWT firmado
      */
     public String generateToken(String username, Rol rol, Long clienteId) {
-        return generateToken(username, rol, clienteId, false);
+        return generateToken(username, rol, clienteId, false, 0);
     }
 
     /**
-     * Genera un token JWT, marcando si el usuario todavía tiene que cambiar la contraseña.
+     * Genera un token JWT con la versión de credenciales del usuario.
      *
-     * @param username            nombre de usuario
-     * @param rol                 rol del usuario
-     * @param clienteId           ID del cliente (null para admin)
-     * @param debeCambiarPassword si es true, el token solo sirve para cambiar la contraseña
+     * @param username             nombre de usuario
+     * @param rol                  rol del usuario
+     * @param clienteId            ID del cliente (null para admin)
+     * @param debeCambiarPassword  si es true, el token solo sirve para cambiar la contraseña
+     * @param credencialesVersion  versión de credenciales del usuario al emitir el token
      * @return token JWT firmado
      */
-    public String generateToken(String username, Rol rol, Long clienteId, boolean debeCambiarPassword) {
+    public String generateToken(String username, Rol rol, Long clienteId, boolean debeCambiarPassword,
+                                int credencialesVersion) {
         long expirationMs = (rol == Rol.ADMIN) ? adminExpirationMs : clientExpirationMs;
         Date now = new Date();
         Date expiration = new Date(now.getTime() + expirationMs);
@@ -93,8 +96,20 @@ public class JwtTokenProvider {
         if (debeCambiarPassword) {
             builder.claim(CLAIM_DEBE_CAMBIAR_PASSWORD, true);
         }
+        builder.claim(CLAIM_CREDENCIALES_VERSION, credencialesVersion);
 
         return builder.compact();
+    }
+
+    /**
+     * Extrae la versión de credenciales con la que se emitió el token.
+     *
+     * @param token token JWT
+     * @return versión de credenciales (0 si el token no la trae)
+     */
+    public int getCredencialesVersion(String token) {
+        Integer version = getClaims(token).get(CLAIM_CREDENCIALES_VERSION, Integer.class);
+        return version == null ? 0 : version;
     }
 
     /**

@@ -1,6 +1,7 @@
 package com.prestapp.infrastructure.security;
 
 import com.prestapp.domain.model.enums.Rol;
+import com.prestapp.domain.repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -35,6 +36,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     static final String AUTHORITY_CAMBIO_PASSWORD_PENDIENTE = "CAMBIO_PASSWORD_PENDIENTE";
 
     private final JwtTokenProvider jwtTokenProvider;
+    private final UsuarioRepository usuarioRepository;
 
     /**
      * Filtra cada request para validar el token JWT.
@@ -52,7 +54,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = extractToken(request);
 
-        if (token != null && jwtTokenProvider.validateToken(token)) {
+        if (token != null && jwtTokenProvider.validateToken(token) && credencialesVigentes(token)) {
             String username = jwtTokenProvider.getUsername(token);
             Rol rol = jwtTokenProvider.getRol(token);
             Long clienteId = jwtTokenProvider.getClienteId(token);
@@ -73,6 +75,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    /**
+     * El token sigue valiendo solo si el usuario existe y no cambió su contraseña después de emitirlo.
+     */
+    private boolean credencialesVigentes(String token) {
+        return usuarioRepository.findByUsername(jwtTokenProvider.getUsername(token))
+                .map(usuario -> usuario.getCredencialesVersion() == jwtTokenProvider.getCredencialesVersion(token))
+                .orElse(false);
     }
 
     /**
