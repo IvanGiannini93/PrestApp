@@ -114,6 +114,15 @@
                 </configuration>
             </plugin>
             <plugin>
+                <!-- @SpringBootTest no ejecuta main(): sin esto la JVM en Windows usa el alias
+                     America/Buenos_Aires, que Postgres rechaza al conectar. -->
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <argLine>-Duser.timezone=America/Argentina/Buenos_Aires</argLine>
+                </configuration>
+            </plugin>
+            <plugin>
                 <groupId>org.flywaydb</groupId>
                 <artifactId>flyway-maven-plugin</artifactId>
                 <configuration>

@@ -1,0 +1,33 @@
+---
+paths: ["**/*.java"]
+---
+
+# Backend (Java / Spring)
+
+## Capas (paquete `com.prestapp`)
+- `domain/` (modelo JPA, enums, interfaces `*Repository`, servicios de dominio puros como `CuotaCalculatorService`) no importa nada de las otras capas.
+- `application/` (DTOs `dto/request` y `dto/response`, `mapper/`, `usecase/*UseCase`) depende solo de `domain`.
+  Excepción ya existente: los use cases lanzan las excepciones de `web/exception`.
+- `infrastructure/persistence/Jpa*Repository` es una interfaz que extiende `JpaRepository<E, Long>` **y** el repo de dominio.
+  Una query nueva se declara en la interfaz de `domain/repository` y, si hace falta `@Query`, se sobreescribe en la `Jpa*`.
+- `web/controller`: controllers delgados que llaman a un `*UseCase` y nada más. Rutas bajo `/api/v1/...`.
+
+## Convenciones
+- Lombok: `@RequiredArgsConstructor` para inyección por constructor, `@Slf4j`, entidades con `@Getter @Setter @Builder @NoArgsConstructor @AllArgsConstructor`.
+  DTOs request con `@Getter @Setter` + Bean Validation; response con `@Builder`.
+- Mappers: clases `@Component` escritas a mano con builders (no hay MapStruct).
+- Toda respuesta va envuelta en `ApiResponse<T>`: `ResponseEntity.ok(ApiResponse.success(data, "mensaje"))`,
+  `201` para altas. Los mensajes al usuario se escriben en español.
+- Errores: lanzar `ResourceNotFoundException` (404), `DuplicateResourceException` (409) o `BusinessException` (400). `GlobalExceptionHandler` los traduce a
+  `ApiResponse.error(...)`. No capturar en el controller.
+- Javadoc en clases y métodos públicos (estilo existente, en español).
+- `@Transactional` en los métodos de use case que escriben.
+- Montos con `BigDecimal`, fechas con `LocalDate` en zona `America/Argentina/Buenos_Aires`.
+
+## Invariantes de negocio (no romper)
+- Suma de cuotas = monto total (capital × (1 + tasa/100)). Las cuotas se redondean hacia abajo a 2 decimales y **el residuo va a la última**.
+- Fechas de cuotas: `fechaInicio + i × FrecuenciaPago.diasEntreCuotas` (DIARIA 1, SEMANAL 7, QUINCENAL 14, MENSUAL 30), con i = 1..n.
+- Un préstamo pasa a `COMPLETADO` solo cuando todas sus cuotas están `PAGADA`. Al pagar se recalcula el estado (ACTIVO / EN_MORA).
+- Pagar una cuota ya `PAGADA` se rechaza con 409.
+- Portal cliente: todo se filtra por el `clienteId` del JWT (`JwtAuthenticatedUser`). Nunca recibir el clienteId por parámetro.
+- Login: 5 intentos fallidos bloquean 15 min (`app.security.*`). JWT admin 60 min, cliente 30 min.
