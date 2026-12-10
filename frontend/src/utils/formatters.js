@@ -44,3 +44,17 @@ export function formatDate(dateString) {
 export function formatPercent(value) {
   return `${value}%`;
 }
+
+/**
+ * Días que faltan desde hoy (fecha local) hasta una fecha `yyyy-MM-dd`; negativo si ya pasó.
+ * No usa `new Date('yyyy-MM-dd')`, que la interpreta en UTC y corre el día.
+ * @param {string} dateString - Fecha en formato ISO (yyyy-mm-dd)
+ * @returns {number} Días hasta la fecha (0 = hoy)
+ */
+export function diasHasta(dateString) {
+  const [y, m, d] = dateString.split('T')[0].split('-').map(Number);
+  const objetivo = new Date(y, m - 1, d);
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  return Math.round((objetivo - hoy) / (1000 * 60 * 60 * 24));
+}

@@ -30,7 +30,7 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
-          {[...cuotas].sort((a, b) => new Date(a.fechaVencimiento) - new Date(b.fechaVencimiento)).map((cuota) => (
+          {[...cuotas].sort((a, b) => a.numeroCuota - b.numeroCuota).map((cuota) => (
             <tr key={cuota.id}>
               <td className="px-4 py-3 text-sm">{cuota.numeroCuota}</td>
               <td className="px-4 py-3 text-sm font-medium">{formatCurrency(cuota.monto)}</td>

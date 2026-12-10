@@ -3,10 +3,10 @@ import CuotasPendientes from './CuotasPendientes';
 import { formatCurrency } from '../../utils/formatters';
 
 /**
- * Vista de préstamos activos del cliente con acordeón de cuotas.
+ * Vista de los préstamos vigentes (activos o en mora) del cliente con acordeón de cuotas.
  * Al hacer click en un préstamo se despliegan sus cuotas pendientes.
  * @param {Object} props
- * @param {Array} props.prestamos - Lista de préstamos activos
+ * @param {Array} props.prestamos - Lista de préstamos vigentes
  * @param {Function} props.onSelect - Callback al hacer click en un préstamo
  * @param {number|null} props.expandedId - ID del préstamo expandido
  * @param {Array} props.cuotas - Cuotas del préstamo expandido
@@ -16,7 +16,7 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
   if (!prestamos || prestamos.length === 0) {
     return (
       <div className="text-center py-12 bg-white rounded-lg shadow">
-        <p className="text-gray-500 text-lg">No tenés préstamos activos</p>
+        <p className="text-gray-500 text-lg">No tenés préstamos vigentes</p>
       </div>
     );
   }
@@ -52,6 +52,12 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
                 </div>
                 <StatusBadge status={prestamo.estado} />
               </div>
+
+              {prestamo.estado === 'EN_MORA' && (
+                <div className="mt-4 bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm">
+                  Tenés cuotas vencidas sin pagar. Comunicate con tu prestamista para regularizar el préstamo.
+                </div>
+              )}
 
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div>

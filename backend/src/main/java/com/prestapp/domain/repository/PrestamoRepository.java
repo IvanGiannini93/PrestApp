@@ -5,6 +5,7 @@ import com.prestapp.domain.model.enums.EstadoPrestamo;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -50,6 +51,15 @@ public interface PrestamoRepository {
      * @return lista de préstamos del cliente con el estado indicado
      */
     List<Prestamo> findByClienteIdAndEstado(Long clienteId, EstadoPrestamo estado);
+
+    /**
+     * Busca los préstamos de un cliente que estén en alguno de los estados dados.
+     *
+     * @param clienteId ID del cliente
+     * @param estados   estados aceptados
+     * @return préstamos del cliente en esos estados
+     */
+    List<Prestamo> findByClienteIdAndEstadoIn(Long clienteId, Collection<EstadoPrestamo> estados);
 
     /**
      * Obtiene todos los préstamos de un cliente.
