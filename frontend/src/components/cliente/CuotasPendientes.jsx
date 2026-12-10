@@ -1,4 +1,4 @@
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { diasHasta, formatCurrency, formatDate } from '../../utils/formatters';
 
 /**
  * Lista de cuotas pendientes del cliente con indicadores visuales.
@@ -14,23 +14,23 @@ function CuotasPendientes({ cuotas }) {
     );
   }
 
+  // La mora la decide el backend (estado EN_MORA); acá solo se avisa lo que está por vencer.
   const getEstadoVisual = (cuota) => {
-    const hoy = new Date();
-    const vencimiento = new Date(cuota.fechaVencimiento);
-    const diffDias = Math.ceil((vencimiento - hoy) / (1000 * 60 * 60 * 24));
-
-    if (cuota.estado === 'EN_MORA' || diffDias < 0) {
-      return { bg: 'bg-red-50 border-red-200', text: 'text-red-800', label: 'Vencida' };
+    if (cuota.estado === 'EN_MORA') {
+      return { bg: 'bg-red-50 border-red-200', text: 'text-red-800', label: 'En mora' };
     }
-    if (diffDias <= 3) {
+    const dias = diasHasta(cuota.fechaVencimiento);
+    if (dias === 0) {
+      return { bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-800', label: 'Vence hoy' };
+    }
+    if (dias > 0 && dias <= 3) {
       return { bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-800', label: 'Próxima a vencer' };
     }
     return { bg: 'bg-white border-gray-200', text: 'text-gray-800', label: 'Pendiente' };
   };
 
-  const sortedCuotas = [...cuotas].sort((a, b) =>
-    new Date(a.fechaVencimiento) - new Date(b.fechaVencimiento)
-  );
+  // Las fechas yyyy-MM-dd se ordenan bien como texto.
+  const sortedCuotas = [...cuotas].sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento));
 
   return (
     <div className="space-y-3">

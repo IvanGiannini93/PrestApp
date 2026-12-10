@@ -7,7 +7,6 @@ import com.prestapp.application.mapper.CuotaMapper;
 import com.prestapp.application.mapper.PrestamoMapper;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
-import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.repository.CuotaRepository;
 import com.prestapp.domain.repository.PrestamoRepository;
@@ -40,6 +39,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PortalClienteController {
 
+    /** Préstamos que el cliente sigue pagando: los en mora también (es cuando más necesita verlos). */
+    private static final List<EstadoPrestamo> ESTADOS_VIGENTES = List.of(EstadoPrestamo.ACTIVO, EstadoPrestamo.EN_MORA);
+
     private final PrestamoRepository prestamoRepository;
     private final CuotaRepository cuotaRepository;
     private final PrestamoMapper prestamoMapper;
@@ -55,14 +57,14 @@ public class PortalClienteController {
     public ResponseEntity<ApiResponse<List<PrestamoResponse>>> misPrestamosActivos(
             @AuthenticationPrincipal JwtAuthenticatedUser user) {
 
-        List<Prestamo> prestamos = prestamoRepository.findByClienteIdAndEstado(
-                user.getClienteId(), EstadoPrestamo.ACTIVO);
+        List<Prestamo> prestamos = prestamoRepository.findByClienteIdAndEstadoIn(
+                user.getClienteId(), ESTADOS_VIGENTES);
 
         List<PrestamoResponse> response = prestamos.stream()
                 .map(p -> prestamoMapper.toResponse(p, false))
                 .toList();
 
-        return ResponseEntity.ok(ApiResponse.success(response, "Préstamos activos obtenidos"));
+        return ResponseEntity.ok(ApiResponse.success(response, "Préstamos vigentes obtenidos"));
     }
 
     /**
@@ -96,12 +98,12 @@ public class PortalClienteController {
     public ResponseEntity<ApiResponse<List<CuotaResponse>>> misCuotasPendientes(
             @AuthenticationPrincipal JwtAuthenticatedUser user) {
 
-        List<Prestamo> prestamosActivos = prestamoRepository.findByClienteIdAndEstado(
-                user.getClienteId(), EstadoPrestamo.ACTIVO);
+        List<Prestamo> prestamosActivos = prestamoRepository.findByClienteIdAndEstadoIn(
+                user.getClienteId(), ESTADOS_VIGENTES);
 
         List<CuotaResponse> cuotasPendientes = prestamosActivos.stream()
                 .flatMap(p -> cuotaRepository.findByPrestamoId(p.getId()).stream())
-                .filter(c -> c.getEstado() != EstadoCuota.PAGADA)
+                .filter(Cuota::estaImpaga)
                 .sorted((a, b) -> a.getFechaVencimiento().compareTo(b.getFechaVencimiento()))
                 .map(cuotaMapper::toResponse)
                 .toList();
