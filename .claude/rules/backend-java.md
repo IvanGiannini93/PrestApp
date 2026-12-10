@@ -18,7 +18,7 @@ paths: ["**/*.java"]
 - Mappers: clases `@Component` escritas a mano con builders (no hay MapStruct).
 - Toda respuesta va envuelta en `ApiResponse<T>`: `ResponseEntity.ok(ApiResponse.success(data, "mensaje"))`,
   `201` para altas. Los mensajes al usuario se escriben en español.
-- Errores: lanzar `ResourceNotFoundException` (404), `DuplicateResourceException` (409) o `BusinessException` (400). `GlobalExceptionHandler` los traduce a
+- Errores: lanzar `ResourceNotFoundException` (404), `DuplicateResourceException` / `ConflictException` (409) o `BusinessException` (400). `GlobalExceptionHandler` los traduce a
   `ApiResponse.error(...)`. No capturar en el controller.
 - Javadoc en clases y métodos públicos (estilo existente, en español).
 - `@Transactional` en los métodos de use case que escriben.
