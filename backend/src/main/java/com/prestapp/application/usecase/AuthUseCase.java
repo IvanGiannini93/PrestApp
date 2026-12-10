@@ -94,7 +94,8 @@ public class AuthUseCase {
                 usuario.getUsername(),
                 usuario.getRol(),
                 usuario.getClienteId(),
-                debeCambiar
+                debeCambiar,
+                usuario.getCredencialesVersion()
         );
 
         return LoginResponse.builder()
@@ -146,7 +147,7 @@ public class AuthUseCase {
             throw new IllegalArgumentException("La nueva contraseña tiene que ser distinta de la actual");
         }
 
-        usuario.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        usuario.cambiarPassword(passwordEncoder.encode(request.getNewPassword()));
         usuario.setDebeCambiarPassword(false);
         usuarioRepository.save(usuario);
         return emitirSesion(usuario);
@@ -220,7 +221,7 @@ public class AuthUseCase {
             throw new InvalidResetCodeException();
         }
 
-        usuario.setPassword(passwordEncoder.encode(newPassword));
+        usuario.cambiarPassword(passwordEncoder.encode(newPassword));
         usuario.setDebeCambiarPassword(false);
         invalidarCodigoRecuperacion(usuario);
         usuario.setIntentosFallidos(0);

@@ -71,6 +71,11 @@ public class Usuario {
     @Builder.Default
     private Boolean debeCambiarPassword = false;
 
+    /** Versión de las credenciales: se incrementa con cada cambio de contraseña e invalida los JWT anteriores. */
+    @Column(name = "credenciales_version", nullable = false)
+    @Builder.Default
+    private Integer credencialesVersion = 0;
+
     /** Fecha de creación del registro. */
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -88,6 +93,16 @@ public class Usuario {
      *
      * @return true si la cuenta está bloqueada, false en caso contrario
      */
+    /**
+     * Reemplaza la contraseña e invalida los tokens emitidos con la anterior.
+     *
+     * @param passwordHash hash de la nueva contraseña
+     */
+    public void cambiarPassword(String passwordHash) {
+        this.password = passwordHash;
+        this.credencialesVersion = (credencialesVersion == null ? 0 : credencialesVersion) + 1;
+    }
+
     public boolean isAccountLocked() {
         return bloqueadoHasta != null && LocalDateTime.now().isBefore(bloqueadoHasta);
     }

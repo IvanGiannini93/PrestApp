@@ -72,7 +72,7 @@ public class AdminInitializer implements CommandLineRunner {
                         return;
                     }
                     if (hayContrasenaInicial) {
-                        admin.setPassword(passwordEncoder.encode(contrasenaInicialAdmin));
+                        admin.cambiarPassword(passwordEncoder.encode(contrasenaInicialAdmin));
                         usuarioRepository.save(admin);
                         log.warn("El admin tenía una contraseña por defecto conocida: se reemplazó por ADMIN_INITIAL_PASSWORD");
                     } else {
