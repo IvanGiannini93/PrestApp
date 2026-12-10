@@ -20,6 +20,8 @@ paths: ["**/*.java"]
   `201` para altas. Los mensajes al usuario se escriben en español.
 - Errores: lanzar `ResourceNotFoundException` (404), `DuplicateResourceException` / `ConflictException` (409) o `BusinessException` (400). `GlobalExceptionHandler` los traduce a
   `ApiResponse.error(...)`. No capturar en el controller.
+  No usar `IllegalArgumentException` como error de negocio (su mensaje no llega al cliente). Texto → enum con
+  `ValorEnum.parsear(Tipo.class, valor, "campo")`, nunca `Enum.valueOf` sobre datos del request.
 - Javadoc en clases y métodos públicos (estilo existente, en español).
 - `@Transactional` en los métodos de use case que escriben.
 - Montos con `BigDecimal`, fechas con `LocalDate` en zona `America/Argentina/Buenos_Aires`.
