@@ -8,7 +8,7 @@ import Tabs from '../../components/common/Tabs';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
 import { usePrestamos } from '../../hooks/usePrestamos';
-import { registrarPago } from '../../api/cuotaApi';
+import { registrarPago, anularPago } from '../../api/pagoApi';
 import api from '../../api/axiosConfig';
 
 const TABS = [
@@ -71,11 +71,15 @@ function PrestamosPage() {
     setView('detail');
   };
 
-  const handlePagar = async (cuotaId) => {
-    try {
-      await registrarPago(cuotaId, { monto: 0 });
-      fetchPrestamo(prestamoActual.id);
-    } catch (err) { /* handled */ }
+  // Los errores los muestra el modal de PrestamoDetail: acá no se capturan.
+  const handlePagar = async (cuotaId, medioPago) => {
+    await registrarPago(cuotaId, medioPago);
+    fetchPrestamo(prestamoActual.id);
+  };
+
+  const handleAnular = async (pagoId, motivo) => {
+    await anularPago(pagoId, motivo);
+    fetchPrestamo(prestamoActual.id);
   };
 
   const handleCancelar = async (prestamoId) => {
@@ -98,7 +102,7 @@ function PrestamosPage() {
   };
 
   if (view === 'detail' && prestamoActual) {
-    return <PrestamoDetail prestamo={prestamoActual} onPagar={handlePagar} onCancelar={handleCancelar} onBack={() => setView('list')} />;
+    return <PrestamoDetail prestamo={prestamoActual} onPagar={handlePagar} onAnular={handleAnular} onCancelar={handleCancelar} onBack={() => setView('list')} />;
   }
 
   return (

@@ -1,14 +1,17 @@
 import StatusBadge from '../common/StatusBadge';
 import Button from '../common/Button';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { etiquetaMedioPago } from '../../api/pagoApi';
 
 /**
  * Lista de cuotas con botón de pago.
  * @param {Object} props
  * @param {Array} props.cuotas - Lista de cuotas
- * @param {Function} props.onPagar - Callback al pagar
+ * @param {Function} props.onPagar - Callback al pagar (recibe la cuota)
+ * @param {Object} [props.pagosVigentes] - Pago vigente de cada cuota pagada, por ID de cuota
+ * @param {Function} [props.onAnular] - Callback para anular un pago (recibe el pago)
  */
-function CuotaList({ cuotas, onPagar }) {
+function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
   if (!cuotas || cuotas.length === 0) {
     return <p className="text-gray-500 text-center py-4">No hay cuotas</p>;
   }
@@ -32,12 +35,22 @@ function CuotaList({ cuotas, onPagar }) {
               <td className="px-4 py-3 text-sm">{cuota.numeroCuota}</td>
               <td className="px-4 py-3 text-sm font-medium">{formatCurrency(cuota.monto)}</td>
               <td className="px-4 py-3 text-sm">{formatDate(cuota.fechaVencimiento)}</td>
-              <td className="px-4 py-3 text-sm">{cuota.fechaPago ? formatDate(cuota.fechaPago) : '-'}</td>
+              <td className="px-4 py-3 text-sm">
+                {cuota.fechaPago ? formatDate(cuota.fechaPago) : '-'}
+                {pagosVigentes[cuota.id] && (
+                  <span className="block text-xs text-gray-500">{etiquetaMedioPago(pagosVigentes[cuota.id].medioPago)}</span>
+                )}
+              </td>
               <td className="px-4 py-3"><StatusBadge status={cuota.estado} /></td>
               <td className="px-4 py-3">
-                {cuota.estado !== 'PAGADA' && onPagar && (
-                  <Button variant="primary" onClick={() => onPagar(cuota.id)} className="text-xs px-2 py-1">
+                {(cuota.estado === 'PENDIENTE' || cuota.estado === 'EN_MORA') && onPagar && (
+                  <Button variant="primary" onClick={() => onPagar(cuota)} className="text-xs px-2 py-1">
                     Pagar
+                  </Button>
+                )}
+                {cuota.estado === 'PAGADA' && pagosVigentes[cuota.id] && onAnular && (
+                  <Button variant="secondary" onClick={() => onAnular(pagosVigentes[cuota.id])} className="text-xs px-2 py-1">
+                    Anular
                   </Button>
                 )}
               </td>

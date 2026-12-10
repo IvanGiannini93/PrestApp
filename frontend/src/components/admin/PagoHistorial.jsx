@@ -1,0 +1,51 @@
+import { etiquetaMedioPago } from '../../api/pagoApi';
+import { formatCurrency, formatDate } from '../../utils/formatters';
+
+/**
+ * Historial de pagos de un préstamo, incluidos los anulados con su motivo.
+ * @param {Object} props
+ * @param {Array} props.pagos - Pagos del préstamo (del más reciente al más antiguo)
+ */
+function PagoHistorial({ pagos }) {
+  if (!pagos || pagos.length === 0) {
+    return null;
+  }
+
+  return (
+    <div className="bg-white rounded-lg shadow overflow-hidden mt-6">
+      <h4 className="px-4 py-3 font-semibold text-gray-800 border-b">Historial de pagos</h4>
+      <table className="min-w-full divide-y divide-gray-200">
+        <thead className="bg-gray-50">
+          <tr>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cuota</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Monto</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Medio</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Registró</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-gray-200">
+          {pagos.map((pago) => (
+            <tr key={pago.id} className={pago.anulado ? 'text-gray-400' : ''}>
+              <td className="px-4 py-3 text-sm">#{pago.numeroCuota}</td>
+              <td className="px-4 py-3 text-sm">{formatDate(pago.fechaPago)}</td>
+              <td className={`px-4 py-3 text-sm ${pago.anulado ? 'line-through' : 'font-medium'}`}>{formatCurrency(pago.monto)}</td>
+              <td className="px-4 py-3 text-sm">{etiquetaMedioPago(pago.medioPago)}</td>
+              <td className="px-4 py-3 text-sm">{pago.registradoPor}</td>
+              <td className="px-4 py-3 text-sm">
+                {pago.anulado ? (
+                  <span title={`Anulado por ${pago.anuladoPor}`}>Anulado: {pago.motivoAnulacion}</span>
+                ) : (
+                  <span className="text-green-700">Vigente</span>
+                )}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+export default PagoHistorial;

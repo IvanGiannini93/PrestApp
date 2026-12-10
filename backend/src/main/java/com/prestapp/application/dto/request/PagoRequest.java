@@ -1,16 +1,13 @@
 package com.prestapp.application.dto.request;
 
-import jakarta.validation.constraints.DecimalMin;
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.math.BigDecimal;
-
 /**
- * DTO de solicitud para registro de pago de una cuota.
+ * Datos para registrar el pago de una cuota. El monto es siempre el de la cuota (no hay pagos parciales).
  */
 @Getter
 @Setter
@@ -18,8 +15,7 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class PagoRequest {
 
-    /** Monto del pago (debe ser mayor a cero). */
-    @NotNull(message = "El monto es obligatorio")
-    @DecimalMin(value = "0.01", message = "El monto debe ser mayor a cero")
-    private BigDecimal monto;
+    /** Medio de pago: EFECTIVO, TRANSFERENCIA u OTRO. */
+    @NotBlank(message = "El medio de pago es obligatorio")
+    private String medioPago;
 }
