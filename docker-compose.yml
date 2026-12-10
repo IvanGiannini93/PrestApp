@@ -1,0 +1,17 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15
+    container_name: prestapp-db
+    environment:
+      POSTGRES_USER: prestapp
+      POSTGRES_PASSWORD: prestapp
+      POSTGRES_DB: prestapp
+    ports:
+      - "5432:5432"
+    volumes:
+      - prestapp_data:/var/lib/postgresql/data
+
+volumes:
+  prestapp_data:
