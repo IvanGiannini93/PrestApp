@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { login } from '../api/authApi';
+import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
 import logoBanner from '../resources/logos/logo.png';
 
 /**
@@ -17,12 +18,9 @@ function LoginPage() {
   const { login: authLogin, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
 
-  // Si ya está logueado, redirigir al dashboard
+  // Si ya está logueado, redirigir a su pantalla inicial
   if (isAuthenticated && user) {
-    if (user.rol === 'ADMIN') {
-      return <Navigate to="/admin/dashboard" replace />;
-    }
-    return <Navigate to="/cliente/mi-prestamo" replace />;
+    return <Navigate to={rutaInicial(user)} replace />;
   }
 
   const handleSubmit = async (e) => {
@@ -32,14 +30,9 @@ function LoginPage() {
 
     try {
       const response = await login(username, password);
-      const { token, rol, username: user, displayName } = response.data.data;
-      authLogin(token, { username: user, rol, displayName });
-
-      if (rol === 'ADMIN') {
-        navigate('/admin/dashboard', { replace: true });
-      } else {
-        navigate('/cliente/mi-prestamo', { replace: true });
-      }
+      const sesion = sesionDesdeRespuesta(response.data.data);
+      authLogin(sesion.token, sesion.user);
+      navigate(rutaInicial(sesion.user), { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || 'Error al iniciar sesión');
     } finally {

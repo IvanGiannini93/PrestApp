@@ -19,3 +19,5 @@ app:
   security:
     max-failed-attempts: 5
     lock-duration-minutes: 15
+  admin:
+    initial-password: test-admin-pass

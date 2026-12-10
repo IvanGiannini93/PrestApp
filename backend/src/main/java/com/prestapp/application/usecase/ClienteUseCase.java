@@ -8,6 +8,8 @@ import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
+import com.prestapp.application.service.GeneradorContrasenas;
+import com.prestapp.infrastructure.external.EmailService;
 import com.prestapp.web.exception.DuplicateResourceException;
 import com.prestapp.web.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -38,6 +40,8 @@ public class ClienteUseCase {
     private final UsuarioRepository usuarioRepository;
     private final ClienteMapper clienteMapper;
     private final PasswordEncoder passwordEncoder;
+    private final GeneradorContrasenas generadorContrasenas;
+    private final EmailService emailService;
 
     /**
      * Registra un nuevo cliente en el sistema.
@@ -45,7 +49,8 @@ public class ClienteUseCase {
      * Valida que no exista un cliente con la misma combinación
      * de razón social y responsable antes de persistir.
      * Crea automáticamente un usuario con rol CLIENTE asociado.
-     * Las credenciales generadas son: username = email, password = teléfono del cliente.
+     * El usuario usa el email del cliente y una contraseña aleatoria que se le envía por mail;
+     * en el primer login tiene que cambiarla.
      * </p>
      *
      * @param request DTO con datos del cliente
@@ -116,16 +121,15 @@ public class ClienteUseCase {
     /**
      * Crea un usuario con rol CLIENTE asociado al cliente registrado.
      * <p>
-     * Credenciales generadas:
-     * - Username: email del cliente
-     * - Password: número de teléfono del cliente
+     * Username: email del cliente. Contraseña: aleatoria, enviada por mail, con cambio obligatorio
+     * en el primer login.
      * </p>
      *
      * @param cliente el cliente recién registrado
      */
     private void crearUsuarioCliente(Cliente cliente) {
         String username = cliente.getEmail();
-        String password = cliente.getTelefono().replaceAll("[^0-9]", "");
+        String password = generadorContrasenas.generar();
 
         if (usuarioRepository.existsByUsername(username)) {
             log.warn("Ya existe un usuario con username '{}', no se crea duplicado", username);
@@ -137,10 +141,46 @@ public class ClienteUseCase {
                 .password(passwordEncoder.encode(password))
                 .rol(Rol.CLIENTE)
                 .clienteId(cliente.getId())
+                .debeCambiarPassword(true)
                 .build();
 
         usuarioRepository.save(usuario);
-        log.info("Usuario creado para cliente '{}': username={}, password=teléfono",
-                cliente.getRazonSocial(), username);
+        log.info("Usuario creado para el cliente {}", cliente.getId());
+        enviarCredenciales(username, password);
+    }
+
+    /**
+     * Genera una contraseña nueva para el usuario del cliente y se la envía por mail.
+     * Sirve cuando el mail inicial no llegó o el cliente perdió el acceso.
+     *
+     * @param clienteId id del cliente
+     * @return true si el mail se envió
+     * @throws ResourceNotFoundException si el cliente o su usuario no existen
+     */
+    @Transactional
+    public boolean reenviarAcceso(Long clienteId) {
+        Cliente cliente = clienteRepository.findById(clienteId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cliente", clienteId));
+        Usuario usuario = usuarioRepository.findByUsername(cliente.getEmail())
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario del cliente", clienteId));
+
+        String password = generadorContrasenas.generar();
+        usuario.setPassword(passwordEncoder.encode(password));
+        usuario.setDebeCambiarPassword(true);
+        usuarioRepository.save(usuario);
+        return enviarCredenciales(usuario.getUsername(), password);
+    }
+
+    private boolean enviarCredenciales(String email, String password) {
+        boolean enviado = emailService.sendEmail(email,
+                "PrestApp - Tu acceso",
+                "Ya podés consultar tus préstamos en PrestApp.\n\n"
+                        + "Usuario: " + email + "\n"
+                        + "Contraseña temporal: " + password + "\n\n"
+                        + "Al ingresar por primera vez te vamos a pedir que la cambies.");
+        if (!enviado) {
+            log.warn("No se pudo enviar el mail de acceso a {}", email);
+        }
+        return enviado;
     }
 }

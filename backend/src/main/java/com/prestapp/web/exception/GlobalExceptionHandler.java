@@ -70,7 +70,35 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Maneja excepciones de argumentos ilegales (incluye errores de autenticación).
+     * Maneja logins rechazados: siempre 401 con el mismo mensaje.
+     *
+     * @param ex excepción capturada
+     * @return respuesta HTTP 401
+     */
+    @ExceptionHandler(AuthenticationFailedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleAuthenticationFailed(AuthenticationFailedException ex) {
+        log.warn("Login rechazado");
+        return ResponseEntity
+                .status(HttpStatus.UNAUTHORIZED)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Maneja códigos de recuperación rechazados: siempre 400 con el mismo mensaje.
+     *
+     * @param ex excepción capturada
+     * @return respuesta HTTP 400
+     */
+    @ExceptionHandler(InvalidResetCodeException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidResetCode(InvalidResetCodeException ex) {
+        log.warn("Código de recuperación rechazado");
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Maneja excepciones de argumentos ilegales.
      *
      * @param ex excepción capturada
      * @return respuesta HTTP 400
