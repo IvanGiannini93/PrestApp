@@ -28,7 +28,9 @@ paths: ["**/*.java"]
 
 ## Invariantes de negocio (no romper)
 - Suma de cuotas = monto total (capital × (1 + tasa/100)). Las cuotas se redondean hacia abajo a 2 decimales y **el residuo va a la última**.
-- Fechas de cuotas: `fechaInicio + i × FrecuenciaPago.diasEntreCuotas` (DIARIA 1, SEMANAL 7, QUINCENAL 14, MENSUAL 30), con i = 1..n.
+- Fechas de cuotas: `FrecuenciaPago.fechaCuota(fechaInicio, i)` + días de gracia, con i = 1..n (la cuota 1 cae en `fechaInicio`).
+  DIARIA / SEMANAL / QUINCENAL suman 1 / 7 / 14 días por cuota; MENSUAL usa meses calendario desde `fechaInicio`
+  (31/01 → 28/02 → 31/03). Las fechas se calculan solo al crear el préstamo: nunca recalcular las de préstamos existentes.
 - Estado y saldo del préstamo salen de sus cuotas, solo con `Prestamo.recalcularEstadoYSaldo()` (saldo = cuotas impagas; todas `PAGADA` → `COMPLETADO`;
   alguna `EN_MORA` → `EN_MORA`; si no, `ACTIVO`; `CANCELADO` no cambia). No setear estado ni saldo a mano. La mora la marca `MoraUseCase`.
 - Pagar una cuota ya `PAGADA` se rechaza con 409.
