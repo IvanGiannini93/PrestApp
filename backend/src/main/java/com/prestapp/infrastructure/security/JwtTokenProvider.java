@@ -26,6 +26,8 @@ public class JwtTokenProvider {
     /** Largo mínimo del secreto HMAC: 256 bits. */
     static final int MIN_SECRET_BYTES = 32;
 
+    private static final String CLAIM_DEBE_CAMBIAR_PASSWORD = "pwdChange";
+
     private final SecretKey secretKey;
     private final long adminExpirationMs;
     private final long clientExpirationMs;
@@ -61,6 +63,19 @@ public class JwtTokenProvider {
      * @return token JWT firmado
      */
     public String generateToken(String username, Rol rol, Long clienteId) {
+        return generateToken(username, rol, clienteId, false);
+    }
+
+    /**
+     * Genera un token JWT, marcando si el usuario todavía tiene que cambiar la contraseña.
+     *
+     * @param username            nombre de usuario
+     * @param rol                 rol del usuario
+     * @param clienteId           ID del cliente (null para admin)
+     * @param debeCambiarPassword si es true, el token solo sirve para cambiar la contraseña
+     * @return token JWT firmado
+     */
+    public String generateToken(String username, Rol rol, Long clienteId, boolean debeCambiarPassword) {
         long expirationMs = (rol == Rol.ADMIN) ? adminExpirationMs : clientExpirationMs;
         Date now = new Date();
         Date expiration = new Date(now.getTime() + expirationMs);
@@ -75,8 +90,21 @@ public class JwtTokenProvider {
         if (clienteId != null) {
             builder.claim("clienteId", clienteId);
         }
+        if (debeCambiarPassword) {
+            builder.claim(CLAIM_DEBE_CAMBIAR_PASSWORD, true);
+        }
 
         return builder.compact();
+    }
+
+    /**
+     * Indica si el token se emitió para un usuario que todavía tiene que cambiar la contraseña.
+     *
+     * @param token token JWT
+     * @return true si el token solo sirve para cambiar la contraseña
+     */
+    public boolean debeCambiarPassword(String token) {
+        return Boolean.TRUE.equals(getClaims(token).get(CLAIM_DEBE_CAMBIAR_PASSWORD, Boolean.class));
     }
 
     /**

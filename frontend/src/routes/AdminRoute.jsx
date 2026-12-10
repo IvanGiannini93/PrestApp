@@ -14,6 +14,10 @@ function AdminRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
 
+  if (user?.debeCambiarPassword) {
+    return <Navigate to="/cambiar-password-inicial" replace />;
+  }
+
   if (user?.rol !== 'ADMIN') {
     return <Navigate to="/login" replace />;
   }

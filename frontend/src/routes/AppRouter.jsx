@@ -3,6 +3,7 @@ import LoginPage from '../pages/LoginPage';
 import RecuperarPasswordPage from '../pages/RecuperarPasswordPage';
 import AdminRoute from './AdminRoute';
 import ClienteRoute from './ClienteRoute';
+import CambioPasswordRoute from './CambioPasswordRoute';
 import Layout from '../components/common/Layout';
 import DashboardPage from '../pages/admin/DashboardPage';
 import ClientesPage from '../pages/admin/ClientesPage';
@@ -22,6 +23,7 @@ function AppRouter() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/recuperar-password" element={<RecuperarPasswordPage />} />
+      <Route path="/cambiar-password-inicial" element={<CambioPasswordRoute><CambiarPasswordPage obligatorio /></CambioPasswordRoute>} />
 
       {/* Rutas Admin */}
       <Route path="/admin/dashboard" element={<AdminRoute><Layout><DashboardPage /></Layout></AdminRoute>} />

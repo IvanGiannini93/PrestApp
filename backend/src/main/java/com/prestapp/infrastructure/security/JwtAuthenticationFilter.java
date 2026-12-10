@@ -32,6 +32,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private static final String AUTHORIZATION_HEADER = "Authorization";
     private static final String BEARER_PREFIX = "Bearer ";
+    static final String AUTHORITY_CAMBIO_PASSWORD_PENDIENTE = "CAMBIO_PASSWORD_PENDIENTE";
 
     private final JwtTokenProvider jwtTokenProvider;
 
@@ -56,9 +57,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             Rol rol = jwtTokenProvider.getRol(token);
             Long clienteId = jwtTokenProvider.getClienteId(token);
 
-            List<SimpleGrantedAuthority> authorities = List.of(
-                    new SimpleGrantedAuthority("ROLE_" + rol.name())
-            );
+            // Con el cambio de contraseña pendiente, el token no lleva el rol: solo sirve para endpoints
+            // que piden únicamente estar autenticado (cambiar la contraseña, ver el perfil).
+            String authority = jwtTokenProvider.debeCambiarPassword(token)
+                    ? AUTHORITY_CAMBIO_PASSWORD_PENDIENTE
+                    : "ROLE_" + rol.name();
+            List<SimpleGrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(authority));
 
             JwtAuthenticatedUser principal = new JwtAuthenticatedUser(username, rol, clienteId);
 

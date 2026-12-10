@@ -82,10 +82,19 @@ public class AuthUseCase {
 
         resetFailedAttempts(usuario);
 
+        return emitirSesion(usuario);
+    }
+
+    /**
+     * Arma la respuesta de sesión (token + datos del usuario) para un usuario autenticado.
+     */
+    private LoginResponse emitirSesion(Usuario usuario) {
+        boolean debeCambiar = Boolean.TRUE.equals(usuario.getDebeCambiarPassword());
         String token = jwtTokenProvider.generateToken(
                 usuario.getUsername(),
                 usuario.getRol(),
-                usuario.getClienteId()
+                usuario.getClienteId(),
+                debeCambiar
         );
 
         return LoginResponse.builder()
@@ -93,6 +102,7 @@ public class AuthUseCase {
                 .rol(usuario.getRol().name())
                 .username(usuario.getUsername())
                 .displayName(obtenerDisplayName(usuario))
+                .debeCambiarPassword(debeCambiar)
                 .build();
     }
 
@@ -121,19 +131,25 @@ public class AuthUseCase {
      *
      * @param username nombre de usuario
      * @param request  DTO con contraseña actual y nueva
-     * @throws IllegalArgumentException si la contraseña actual es incorrecta
+     * @return sesión nueva (el token anterior puede tener el cambio de contraseña pendiente)
+     * @throws IllegalArgumentException si la contraseña actual es incorrecta o la nueva es igual
      */
     @Transactional
-    public void cambiarPassword(String username, com.prestapp.application.dto.request.CambiarPasswordRequest request) {
+    public LoginResponse cambiarPassword(String username, com.prestapp.application.dto.request.CambiarPasswordRequest request) {
         Usuario usuario = usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), usuario.getPassword())) {
             throw new IllegalArgumentException("La contraseña actual es incorrecta");
         }
+        if (request.getCurrentPassword().equals(request.getNewPassword())) {
+            throw new IllegalArgumentException("La nueva contraseña tiene que ser distinta de la actual");
+        }
 
         usuario.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        usuario.setDebeCambiarPassword(false);
         usuarioRepository.save(usuario);
+        return emitirSesion(usuario);
     }
 
     /**
@@ -205,6 +221,7 @@ public class AuthUseCase {
         }
 
         usuario.setPassword(passwordEncoder.encode(newPassword));
+        usuario.setDebeCambiarPassword(false);
         invalidarCodigoRecuperacion(usuario);
         usuario.setIntentosFallidos(0);
         usuario.setBloqueadoHasta(null);
