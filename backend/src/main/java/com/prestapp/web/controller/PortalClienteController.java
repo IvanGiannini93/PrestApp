@@ -5,6 +5,7 @@ import com.prestapp.application.dto.response.CuotaResponse;
 import com.prestapp.application.dto.response.PrestamoResponse;
 import com.prestapp.application.mapper.CuotaMapper;
 import com.prestapp.application.mapper.PrestamoMapper;
+import com.prestapp.application.util.ValorEnum;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
@@ -123,7 +124,7 @@ public class PortalClienteController {
             @AuthenticationPrincipal JwtAuthenticatedUser user,
             @RequestParam(defaultValue = "COMPLETADO") String estado) {
 
-        EstadoPrestamo estadoEnum = EstadoPrestamo.valueOf(estado);
+        EstadoPrestamo estadoEnum = ValorEnum.parsear(EstadoPrestamo.class, estado, "estado");
         List<Prestamo> prestamos = prestamoRepository.findByClienteIdAndEstado(
                 user.getClienteId(), estadoEnum);
 

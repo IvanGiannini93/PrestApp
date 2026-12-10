@@ -3,6 +3,7 @@ package com.prestapp.application.usecase;
 import com.prestapp.application.dto.request.PrestamoRequest;
 import com.prestapp.application.dto.response.PrestamoResponse;
 import com.prestapp.application.mapper.PrestamoMapper;
+import com.prestapp.application.util.ValorEnum;
 import com.prestapp.domain.model.Cliente;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
@@ -58,7 +59,7 @@ public class PrestamoUseCase {
         Cliente cliente = clienteRepository.findById(request.getClienteId())
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente", request.getClienteId()));
 
-        FrecuenciaPago frecuencia = FrecuenciaPago.valueOf(request.getFrecuencia());
+        FrecuenciaPago frecuencia = ValorEnum.parsear(FrecuenciaPago.class, request.getFrecuencia(), "frecuencia");
 
         Prestamo prestamo = Prestamo.builder()
                 .cliente(cliente)
@@ -113,7 +114,7 @@ public class PrestamoUseCase {
     public Page<PrestamoResponse> buscar(String estado, String nombre, String apellido, String documento,
                                          Pageable pageable) {
         boolean todos = "TODOS".equalsIgnoreCase(estado);
-        EstadoPrestamo estadoEnum = todos ? EstadoPrestamo.ACTIVO : EstadoPrestamo.valueOf(estado);
+        EstadoPrestamo estadoEnum = todos ? EstadoPrestamo.ACTIVO : ValorEnum.parsear(EstadoPrestamo.class, estado, "estado");
         return prestamoRepository.buscar(todos, estadoEnum,
                         patronLike(nombre, true), patronLike(apellido, true), patronLike(documento, false), pageable)
                 .map(prestamoMapper::toResponse);

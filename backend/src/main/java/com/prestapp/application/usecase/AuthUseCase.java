@@ -8,7 +8,9 @@ import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.infrastructure.external.EmailService;
 import com.prestapp.infrastructure.security.JwtTokenProvider;
 import com.prestapp.web.exception.AuthenticationFailedException;
+import com.prestapp.web.exception.BusinessException;
 import com.prestapp.web.exception.InvalidResetCodeException;
+import com.prestapp.web.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -133,18 +135,18 @@ public class AuthUseCase {
      * @param username nombre de usuario
      * @param request  DTO con contraseña actual y nueva
      * @return sesión nueva (el token anterior puede tener el cambio de contraseña pendiente)
-     * @throws IllegalArgumentException si la contraseña actual es incorrecta o la nueva es igual
+     * @throws BusinessException si la contraseña actual es incorrecta o la nueva es igual
      */
     @Transactional
     public LoginResponse cambiarPassword(String username, com.prestapp.application.dto.request.CambiarPasswordRequest request) {
         Usuario usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), usuario.getPassword())) {
-            throw new IllegalArgumentException("La contraseña actual es incorrecta");
+            throw new BusinessException("La contraseña actual es incorrecta");
         }
         if (request.getCurrentPassword().equals(request.getNewPassword())) {
-            throw new IllegalArgumentException("La nueva contraseña tiene que ser distinta de la actual");
+            throw new BusinessException("La nueva contraseña tiene que ser distinta de la actual");
         }
 
         usuario.cambiarPassword(passwordEncoder.encode(request.getNewPassword()));
@@ -265,7 +267,7 @@ public class AuthUseCase {
     @Transactional(readOnly = true)
     public java.util.Map<String, Object> obtenerPerfil(String username) {
         Usuario usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
         java.util.Map<String, Object> perfil = new java.util.LinkedHashMap<>();
         perfil.put("username", usuario.getUsername());
