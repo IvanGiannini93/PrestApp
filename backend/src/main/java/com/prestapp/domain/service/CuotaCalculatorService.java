@@ -135,7 +135,8 @@ public class CuotaCalculatorService {
      * Calcula la fecha de vencimiento de una cuota específica.
      * <p>
      * La fecha de vencimiento = fecha de cobro + días de gracia.
-     * La fecha de cobro se calcula como: fechaPrimerCobro + (frecuencia × (numeroCuota - 1))
+     * La fecha de cobro la da {@link FrecuenciaPago#fechaCuota(LocalDate, int)}
+     * (días fijos, o meses calendario para MENSUAL).
      * </p>
      *
      * @param fechaPrimerCobro fecha del primer cobro del préstamo
@@ -144,7 +145,6 @@ public class CuotaCalculatorService {
      * @return fecha de vencimiento de la cuota
      */
     private LocalDate calcularFechaVencimiento(LocalDate fechaPrimerCobro, FrecuenciaPago frecuencia, int numeroCuota) {
-        int diasOffset = frecuencia.getDiasEntreCuotas() * (numeroCuota - 1);
-        return fechaPrimerCobro.plusDays(diasOffset);
+        return frecuencia.fechaCuota(fechaPrimerCobro, numeroCuota);
     }
 }
