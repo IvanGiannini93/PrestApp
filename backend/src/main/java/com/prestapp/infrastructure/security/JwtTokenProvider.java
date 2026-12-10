@@ -23,6 +23,9 @@ import java.util.Date;
 @Component
 public class JwtTokenProvider {
 
+    /** Largo mínimo del secreto HMAC: 256 bits. */
+    static final int MIN_SECRET_BYTES = 32;
+
     private final SecretKey secretKey;
     private final long adminExpirationMs;
     private final long clientExpirationMs;
@@ -38,7 +41,13 @@ public class JwtTokenProvider {
             @Value("${app.jwt.secret}") String secret,
             @Value("${app.jwt.admin-expiration-ms}") long adminExpirationMs,
             @Value("${app.jwt.client-expiration-ms}") long clientExpirationMs) {
-        this.secretKey = Keys.hmacShaKeyFor(secret.getBytes(StandardCharsets.UTF_8));
+        byte[] secretBytes = secret == null ? new byte[0] : secret.getBytes(StandardCharsets.UTF_8);
+        if (secretBytes.length < MIN_SECRET_BYTES) {
+            throw new IllegalStateException(
+                    "app.jwt.secret (JWT_SECRET) debe tener al menos " + MIN_SECRET_BYTES
+                            + " bytes (256 bits); tiene " + secretBytes.length);
+        }
+        this.secretKey = Keys.hmacShaKeyFor(secretBytes);
         this.adminExpirationMs = adminExpirationMs;
         this.clientExpirationMs = clientExpirationMs;
     }
