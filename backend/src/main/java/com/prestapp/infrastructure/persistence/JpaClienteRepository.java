@@ -16,9 +16,4 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface JpaClienteRepository extends JpaRepository<Cliente, Long>, ClienteRepository {
 
-    /**
-     * {@inheritDoc}
-     */
-    @Override
-    boolean existsByRazonSocialAndResponsable(String razonSocial, String responsable);
 }
