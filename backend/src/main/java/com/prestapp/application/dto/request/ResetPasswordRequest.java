@@ -16,8 +16,12 @@ import lombok.Setter;
 @AllArgsConstructor
 public class ResetPasswordRequest {
 
-    /** Token de recuperación enviado por email. */
-    @NotBlank(message = "El token es obligatorio")
+    /** Usuario que pidió la recuperación. */
+    @NotBlank(message = "El usuario es obligatorio")
+    private String username;
+
+    /** Código de recuperación enviado por email. */
+    @NotBlank(message = "El código es obligatorio")
     private String token;
 
     /** Nueva contraseña (mínimo 6 caracteres). */

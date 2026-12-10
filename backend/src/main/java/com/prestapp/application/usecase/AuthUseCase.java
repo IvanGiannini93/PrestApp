@@ -8,11 +8,13 @@ import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.infrastructure.external.EmailService;
 import com.prestapp.infrastructure.security.JwtTokenProvider;
 import com.prestapp.web.exception.AuthenticationFailedException;
+import com.prestapp.web.exception.InvalidResetCodeException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.security.SecureRandom;
 import java.time.LocalDateTime;
 
 /**
@@ -36,6 +38,13 @@ public class AuthUseCase {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final LoginAttemptService loginAttemptService;
+
+    static final int LARGO_CODIGO = 8;
+    static final int MAX_INTENTOS_CODIGO = 5;
+    static final int MINUTOS_VALIDEZ_CODIGO = 15;
+    /** Sin 0/O ni 1/I para que el código se pueda tipear sin confusiones. */
+    private static final String ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    private static final SecureRandom RANDOM = new SecureRandom();
 
     /** Hash contra el que se compara cuando el usuario no existe, para que la respuesta tarde lo mismo. */
     private volatile String hashFicticio;
@@ -130,56 +139,90 @@ public class AuthUseCase {
     /**
      * Solicita la recuperación de contraseña.
      * <p>
-     * Genera un token de 6 dígitos, lo almacena en el usuario con una
-     * expiración de 15 minutos y envía un email con el código.
+     * Genera un código aleatorio de {@value #LARGO_CODIGO} caracteres con {@link SecureRandom},
+     * guarda solo su hash con una expiración de {@value #MINUTOS_VALIDEZ_CODIGO} minutos y lo envía
+     * por email. Si el usuario no existe no hace nada, para no revelarlo.
      * </p>
      *
      * @param username nombre de usuario que solicita la recuperación
-     * @throws IllegalArgumentException si el usuario no existe
      */
     @Transactional
     public void solicitarRecuperacion(String username) {
-        Usuario usuario = usuarioRepository.findByUsername(username)
-                .orElseThrow(() -> new IllegalArgumentException("Si el usuario existe, recibirá un email con instrucciones"));
+        Usuario usuario = usuarioRepository.findByUsername(username).orElse(null);
+        if (usuario == null) {
+            return;
+        }
 
-        // Generar token de 6 dígitos
-        String token = String.format("%06d", new java.util.Random().nextInt(999999));
-        usuario.setResetToken(token);
-        usuario.setResetTokenExpiry(LocalDateTime.now().plusMinutes(15));
+        String codigo = generarCodigoRecuperacion();
+        usuario.setResetToken(passwordEncoder.encode(codigo));
+        usuario.setResetTokenExpiry(LocalDateTime.now().plusMinutes(MINUTOS_VALIDEZ_CODIGO));
+        usuario.setResetTokenIntentos(0);
         usuarioRepository.save(usuario);
 
-        // Enviar email (si tiene email asociado)
         String email = obtenerEmailUsuario(usuario);
         if (email != null) {
             emailService.sendEmail(email,
                     "PrestApp - Recuperación de contraseña",
-                    "Tu código de recuperación es: " + token + "\n\nEste código expira en 15 minutos."
+                    "Tu código de recuperación es: " + codigo
+                            + "\n\nEste código expira en " + MINUTOS_VALIDEZ_CODIGO + " minutos y sirve una sola vez."
             );
         }
     }
 
     /**
-     * Resetea la contraseña usando el token de recuperación.
+     * Resetea la contraseña con el código de recuperación del usuario.
+     * <p>
+     * El código se valida contra ese usuario, es de un solo uso y se invalida después de
+     * {@value #MAX_INTENTOS_CODIGO} intentos fallidos. Cualquier rechazo responde con el mismo mensaje.
+     * Los intentos fallidos se guardan aunque la operación termine en error ({@code noRollbackFor}).
+     * </p>
      *
-     * @param token       token de recuperación
+     * @param username    usuario que pidió la recuperación
+     * @param codigo      código recibido por email
      * @param newPassword nueva contraseña
-     * @throws IllegalArgumentException si el token es inválido o expiró
+     * @throws InvalidResetCodeException si el código es inválido, venció o se agotaron los intentos
      */
-    @Transactional
-    public void resetearPassword(String token, String newPassword) {
-        Usuario usuario = usuarioRepository.findByResetToken(token)
-                .orElseThrow(() -> new IllegalArgumentException("Código de recuperación inválido"));
+    @Transactional(noRollbackFor = InvalidResetCodeException.class)
+    public void resetearPassword(String username, String codigo, String newPassword) {
+        Usuario usuario = usuarioRepository.findByUsername(username)
+                .orElseThrow(InvalidResetCodeException::new);
 
-        if (usuario.getResetTokenExpiry() == null || usuario.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
-            throw new IllegalArgumentException("El código de recuperación ha expirado");
+        if (usuario.getResetToken() == null
+                || usuario.getResetTokenExpiry() == null
+                || usuario.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
+            throw new InvalidResetCodeException();
+        }
+
+        String codigoNormalizado = codigo == null ? "" : codigo.trim().toUpperCase();
+        if (!passwordEncoder.matches(codigoNormalizado, usuario.getResetToken())) {
+            int intentos = usuario.getResetTokenIntentos() + 1;
+            usuario.setResetTokenIntentos(intentos);
+            if (intentos >= MAX_INTENTOS_CODIGO) {
+                invalidarCodigoRecuperacion(usuario);
+            }
+            usuarioRepository.save(usuario);
+            throw new InvalidResetCodeException();
         }
 
         usuario.setPassword(passwordEncoder.encode(newPassword));
-        usuario.setResetToken(null);
-        usuario.setResetTokenExpiry(null);
+        invalidarCodigoRecuperacion(usuario);
         usuario.setIntentosFallidos(0);
         usuario.setBloqueadoHasta(null);
         usuarioRepository.save(usuario);
+    }
+
+    private void invalidarCodigoRecuperacion(Usuario usuario) {
+        usuario.setResetToken(null);
+        usuario.setResetTokenExpiry(null);
+        usuario.setResetTokenIntentos(0);
+    }
+
+    private String generarCodigoRecuperacion() {
+        StringBuilder codigo = new StringBuilder(LARGO_CODIGO);
+        for (int i = 0; i < LARGO_CODIGO; i++) {
+            codigo.append(ALFABETO_CODIGO.charAt(RANDOM.nextInt(ALFABETO_CODIGO.length())));
+        }
+        return codigo.toString();
     }
 
     /**

@@ -53,13 +53,18 @@ public class Usuario {
     @Column(name = "bloqueado_hasta")
     private LocalDateTime bloqueadoHasta;
 
-    /** Token para recuperación de contraseña. */
+    /** Hash (BCrypt) del código de recuperación de contraseña. */
     @Column(name = "reset_token")
     private String resetToken;
 
     /** Fecha de expiración del token de recuperación. */
     @Column(name = "reset_token_expiry")
     private LocalDateTime resetTokenExpiry;
+
+    /** Intentos fallidos contra el código de recuperación vigente. */
+    @Column(name = "reset_token_intentos", nullable = false)
+    @Builder.Default
+    private Integer resetTokenIntentos = 0;
 
     /** Fecha de creación del registro. */
     @Column(name = "created_at", nullable = false, updatable = false)

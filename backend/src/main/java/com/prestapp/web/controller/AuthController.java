@@ -103,7 +103,7 @@ public class AuthController {
     @PostMapping("/reset-password")
     public ResponseEntity<ApiResponse<Void>> resetPassword(
             @Valid @RequestBody ResetPasswordRequest request) {
-        authUseCase.resetearPassword(request.getToken(), request.getNewPassword());
+        authUseCase.resetearPassword(request.getUsername(), request.getToken(), request.getNewPassword());
         return ResponseEntity.ok(ApiResponse.success(null, "Contraseña restablecida exitosamente"));
     }
 }

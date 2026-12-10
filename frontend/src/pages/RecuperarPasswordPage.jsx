@@ -50,7 +50,7 @@ function RecuperarPasswordPage() {
 
     setLoading(true);
     try {
-      await api.post('/auth/reset-password', { token, newPassword });
+      await api.post('/auth/reset-password', { username, token: token.trim().toUpperCase(), newPassword });
       setSuccess('Contraseña restablecida exitosamente');
       setTimeout(() => navigate('/login'), 2000);
     } catch (err) {
@@ -102,13 +102,15 @@ function RecuperarPasswordPage() {
 
         {step === 2 && (
           <form onSubmit={handleResetear} className="space-y-4">
-            <p className="text-sm text-gray-500">Ingresá el código de 6 dígitos que recibiste y tu nueva contraseña.</p>
+            <p className="text-sm text-gray-500">Ingresá el código de 8 caracteres que recibiste por mail y tu nueva contraseña.</p>
             <Input
               label="Código de recuperación"
               id="token"
               value={token}
               onChange={(e) => setToken(e.target.value)}
-              placeholder="123456"
+              placeholder="ABCD2345"
+              maxLength={8}
+              autoComplete="one-time-code"
               required
             />
             <Input

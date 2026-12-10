@@ -84,6 +84,20 @@ public class GlobalExceptionHandler {
     }
 
     /**
+     * Maneja códigos de recuperación rechazados: siempre 400 con el mismo mensaje.
+     *
+     * @param ex excepción capturada
+     * @return respuesta HTTP 400
+     */
+    @ExceptionHandler(InvalidResetCodeException.class)
+    public ResponseEntity<ApiResponse<Void>> handleInvalidResetCode(InvalidResetCodeException ex) {
+        log.warn("Código de recuperación rechazado");
+        return ResponseEntity
+                .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
      * Maneja excepciones de argumentos ilegales.
      *
      * @param ex excepción capturada

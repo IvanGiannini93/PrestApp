@@ -38,14 +38,6 @@ public interface UsuarioRepository {
     boolean existsByUsername(String username);
 
     /**
-     * Busca un usuario por su token de recuperación de contraseña.
-     *
-     * @param resetToken token de recuperación
-     * @return Optional con el usuario encontrado o vacío si no existe
-     */
-    Optional<Usuario> findByResetToken(String resetToken);
-
-    /**
      * Busca un usuario por su ID.
      *
      * @param id identificador del usuario
