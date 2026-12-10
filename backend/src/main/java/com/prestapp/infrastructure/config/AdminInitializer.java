@@ -1,13 +1,8 @@
 package com.prestapp.infrastructure.config;
 
-import com.prestapp.domain.model.Cuota;
-import com.prestapp.domain.model.Prestamo;
+import com.prestapp.application.usecase.MoraUseCase;
 import com.prestapp.domain.model.Usuario;
-import com.prestapp.domain.model.enums.EstadoCuota;
-import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.model.enums.Rol;
-import com.prestapp.domain.repository.CuotaRepository;
-import com.prestapp.domain.repository.PrestamoRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -17,7 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.util.List;
+import java.time.ZoneId;
 
 /**
  * Inicializador que asegura un usuario admin sin contraseña por defecto
@@ -29,8 +24,7 @@ import java.util.List;
 public class AdminInitializer implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
-    private final PrestamoRepository prestamoRepository;
-    private final CuotaRepository cuotaRepository;
+    private final MoraUseCase moraUseCase;
     private final PasswordEncoder passwordEncoder;
 
     static final String ADMIN_USERNAME = "admin";
@@ -106,50 +100,6 @@ public class AdminInitializer implements CommandLineRunner {
      * para corregir inconsistencias previas.
      */
     private void recalcularEstadosPrestamos() {
-        LocalDate hoy = LocalDate.now(java.time.ZoneId.of("America/Argentina/Buenos_Aires"));
-
-        // Primero: marcar cuotas vencidas como EN_MORA
-        List<Cuota> cuotasVencidas = cuotaRepository.findByFechaVencimientoBeforeAndEstado(hoy, EstadoCuota.PENDIENTE);
-        if (!cuotasVencidas.isEmpty()) {
-            for (Cuota cuota : cuotasVencidas) {
-                cuota.setEstado(EstadoCuota.EN_MORA);
-            }
-            cuotaRepository.saveAll(cuotasVencidas);
-            log.info("Se marcaron {} cuotas como EN_MORA al arrancar", cuotasVencidas.size());
-        }
-
-        // Segundo: recalcular estado de préstamos
-        List<Prestamo> prestamos = prestamoRepository.findAllByEstado(EstadoPrestamo.EN_MORA);
-        prestamos.addAll(prestamoRepository.findAllByEstado(EstadoPrestamo.ACTIVO));
-
-        int corregidos = 0;
-        for (Prestamo prestamo : prestamos) {
-            List<Cuota> cuotas = cuotaRepository.findByPrestamoId(prestamo.getId());
-
-            boolean todasPagadas = cuotas.stream()
-                    .allMatch(c -> c.getEstado() == EstadoCuota.PAGADA);
-            boolean hayEnMora = cuotas.stream()
-                    .anyMatch(c -> c.getEstado() == EstadoCuota.EN_MORA);
-
-            EstadoPrestamo estadoCorrecto;
-            if (todasPagadas) {
-                estadoCorrecto = EstadoPrestamo.COMPLETADO;
-            } else if (hayEnMora) {
-                estadoCorrecto = EstadoPrestamo.EN_MORA;
-            } else {
-                estadoCorrecto = EstadoPrestamo.ACTIVO;
-            }
-
-            if (prestamo.getEstado() != estadoCorrecto) {
-                log.info("Corrigiendo préstamo #{}: {} -> {}", prestamo.getId(), prestamo.getEstado(), estadoCorrecto);
-                prestamo.setEstado(estadoCorrecto);
-                prestamoRepository.save(prestamo);
-                corregidos++;
-            }
-        }
-
-        if (corregidos > 0) {
-            log.info("Se corrigieron {} préstamos con estado inconsistente", corregidos);
-        }
+        moraUseCase.actualizarMora(LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")));
     }
 }

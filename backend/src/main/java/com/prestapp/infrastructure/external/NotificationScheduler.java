@@ -3,18 +3,16 @@ package com.prestapp.infrastructure.external;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoCuota;
-import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.repository.CuotaRepository;
-import com.prestapp.domain.repository.PrestamoRepository;
-import com.prestapp.domain.service.MoraDetectorService;
+import com.prestapp.application.usecase.MoraUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -35,9 +33,10 @@ import java.util.List;
 @Slf4j
 public class NotificationScheduler {
 
+    private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
+
     private final CuotaRepository cuotaRepository;
-    private final PrestamoRepository prestamoRepository;
-    private final MoraDetectorService moraDetectorService;
+    private final MoraUseCase moraUseCase;
     private final EmailService emailService;
 
     /**
@@ -49,32 +48,9 @@ public class NotificationScheduler {
      * </p>
      */
     @Scheduled(cron = "0 1 0 * * *")
-    @Transactional
     public void detectarMora() {
         log.info("Iniciando job de detección de mora...");
-        LocalDate hoy = LocalDate.now();
-
-        List<Cuota> cuotasVencidas = cuotaRepository.findByFechaVencimientoBeforeAndEstado(
-                hoy, EstadoCuota.PENDIENTE);
-
-        if (cuotasVencidas.isEmpty()) {
-            log.info("No se encontraron cuotas vencidas");
-            return;
-        }
-
-        int marcadas = moraDetectorService.detectarMora(cuotasVencidas, hoy);
-        cuotaRepository.saveAll(cuotasVencidas);
-
-        // Actualizar estado de préstamos afectados
-        cuotasVencidas.stream()
-                .map(Cuota::getPrestamo)
-                .distinct()
-                .forEach(prestamo -> {
-                    moraDetectorService.actualizarEstadoPrestamo(prestamo);
-                    prestamoRepository.save(prestamo);
-                });
-
-        log.info("Job de mora completado: {} cuotas marcadas como EN_MORA", marcadas);
+        moraUseCase.actualizarMora(LocalDate.now(ZONA));
     }
 
     /**
@@ -89,7 +65,7 @@ public class NotificationScheduler {
     @Transactional(readOnly = true)
     public void enviarRecordatorios() {
         log.info("Iniciando job de recordatorios de vencimiento...");
-        LocalDate manana = LocalDate.now().plusDays(1);
+        LocalDate manana = LocalDate.now(ZONA).plusDays(1);
 
         List<Cuota> cuotasProximas = cuotaRepository.findByFechaVencimientoAndEstado(
                 manana, EstadoCuota.PENDIENTE);

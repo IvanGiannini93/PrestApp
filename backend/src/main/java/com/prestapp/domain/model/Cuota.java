@@ -73,12 +73,25 @@ public class Cuota {
     }
 
     /**
-     * Verifica si la cuota está vencida.
+     * Indica si la cuota todavía se debe (PENDIENTE o EN_MORA).
      *
-     * @return true si la fecha de vencimiento pasó y no fue pagada
+     * @return true si está impaga
      */
-    public boolean isVencida() {
-        return estado == EstadoCuota.PENDIENTE
-                && fechaVencimiento.isBefore(LocalDate.now());
+    public boolean estaImpaga() {
+        return estado == EstadoCuota.PENDIENTE || estado == EstadoCuota.EN_MORA;
+    }
+
+    /**
+     * Pasa la cuota a EN_MORA si está PENDIENTE y su vencimiento es anterior a {@code hoy}.
+     *
+     * @param hoy fecha de referencia (zona America/Argentina/Buenos_Aires)
+     * @return true si la cuota pasó a EN_MORA
+     */
+    public boolean marcarEnMoraSiVencio(LocalDate hoy) {
+        if (estado == EstadoCuota.PENDIENTE && fechaVencimiento.isBefore(hoy)) {
+            estado = EstadoCuota.EN_MORA;
+            return true;
+        }
+        return false;
     }
 }
