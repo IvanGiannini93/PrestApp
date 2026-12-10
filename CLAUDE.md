@@ -42,6 +42,9 @@ cd frontend && npm run build                 # único chequeo disponible (no hay
 - Perfil `local` (`backend/src/main/resources/application-local.yml`, gitignored): credenciales SMTP de Gmail. No se activa solo;
   sin él el arranque funciona igual, pero el envío de mails falla.
 - Variables de entorno opcionales: `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `MAIL_*` (hay defaults en `application.yml`).
+- `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el admin, o se reemplaza si todavía tiene una contraseña
+  por defecto conocida (la de V5 o `admin123`). Una contraseña elegida nunca se pisa. Sin la variable, el arranque solo loguea un error.
+  En local, ponela en `application-local.yml`. En tests vale `test-admin-pass`.
 - **Zona horaria Argentina**: `PrestAppApplication` fija el TZ por defecto en `America/Argentina/Buenos_Aires`. En código nuevo usar
   `LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires"))`. En el front, formatear fechas `yyyy-MM-dd` con
   `utils/formatters.js#formatDate` y no con `new Date(...)`, porque eso corre la fecha un día.

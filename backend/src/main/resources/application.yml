@@ -47,3 +47,6 @@ app:
   security:
     max-failed-attempts: 5
     lock-duration-minutes: 15
+  admin:
+    # Contraseña con la que se crea el admin (o se reemplaza una contraseña por defecto conocida). Nunca pisa una contraseña elegida.
+    initial-password: ${ADMIN_INITIAL_PASSWORD:}
