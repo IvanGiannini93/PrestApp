@@ -9,6 +9,7 @@ import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.repository.CuotaRepository;
 import com.prestapp.domain.repository.PrestamoRepository;
 import com.prestapp.web.exception.BusinessException;
+import com.prestapp.web.exception.ConflictException;
 import com.prestapp.web.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -47,15 +48,21 @@ public class CuotaUseCase {
      * @param cuotaId ID de la cuota a pagar
      * @return DTO con la cuota actualizada
      * @throws ResourceNotFoundException si la cuota no existe
-     * @throws BusinessException si la cuota ya está pagada
+     * @throws ConflictException si la cuota ya está pagada
      */
     @Transactional
     public CuotaResponse registrarPago(Long cuotaId) {
-        Cuota cuota = cuotaRepository.findById(cuotaId)
+        // Pagos simultáneos: se bloquean primero el préstamo y después la cuota, siempre en ese orden,
+        // para que el segundo pago espere al primero y vea la cuota ya pagada (sin deadlocks ni saldo descontado dos veces).
+        Long prestamoId = cuotaRepository.findPrestamoIdByCuotaId(cuotaId)
+                .orElseThrow(() -> new ResourceNotFoundException("Cuota", cuotaId));
+        prestamoRepository.findByIdParaActualizar(prestamoId)
+                .orElseThrow(() -> new ResourceNotFoundException("Prestamo", prestamoId));
+        Cuota cuota = cuotaRepository.findByIdParaActualizar(cuotaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cuota", cuotaId));
 
         if (cuota.getEstado() == EstadoCuota.PAGADA) {
-            throw new BusinessException("La cuota #" + cuota.getNumeroCuota() + " ya fue pagada");
+            throw new ConflictException("La cuota #" + cuota.getNumeroCuota() + " ya fue pagada");
         }
 
         if (cuota.getEstado() == EstadoCuota.CANCELADA) {

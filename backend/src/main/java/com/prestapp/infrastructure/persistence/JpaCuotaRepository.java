@@ -3,13 +3,16 @@ package com.prestapp.infrastructure.persistence;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.repository.CuotaRepository;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Implementación JPA del repositorio de cuotas.
@@ -55,4 +58,19 @@ public interface JpaCuotaRepository extends JpaRepository<Cuota, Long>, CuotaRep
     @Override
     @Query("SELECT c FROM Cuota c WHERE c.prestamo.estado IN (com.prestapp.domain.model.enums.EstadoPrestamo.ACTIVO, com.prestapp.domain.model.enums.EstadoPrestamo.EN_MORA)")
     List<Cuota> findAllByPrestamoEstadoActivo();
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT c FROM Cuota c WHERE c.id = :id")
+    Optional<Cuota> findByIdParaActualizar(@Param("id") Long id);
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Query("SELECT c.prestamo.id FROM Cuota c WHERE c.id = :cuotaId")
+    Optional<Long> findPrestamoIdByCuotaId(@Param("cuotaId") Long cuotaId);
 }
