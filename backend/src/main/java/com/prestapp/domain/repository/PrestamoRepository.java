@@ -74,4 +74,12 @@ public interface PrestamoRepository {
      * @return página de préstamos
      */
     Page<Prestamo> findAll(Pageable pageable);
+
+    /**
+     * Busca un préstamo bloqueando su fila hasta el fin de la transacción (SELECT ... FOR UPDATE).
+     *
+     * @param id ID del préstamo
+     * @return el préstamo, si existe
+     */
+    Optional<Prestamo> findByIdParaActualizar(Long id);
 }

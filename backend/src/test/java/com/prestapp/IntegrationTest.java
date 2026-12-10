@@ -19,6 +19,6 @@ import java.lang.annotation.Target;
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
-@Import({TestcontainersConfiguration.class, TestTokens.class})
+@Import({TestcontainersConfiguration.class, TestTokens.class, TestDatos.class})
 public @interface IntegrationTest {
 }

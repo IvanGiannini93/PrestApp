@@ -82,4 +82,20 @@ public interface CuotaRepository {
      * @return lista de todas las cuotas de préstamos activos
      */
     List<Cuota> findAllByPrestamoEstadoActivo();
+
+    /**
+     * Busca una cuota bloqueando su fila hasta el fin de la transacción (SELECT ... FOR UPDATE).
+     *
+     * @param id ID de la cuota
+     * @return la cuota, si existe
+     */
+    Optional<Cuota> findByIdParaActualizar(Long id);
+
+    /**
+     * Devuelve el ID del préstamo al que pertenece una cuota, sin cargar entidades.
+     *
+     * @param cuotaId ID de la cuota
+     * @return ID del préstamo, si la cuota existe
+     */
+    Optional<Long> findPrestamoIdByCuotaId(Long cuotaId);
 }

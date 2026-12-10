@@ -79,6 +79,10 @@ public class Prestamo {
     @Builder.Default
     private List<Cuota> cuotas = new ArrayList<>();
 
+    /** Versión para bloqueo optimista. */
+    @Version
+    private Long version;
+
     /** Fecha de creación del registro. */
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
