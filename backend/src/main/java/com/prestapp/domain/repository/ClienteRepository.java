@@ -46,15 +46,6 @@ public interface ClienteRepository {
     Cliente save(Cliente cliente);
 
     /**
-     * Verifica si existe un cliente con la combinación de razón social y responsable.
-     *
-     * @param razonSocial razón social del comercio
-     * @param responsable nombre del responsable
-     * @return true si existe un duplicado, false en caso contrario
-     */
-    boolean existsByRazonSocialAndResponsable(String razonSocial, String responsable);
-
-    /**
      * Verifica si existe un cliente con el documento dado.
      *
      * @param documento número de documento

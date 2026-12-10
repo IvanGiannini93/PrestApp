@@ -46,8 +46,8 @@ public class ClienteUseCase {
     /**
      * Registra un nuevo cliente en el sistema.
      * <p>
-     * Valida que no exista un cliente con la misma combinación
-     * de razón social y responsable antes de persistir.
+     * Valida que no exista otro cliente con el mismo documento o email
+     * (puede haber homónimos).
      * Crea automáticamente un usuario con rol CLIENTE asociado.
      * El usuario usa el email del cliente y una contraseña aleatoria que se le envía por mail;
      * en el primer login tiene que cambiarla.
@@ -55,7 +55,7 @@ public class ClienteUseCase {
      *
      * @param request DTO con datos del cliente
      * @return DTO con datos del cliente registrado
-     * @throws DuplicateResourceException si ya existe un cliente con esa combinación
+     * @throws DuplicateResourceException si el documento o el email ya están registrados
      */
     @Transactional
     public ClienteResponse registrar(ClienteRequest request) {

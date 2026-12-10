@@ -2,6 +2,7 @@ package com.prestapp.web.exception;
 
 import com.prestapp.application.dto.response.ApiResponse;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
@@ -68,6 +69,21 @@ public class GlobalExceptionHandler {
         return ResponseEntity
                 .status(HttpStatus.CONFLICT)
                 .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Maneja violaciones de restricciones de la base (por ejemplo, un valor único repetido que
+     * llegó a la base por una carrera entre dos requests).
+     *
+     * @param ex excepción capturada
+     * @return respuesta HTTP 409
+     */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        log.warn("Restricción de la base violada: {}", ex.getMostSpecificCause().getMessage());
+        return ResponseEntity
+                .status(HttpStatus.CONFLICT)
+                .body(ApiResponse.error("Los datos chocan con un registro existente. Revisá los datos e intentá de nuevo."));
     }
 
     /**

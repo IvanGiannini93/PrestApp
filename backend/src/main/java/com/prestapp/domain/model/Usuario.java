@@ -28,7 +28,7 @@ public class Usuario {
     private Long id;
 
     /** Nombre de usuario para autenticación. */
-    @Column(nullable = false, unique = true, length = 50)
+    @Column(nullable = false, unique = true, length = 100)
     private String username;
 
     /** Contraseña encriptada con BCrypt. */

@@ -16,7 +16,8 @@ import java.time.LocalDateTime;
  * </p>
  */
 @Entity
-@Table(name = "cuotas")
+@Table(name = "cuotas",
+        uniqueConstraints = @UniqueConstraint(name = "uq_cuotas_prestamo_numero", columnNames = {"prestamo_id", "numero_cuota"}))
 @Getter
 @Setter
 @NoArgsConstructor
