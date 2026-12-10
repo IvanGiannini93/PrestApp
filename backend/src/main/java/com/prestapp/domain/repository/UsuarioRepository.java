@@ -44,4 +44,12 @@ public interface UsuarioRepository {
      * @return Optional con el usuario encontrado o vacío si no existe
      */
     Optional<Usuario> findByResetToken(String resetToken);
+
+    /**
+     * Busca un usuario por su ID.
+     *
+     * @param id identificador del usuario
+     * @return usuario encontrado o vacío
+     */
+    Optional<Usuario> findById(Long id);
 }
