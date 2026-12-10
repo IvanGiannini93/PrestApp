@@ -1,5 +1,6 @@
 package com.prestapp.domain.model;
 
+import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.model.enums.FrecuenciaPago;
 import jakarta.persistence.*;
@@ -76,6 +77,7 @@ public class Prestamo {
 
     /** Cuotas del préstamo. */
     @OneToMany(mappedBy = "prestamo", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @OrderBy("numeroCuota ASC")
     @Builder.Default
     private List<Cuota> cuotas = new ArrayList<>();
 
@@ -106,5 +108,32 @@ public class Prestamo {
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now();
+    }
+
+    /**
+     * Recalcula estado y saldo a partir de las cuotas. Es la única regla de estado del préstamo:
+     * <ul>
+     *   <li>CANCELADO no cambia (ni estado ni saldo).</li>
+     *   <li>Saldo = suma de las cuotas impagas (PENDIENTE o EN_MORA).</li>
+     *   <li>Todas las cuotas PAGADA: COMPLETADO; alguna EN_MORA: EN_MORA; si no, ACTIVO.</li>
+     * </ul>
+     * Requiere las cuotas cargadas (llamar dentro de una transacción).
+     */
+    public void recalcularEstadoYSaldo() {
+        if (estado == EstadoPrestamo.CANCELADO || cuotas == null || cuotas.isEmpty()) {
+            return;
+        }
+        this.saldoRestante = cuotas.stream()
+                .filter(Cuota::estaImpaga)
+                .map(Cuota::getMonto)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+
+        if (cuotas.stream().allMatch(c -> c.getEstado() == EstadoCuota.PAGADA)) {
+            this.estado = EstadoPrestamo.COMPLETADO;
+        } else if (cuotas.stream().anyMatch(c -> c.getEstado() == EstadoCuota.EN_MORA)) {
+            this.estado = EstadoPrestamo.EN_MORA;
+        } else {
+            this.estado = EstadoPrestamo.ACTIVO;
+        }
     }
 }

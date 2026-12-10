@@ -11,7 +11,6 @@ import com.prestapp.domain.model.enums.MedioPago;
 import com.prestapp.domain.repository.CuotaRepository;
 import com.prestapp.domain.repository.PagoRepository;
 import com.prestapp.domain.repository.PrestamoRepository;
-import com.prestapp.domain.service.MoraDetectorService;
 import com.prestapp.web.exception.BusinessException;
 import com.prestapp.web.exception.ConflictException;
 import com.prestapp.web.exception.ResourceNotFoundException;
@@ -46,7 +45,6 @@ public class PagoUseCase {
     private final CuotaRepository cuotaRepository;
     private final PrestamoRepository prestamoRepository;
     private final PagoRepository pagoRepository;
-    private final MoraDetectorService moraDetectorService;
     private final PagoMapper pagoMapper;
 
     /**
@@ -77,8 +75,7 @@ public class PagoUseCase {
         cuota.setFechaPago(hoy);
 
         Prestamo prestamo = cuota.getPrestamo();
-        prestamo.setSaldoRestante(prestamo.getSaldoRestante().subtract(cuota.getMonto()));
-        moraDetectorService.actualizarEstadoPrestamo(prestamo);
+        prestamo.recalcularEstadoYSaldo();
 
         Pago pago = pagoRepository.save(Pago.builder()
                 .cuota(cuota)
@@ -123,10 +120,8 @@ public class PagoUseCase {
         pago.anular(motivo.trim(), usuario);
         cuota.setEstado(EstadoCuota.PENDIENTE);
         cuota.setFechaPago(null);
-        moraDetectorService.detectarMora(List.of(cuota), LocalDate.now(ZONA));
-
-        prestamo.setSaldoRestante(prestamo.getSaldoRestante().add(pago.getMonto()));
-        moraDetectorService.actualizarEstadoPrestamo(prestamo);
+        cuota.marcarEnMoraSiVencio(LocalDate.now(ZONA));
+        prestamo.recalcularEstadoYSaldo();
 
         log.info("Pago {} anulado por {}: cuota {} del préstamo {} vuelve a {}",
                 pagoId, usuario, cuota.getId(), prestamo.getId(), cuota.getEstado());

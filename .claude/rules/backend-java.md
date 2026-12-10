@@ -27,7 +27,8 @@ paths: ["**/*.java"]
 ## Invariantes de negocio (no romper)
 - Suma de cuotas = monto total (capital × (1 + tasa/100)). Las cuotas se redondean hacia abajo a 2 decimales y **el residuo va a la última**.
 - Fechas de cuotas: `fechaInicio + i × FrecuenciaPago.diasEntreCuotas` (DIARIA 1, SEMANAL 7, QUINCENAL 14, MENSUAL 30), con i = 1..n.
-- Un préstamo pasa a `COMPLETADO` solo cuando todas sus cuotas están `PAGADA`. Al pagar se recalcula el estado (ACTIVO / EN_MORA).
+- Estado y saldo del préstamo salen de sus cuotas, solo con `Prestamo.recalcularEstadoYSaldo()` (saldo = cuotas impagas; todas `PAGADA` → `COMPLETADO`;
+  alguna `EN_MORA` → `EN_MORA`; si no, `ACTIVO`; `CANCELADO` no cambia). No setear estado ni saldo a mano. La mora la marca `MoraUseCase`.
 - Pagar una cuota ya `PAGADA` se rechaza con 409.
 - Pagos solo por `PagoUseCase`: cada pago deja un registro en `pagos` (medio, usuario); un pago no se borra, se anula con motivo.
   Al pagar o anular se bloquea primero el préstamo y después la cuota (`findByIdParaActualizar`), siempre en ese orden.
