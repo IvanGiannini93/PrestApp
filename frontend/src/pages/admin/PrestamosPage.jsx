@@ -11,6 +11,9 @@ import { usePrestamos } from '../../hooks/usePrestamos';
 import { registrarPago, anularPago } from '../../api/pagoApi';
 import api from '../../api/axiosConfig';
 
+/** Búsqueda inicial: sin filtros. */
+const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
+
 const TABS = [
   { key: 'ACTIVO', label: 'Activos' },
   { key: 'EN_MORA', label: 'En Mora' },
@@ -31,9 +34,19 @@ function PrestamosPage() {
   const [activeTab, setActiveTab] = useState('ACTIVO');
   const [cancelId, setCancelId] = useState(null);
   const [counters, setCounters] = useState({});
-  const [search, setSearch] = useState({ nombre: '', apellido: '', documento: '' });
+  const [search, setSearch] = useState(BUSQUEDA_VACIA);
+  // Filtros que se mandan al backend: siguen a `search` con un debounce, para no pedir en cada tecla.
+  const [filtros, setFiltros] = useState(BUSQUEDA_VACIA);
 
-  useEffect(() => { fetchPrestamos(page, 10, activeTab); }, [fetchPrestamos, page, activeTab]);
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setFiltros(search);
+      setPage(0);
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => { fetchPrestamos(page, 10, activeTab, filtros); }, [fetchPrestamos, page, activeTab, filtros]);
 
   useEffect(() => {
     api.get('/reportes/contadores-prestamos')
@@ -45,14 +58,6 @@ function PrestamosPage() {
       .catch(() => {});
   }, [prestamos]);
 
-  // Filtrar préstamos por búsqueda
-  const prestamosFiltrados = prestamos.filter(p => {
-    const matchNombre = !search.nombre || (p.clienteNombre || '').toLowerCase().includes(search.nombre.toLowerCase());
-    const matchApellido = !search.apellido || (p.clienteApellido || '').toLowerCase().includes(search.apellido.toLowerCase());
-    const matchDocumento = !search.documento || (p.clienteDocumento || '').includes(search.documento);
-    return matchNombre && matchApellido && matchDocumento;
-  });
-
   const handleTabChange = (tab) => {
     setActiveTab(tab);
     setPage(0);
@@ -62,7 +67,7 @@ function PrestamosPage() {
     try {
       await addPrestamo(data);
       setShowForm(false);
-      fetchPrestamos(page, 10, activeTab);
+      fetchPrestamos(page, 10, activeTab, filtros);
     } catch (err) { /* handled by hook */ }
   };
 
@@ -86,7 +91,7 @@ function PrestamosPage() {
     try {
       await api.patch(`/prestamos/${prestamoId}/cancelar`);
       setView('list');
-      fetchPrestamos(page, 10, activeTab);
+      fetchPrestamos(page, 10, activeTab, filtros);
     } catch (err) { /* handled */ }
   };
 
@@ -175,7 +180,7 @@ function PrestamosPage() {
       </div>
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <PrestamoList prestamos={prestamosFiltrados} onSelect={handleSelect} onCancelar={handleCancelarFromList} />
+        <PrestamoList prestamos={prestamos} onSelect={handleSelect} onCancelar={handleCancelarFromList} />
       </div>
       <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
 

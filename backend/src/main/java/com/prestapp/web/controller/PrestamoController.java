@@ -56,8 +56,12 @@ public class PrestamoController {
     public ResponseEntity<ApiResponse<Page<PrestamoResponse>>> listar(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
-            @RequestParam(defaultValue = "ACTIVO") String estado) {
-        Page<PrestamoResponse> prestamos = prestamoUseCase.listarPorEstado(estado, PageRequest.of(page, size));
+            @RequestParam(defaultValue = "ACTIVO") String estado,
+            @RequestParam(required = false) String nombre,
+            @RequestParam(required = false) String apellido,
+            @RequestParam(required = false) String documento) {
+        Page<PrestamoResponse> prestamos = prestamoUseCase.buscar(
+                estado, nombre, apellido, documento, PageRequest.of(page, size));
         return ResponseEntity.ok(ApiResponse.success(prestamos, "Préstamos obtenidos exitosamente"));
     }
 

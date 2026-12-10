@@ -99,22 +99,39 @@ public class PrestamoUseCase {
     }
 
     /**
-     * Lista préstamos filtrados por estado con paginación.
-     * Si estado es "TODOS", devuelve todos los préstamos.
+     * Lista préstamos por estado y, opcionalmente, por nombre, apellido o documento del cliente.
+     * La búsqueda se hace en la base (todas las páginas), sin distinguir mayúsculas en nombre y apellido.
      *
-     * @param estado   estado a filtrar o "TODOS"
-     * @param pageable configuración de paginación
-     * @return página de préstamos
+     * @param estado    estado a filtrar o "TODOS"
+     * @param nombre    parte del nombre del cliente (opcional)
+     * @param apellido  parte del apellido del cliente (opcional)
+     * @param documento parte del documento del cliente (opcional)
+     * @param pageable  configuración de paginación
+     * @return página de préstamos, del más nuevo al más viejo
      */
     @Transactional(readOnly = true)
-    public Page<PrestamoResponse> listarPorEstado(String estado, Pageable pageable) {
-        if ("TODOS".equalsIgnoreCase(estado)) {
-            return prestamoRepository.findAll(pageable)
-                    .map(prestamoMapper::toResponse);
-        }
-        EstadoPrestamo estadoEnum = EstadoPrestamo.valueOf(estado);
-        return prestamoRepository.findByEstado(estadoEnum, pageable)
+    public Page<PrestamoResponse> buscar(String estado, String nombre, String apellido, String documento,
+                                         Pageable pageable) {
+        boolean todos = "TODOS".equalsIgnoreCase(estado);
+        EstadoPrestamo estadoEnum = todos ? EstadoPrestamo.ACTIVO : EstadoPrestamo.valueOf(estado);
+        return prestamoRepository.buscar(todos, estadoEnum,
+                        patronLike(nombre, true), patronLike(apellido, true), patronLike(documento, false), pageable)
                 .map(prestamoMapper::toResponse);
+    }
+
+    /**
+     * Arma el patrón LIKE "contiene" escapando los comodines que escriba el usuario. Vacío = sin filtro.
+     */
+    private static String patronLike(String texto, boolean minusculas) {
+        if (texto == null || texto.isBlank()) {
+            return "";
+        }
+        String limpio = texto.trim();
+        if (minusculas) {
+            limpio = limpio.toLowerCase(java.util.Locale.ROOT);
+        }
+        String escapado = limpio.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        return "%" + escapado + "%";
     }
 
     /**

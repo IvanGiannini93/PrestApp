@@ -13,11 +13,11 @@ export function usePrestamos() {
   const [error, setError] = useState(null);
   const [totalPages, setTotalPages] = useState(0);
 
-  const fetchPrestamos = useCallback(async (page = 0, size = 20, estado = 'ACTIVO') => {
+  const fetchPrestamos = useCallback(async (page = 0, size = 20, estado = 'ACTIVO', filtros = {}) => {
     setLoading(true);
     setError(null);
     try {
-      const response = await getPrestamos(page, size, estado);
+      const response = await getPrestamos(page, size, estado, filtros);
       const data = response.data.data;
       if (data && data.content) {
         setPrestamos(data.content);
