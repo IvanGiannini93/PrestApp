@@ -66,6 +66,11 @@ public class Usuario {
     @Builder.Default
     private Integer resetTokenIntentos = 0;
 
+    /** Si es true, el usuario tiene que cambiar la contraseña antes de usar el resto de la app. */
+    @Column(name = "debe_cambiar_password", nullable = false)
+    @Builder.Default
+    private Boolean debeCambiarPassword = false;
+
     /** Fecha de creación del registro. */
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

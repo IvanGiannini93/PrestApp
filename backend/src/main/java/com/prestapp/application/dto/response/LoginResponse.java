@@ -28,4 +28,7 @@ public class LoginResponse {
 
     /** Nombre para mostrar (responsable del cliente o "Admin"). */
     private String displayName;
+
+    /** Si es true, el front tiene que pedir el cambio de contraseña antes de cualquier otra pantalla. */
+    private boolean debeCambiarPassword;
 }

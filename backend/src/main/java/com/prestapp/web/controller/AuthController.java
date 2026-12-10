@@ -53,14 +53,14 @@ public class AuthController {
      *
      * @param request DTO con contraseña actual y nueva
      * @param user usuario autenticado
-     * @return confirmación del cambio
+     * @return sesión nueva, sin el cambio de contraseña pendiente
      */
     @PatchMapping("/cambiar-password")
-    public ResponseEntity<ApiResponse<Void>> cambiarPassword(
+    public ResponseEntity<ApiResponse<LoginResponse>> cambiarPassword(
             @Valid @RequestBody CambiarPasswordRequest request,
             @AuthenticationPrincipal JwtAuthenticatedUser user) {
-        authUseCase.cambiarPassword(user.getUsername(), request);
-        return ResponseEntity.ok(ApiResponse.success(null, "Contraseña actualizada exitosamente"));
+        LoginResponse sesion = authUseCase.cambiarPassword(user.getUsername(), request);
+        return ResponseEntity.ok(ApiResponse.success(sesion, "Contraseña actualizada exitosamente"));
     }
 
     /**

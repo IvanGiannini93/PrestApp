@@ -14,6 +14,10 @@ function ClienteRoute({ children }) {
     return <Navigate to="/login" replace />;
   }
 
+  if (user?.debeCambiarPassword) {
+    return <Navigate to="/cambiar-password-inicial" replace />;
+  }
+
   if (user?.rol !== 'CLIENTE') {
     return <Navigate to="/login" replace />;
   }
