@@ -36,6 +36,29 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
      * {@inheritDoc}
      */
     @Override
+    @Query(value = """
+            SELECT p FROM Prestamo p JOIN FETCH p.cliente c
+            WHERE (:todos = true OR p.estado = :estado)
+              AND (:nombre = '' OR LOWER(c.nombre) LIKE :nombre ESCAPE '\\')
+              AND (:apellido = '' OR LOWER(c.apellido) LIKE :apellido ESCAPE '\\')
+              AND (:documento = '' OR c.documento LIKE :documento ESCAPE '\\')
+            ORDER BY p.createdAt DESC, p.id DESC
+            """,
+            countQuery = """
+            SELECT COUNT(p) FROM Prestamo p JOIN p.cliente c
+            WHERE (:todos = true OR p.estado = :estado)
+              AND (:nombre = '' OR LOWER(c.nombre) LIKE :nombre ESCAPE '\\')
+              AND (:apellido = '' OR LOWER(c.apellido) LIKE :apellido ESCAPE '\\')
+              AND (:documento = '' OR c.documento LIKE :documento ESCAPE '\\')
+            """)
+    Page<Prestamo> buscar(@Param("todos") boolean todosLosEstados, @Param("estado") EstadoPrestamo estado,
+                          @Param("nombre") String nombrePatron, @Param("apellido") String apellidoPatron,
+                          @Param("documento") String documentoPatron, Pageable pageable);
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     List<Prestamo> findByClienteIdAndEstado(Long clienteId, EstadoPrestamo estado);
 
     /**

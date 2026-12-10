@@ -9,10 +9,20 @@ import api from './axiosConfig';
  * @param {number} page - Número de página
  * @param {number} size - Tamaño de página
  * @param {string} estado - Estado a filtrar (ACTIVO, EN_MORA, COMPLETADO, CANCELADO, TODOS)
+ * @param {{ nombre?: string, apellido?: string, documento?: string }} [filtros] - Búsqueda por datos del cliente (en el servidor)
  * @returns {Promise} Lista paginada de préstamos
  */
-export const getPrestamos = (page = 0, size = 20, estado = 'ACTIVO') =>
-  api.get(`/prestamos?page=${page}&size=${size}&estado=${estado}`);
+export const getPrestamos = (page = 0, size = 20, estado = 'ACTIVO', filtros = {}) =>
+  api.get('/prestamos', {
+    params: {
+      page,
+      size,
+      estado,
+      nombre: filtros.nombre || undefined,
+      apellido: filtros.apellido || undefined,
+      documento: filtros.documento || undefined,
+    },
+  });
 
 /**
  * Obtiene el detalle de un préstamo con sus cuotas.
