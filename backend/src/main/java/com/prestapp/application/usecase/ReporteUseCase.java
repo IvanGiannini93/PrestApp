@@ -3,9 +3,11 @@ package com.prestapp.application.usecase;
 import com.prestapp.application.dto.response.ProximaCuotaResponse;
 import com.prestapp.application.dto.response.ReporteCobranzaResponse;
 import com.prestapp.domain.model.Cuota;
+import com.prestapp.domain.model.Pago;
 import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.repository.CuotaRepository;
+import com.prestapp.domain.repository.PagoRepository;
 import com.prestapp.domain.repository.PrestamoRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -13,6 +15,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,8 +35,11 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ReporteUseCase {
 
+    private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
+
     private final CuotaRepository cuotaRepository;
     private final PrestamoRepository prestamoRepository;
+    private final PagoRepository pagoRepository;
 
     /**
      * Genera el reporte de cobranza con totales por categoría.
@@ -49,7 +55,7 @@ public class ReporteUseCase {
     @Transactional(readOnly = true)
     public ReporteCobranzaResponse generarReporte() {
         List<Cuota> todasLasCuotas = cuotaRepository.findAllByPrestamoEstadoActivo();
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZONA);
 
         List<Cuota> pagadas = todasLasCuotas.stream()
                 .filter(c -> c.getEstado() == EstadoCuota.PAGADA)
@@ -101,7 +107,7 @@ public class ReporteUseCase {
     @Transactional(readOnly = true)
     public List<ProximaCuotaResponse> proximasCuotas(int limit) {
         List<Cuota> todasLasCuotas = cuotaRepository.findAllByPrestamoEstadoActivo();
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZONA);
 
         return todasLasCuotas.stream()
                 .filter(c -> c.getEstado() != EstadoCuota.PAGADA)
@@ -151,10 +157,14 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public List<com.prestapp.application.dto.response.CobroSemanalResponse> cobrosSemanal(int weeks) {
-        List<Cuota> todasLasCuotas = cuotaRepository.findAllByPrestamoEstadoActivo();
-        // También incluir cuotas de préstamos completados para histórico
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZONA);
         LocalDate inicio = hoy.minusWeeks(weeks - 1);
+        LocalDate fin = inicio.plusWeeks(weeks).minusDays(1);
+
+        // Cobrado = pagos vigentes; esperado = cuotas que vencen en la semana. Préstamos en cualquier estado
+        // (un préstamo completado o cancelado no borra lo que se cobró).
+        List<Pago> pagos = pagoRepository.findVigentesEntre(inicio, fin);
+        List<Cuota> cuotas = cuotaRepository.findByFechaVencimientoBetweenAndEstadoNot(inicio, fin, EstadoCuota.CANCELADA);
 
         List<com.prestapp.application.dto.response.CobroSemanalResponse> resultado = new java.util.ArrayList<>();
         BigDecimal acumulado = BigDecimal.ZERO;
@@ -166,14 +176,12 @@ public class ReporteUseCase {
             final LocalDate si = semanaInicio;
             final LocalDate sf = semanaFin;
 
-            BigDecimal cobrado = todasLasCuotas.stream()
-                    .filter(c -> c.getFechaPago() != null
-                            && !c.getFechaPago().isBefore(si)
-                            && !c.getFechaPago().isAfter(sf))
-                    .map(Cuota::getMonto)
+            BigDecimal cobrado = pagos.stream()
+                    .filter(p -> !p.getFechaPago().isBefore(si) && !p.getFechaPago().isAfter(sf))
+                    .map(Pago::getMonto)
                     .reduce(BigDecimal.ZERO, BigDecimal::add);
 
-            BigDecimal esperado = todasLasCuotas.stream()
+            BigDecimal esperado = cuotas.stream()
                     .filter(c -> !c.getFechaVencimiento().isBefore(si)
                             && !c.getFechaVencimiento().isAfter(sf))
                     .map(Cuota::getMonto)
@@ -200,9 +208,12 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public List<com.prestapp.application.dto.response.GananciaMensualResponse> gananciasMensuales() {
-        List<Cuota> todasLasCuotas = cuotaRepository.findAllByPrestamoEstadoActivo();
         String[] mesesNombres = {"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"};
-        LocalDate hoy = LocalDate.now();
+        LocalDate hoy = LocalDate.now(ZONA);
+        LocalDate desde = hoy.minusMonths(5).withDayOfMonth(1);
+
+        // Ingresos = pagos vigentes, de préstamos en cualquier estado: completar un préstamo no cambia meses pasados.
+        List<Pago> pagos = pagoRepository.findVigentesEntre(desde, hoy.withDayOfMonth(hoy.lengthOfMonth()));
 
         List<com.prestapp.application.dto.response.GananciaMensualResponse> result = new java.util.ArrayList<>();
 
@@ -214,15 +225,13 @@ public class ReporteUseCase {
             BigDecimal bruto = BigDecimal.ZERO;
             BigDecimal neto = BigDecimal.ZERO;
 
-            for (Cuota cuota : todasLasCuotas) {
-                if (cuota.getFechaPago() != null
-                        && cuota.getFechaPago().getMonthValue() == mesNum
-                        && cuota.getFechaPago().getYear() == anio) {
-                    bruto = bruto.add(cuota.getMonto());
-                    BigDecimal tasa = cuota.getPrestamo().getTasaInteres();
+            for (Pago pago : pagos) {
+                if (pago.getFechaPago().getMonthValue() == mesNum && pago.getFechaPago().getYear() == anio) {
+                    bruto = bruto.add(pago.getMonto());
+                    BigDecimal tasa = pago.getCuota().getPrestamo().getTasaInteres();
                     BigDecimal proporcionInteres = tasa.divide(
                             tasa.add(BigDecimal.valueOf(100)), 10, java.math.RoundingMode.HALF_UP);
-                    neto = neto.add(cuota.getMonto().multiply(proporcionInteres)
+                    neto = neto.add(pago.getMonto().multiply(proporcionInteres)
                             .setScale(2, java.math.RoundingMode.HALF_UP));
                 }
             }
