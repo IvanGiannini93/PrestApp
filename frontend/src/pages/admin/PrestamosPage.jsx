@@ -33,6 +33,8 @@ function PrestamosPage() {
   const [view, setView] = useState('list');
   const [activeTab, setActiveTab] = useState('ACTIVO');
   const [cancelId, setCancelId] = useState(null);
+  // Error de una acción (cancelar): el hook solo maneja los errores de carga y alta.
+  const [errorAccion, setErrorAccion] = useState('');
   const [counters, setCounters] = useState({});
   const [search, setSearch] = useState(BUSQUEDA_VACIA);
   // Filtros que se mandan al backend: siguen a `search` con un debounce, para no pedir en cada tecla.
@@ -72,6 +74,7 @@ function PrestamosPage() {
   };
 
   const handleSelect = (prestamo) => {
+    setErrorAccion('');
     fetchPrestamo(prestamo.id);
     setView('detail');
   };
@@ -88,11 +91,14 @@ function PrestamosPage() {
   };
 
   const handleCancelar = async (prestamoId) => {
+    setErrorAccion('');
     try {
       await api.patch(`/prestamos/${prestamoId}/cancelar`);
       setView('list');
       fetchPrestamos(page, 10, activeTab, filtros);
-    } catch (err) { /* handled */ }
+    } catch (err) {
+      setErrorAccion(err.response?.data?.message || 'No se pudo cancelar el préstamo');
+    }
   };
 
   const handleCancelarFromList = (prestamoId) => {
@@ -107,7 +113,18 @@ function PrestamosPage() {
   };
 
   if (view === 'detail' && prestamoActual) {
-    return <PrestamoDetail prestamo={prestamoActual} onPagar={handlePagar} onAnular={handleAnular} onCancelar={handleCancelar} onBack={() => setView('list')} />;
+    return (
+      <>
+        {errorAccion && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{errorAccion}</div>}
+        <PrestamoDetail
+          prestamo={prestamoActual}
+          onPagar={handlePagar}
+          onAnular={handleAnular}
+          onCancelar={handleCancelar}
+          onBack={() => { setErrorAccion(''); setView('list'); }}
+        />
+      </>
+    );
   }
 
   return (
@@ -134,6 +151,7 @@ function PrestamosPage() {
       </div>
 
       {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>}
+      {errorAccion && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{errorAccion}</div>}
 
       {/* Modal para nuevo préstamo */}
       {showForm && (
