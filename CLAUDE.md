@@ -1,0 +1,58 @@
+# PrestApp
+
+Gestión de préstamos para un prestamista individual: portal admin + portal cliente.
+Monorepo: `backend/` (Spring Boot 3.3, Java 21, Maven) y `frontend/` (React 18 + Vite + Tailwind, **JavaScript, no TypeScript**).
+
+## Comandos
+
+No hay Maven wrapper (`mvnw.cmd` no existe): usar `mvn` (3.9 en el PATH).
+
+```bash
+# Entorno
+docker compose up -d                         # sin verificar — Postgres 15 en localhost:5432 (user/pass/db: prestapp)
+cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=local   # API en :8080 (arranca en ~25 s)
+cd frontend && npm install && npm run dev    # http://localhost:5173 (proxy /api -> :8080)
+
+# Backend
+cd backend && mvn -q compile                          # compilar
+cd backend && mvn test                                # todos los tests (requieren Postgres, ver Trampas)
+cd backend && mvn test -Dtest=PrestAppApplicationTests            # un test
+cd backend && mvn test -Dtest=PrestAppApplicationTests#contextLoads  # un método
+
+# Frontend
+cd frontend && npm run build                 # único chequeo disponible (no hay lint, typecheck, tests ni Prettier)
+```
+
+## Trampas
+
+- **Los tests necesitan Postgres real** (no hay Testcontainers): perfil `test` → `localhost:5432/prestapp_test`.
+  Docker compose solo crea la base `prestapp`; crear la de test una vez:
+  `docker exec prestapp-db psql -U prestapp -c "CREATE DATABASE prestapp_test;"`
+  Si en su lugar corre otro contenedor en el 5432 (ej. `postgres_15`), ahí `prestapp` no es superusuario:
+  crearla con `-U postgres ... "CREATE DATABASE prestapp_test OWNER prestapp;"`.
+- El backend usa el puerto **8080**; si otro contenedor lo ocupa (ej. un WordPress local), pararlo o arrancar con `--server.port=8081`
+  y ajustar el proxy de `frontend/vite.config.js`.
+- En Windows, cortar `mvn spring-boot:run` o `npm run dev` desde un proceso padre puede dejar vivos el `java`/`node` hijos
+  ocupando 8080/5173. Si el puerto queda tomado, matar el proceso dueño del puerto.
+- Surefire fuerza `-Duser.timezone=America/Argentina/Buenos_Aires` en el `pom.xml`. No sacarlo: `@SpringBootTest` no ejecuta `main()`,
+  y sin el flag la JVM en Windows manda el alias viejo `America/Buenos_Aires`, que Postgres rechaza (`FATAL: invalid value for parameter "TimeZone"`).
+  Si corrés los tests desde el IDE sin Maven, agregá esa opción a la VM.
+- Si sobreescribís `-DargLine` en la línea de comandos, reemplaza al del pom: incluí ahí también `-Duser.timezone=...`.
+- En el perfil `test` Flyway está **apagado** y el esquema sale de `ddl-auto: create-drop`: los tests no validan las migraciones.
+  En runtime normal es al revés: Flyway migra y Hibernate hace `validate`, así que una entidad sin su migración rompe el arranque.
+- Perfil `local` (`backend/src/main/resources/application-local.yml`, gitignored): credenciales SMTP de Gmail. No se activa solo;
+  sin él el arranque funciona igual, pero el envío de mails falla.
+- Variables de entorno opcionales: `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `MAIL_*` (hay defaults en `application.yml`).
+- **Zona horaria Argentina**: `PrestAppApplication` fija el TZ por defecto en `America/Argentina/Buenos_Aires`. En código nuevo usar
+  `LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires"))`. En el front, formatear fechas `yyyy-MM-dd` con
+  `utils/formatters.js#formatDate` y no con `new Date(...)`, porque eso corre la fecha un día.
+- `AdminInitializer` crea el admin y, **al arrancar**, marca cuotas vencidas como `EN_MORA` y recalcula estados de préstamos.
+  `NotificationScheduler` repite la detección de mora a las 00:01 y manda recordatorios a las 08:00.
+- Migraciones: `backend/src/main/resources/db/migration/V<n>__snake_case.sql`. No se editan las existentes (un hook lo bloquea): crear la siguiente `V<n+1>` (`/nueva-migracion`).
+- Lombok: este proyecto **sí usa Lombok** en entidades, DTOs y servicios. Mantener ese estilo (excepción a la preferencia global).
+
+## Git
+
+- Ramas históricas `PA-001`…`PA-026` (formato `PA-XXX`, con commits `feat(PA-XXX): ...`).
+  El trabajo reciente se commitea directo en `main` con conventional commits en español sin ID (`feat: ...`, `fix: ...`).
+- Mensajes de commit en español.
