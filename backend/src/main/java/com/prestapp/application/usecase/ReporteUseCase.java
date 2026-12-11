@@ -1,131 +1,86 @@
 package com.prestapp.application.usecase;
 
+import com.prestapp.application.dto.response.CobroSemanalResponse;
+import com.prestapp.application.dto.response.GananciaMensualResponse;
 import com.prestapp.application.dto.response.ProximaCuotaResponse;
 import com.prestapp.application.dto.response.ReporteCobranzaResponse;
+import com.prestapp.domain.model.Cliente;
 import com.prestapp.domain.model.Cuota;
-import com.prestapp.domain.model.Pago;
-import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.repository.CuotaRepository;
-import com.prestapp.domain.repository.PagoRepository;
-import com.prestapp.domain.repository.PrestamoRepository;
+import com.prestapp.domain.repository.ReporteRepository;
+import com.prestapp.domain.repository.ReporteRepository.IngresoMensual;
+import com.prestapp.domain.repository.ReporteRepository.ResumenCobranza;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.ZoneId;
-import java.util.Comparator;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
 /**
- * Caso de uso para generación de reportes de cobranza.
- * <p>
- * Categoriza las cuotas de préstamos activos en pagadas, pendientes
- * y vencidas, calculando totales por categoría.
- * </p>
- *
- * @author PrestApp Team
- * @version 1.0.0
+ * Reportes del dashboard. Los totales se calculan en la base ({@link ReporteRepository}); acá solo se arman
+ * los períodos y las respuestas.
  */
 @Service
 @RequiredArgsConstructor
 public class ReporteUseCase {
 
     private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
+    private static final String[] MESES = {"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"};
+    private static final int MESES_GANANCIAS = 6;
+    private static final int MAXIMO_PROXIMAS = 50;
+    private static final int MAXIMO_SEMANAS = 52;
 
     private final CuotaRepository cuotaRepository;
-    private final PrestamoRepository prestamoRepository;
-    private final PagoRepository pagoRepository;
+    private final ReporteRepository reporteRepository;
 
     /**
-     * Genera el reporte de cobranza con totales por categoría.
-     * <p>
-     * Clasifica las cuotas usando la fecha actual como referencia:
-     * - Pagadas: cuotas con estado PAGADA
-     * - Vencidas: cuotas con fecha de vencimiento pasada y sin pago
-     * - Pendientes: cuotas sin pago y con fecha de vencimiento futura
-     * </p>
+     * Reporte de cobranza de los préstamos vigentes (activos o en mora), con la fecha de hoy como referencia:
+     * pagadas, vencidas (impagas con vencimiento pasado) y pendientes (impagas que vencen desde hoy).
      *
-     * @return DTO con el reporte de cobranza
+     * @return cantidades y montos por categoría
      */
     @Transactional(readOnly = true)
     public ReporteCobranzaResponse generarReporte() {
-        List<Cuota> todasLasCuotas = cuotaRepository.findAllByPrestamoEstadoActivo();
-        LocalDate hoy = LocalDate.now(ZONA);
-
-        List<Cuota> pagadas = todasLasCuotas.stream()
-                .filter(c -> c.getEstado() == EstadoCuota.PAGADA)
-                .toList();
-
-        List<Cuota> vencidas = todasLasCuotas.stream()
-                .filter(c -> c.getEstado() != EstadoCuota.PAGADA
-                        && c.getFechaVencimiento().isBefore(hoy))
-                .toList();
-
-        List<Cuota> pendientes = todasLasCuotas.stream()
-                .filter(c -> c.getEstado() != EstadoCuota.PAGADA
-                        && !c.getFechaVencimiento().isBefore(hoy))
-                .toList();
-
-        BigDecimal montoPagadas = sumarMontos(pagadas);
-        BigDecimal montoVencidas = sumarMontos(vencidas);
-        BigDecimal montoPendientes = sumarMontos(pendientes);
-
+        ResumenCobranza resumen = reporteRepository.resumenCobranza(LocalDate.now(ZONA));
         return ReporteCobranzaResponse.builder()
-                .cantidadPagadas(pagadas.size())
-                .montoPagadas(montoPagadas)
-                .cantidadVencidas(vencidas.size())
-                .montoVencidas(montoVencidas)
-                .cantidadPendientes(pendientes.size())
-                .montoPendientes(montoPendientes)
-                .montoTotal(montoPagadas.add(montoVencidas).add(montoPendientes))
+                .cantidadPagadas((int) resumen.pagadas().cantidad())
+                .montoPagadas(resumen.pagadas().monto())
+                .cantidadVencidas((int) resumen.vencidas().cantidad())
+                .montoVencidas(resumen.vencidas().monto())
+                .cantidadPendientes((int) resumen.pendientes().cantidad())
+                .montoPendientes(resumen.pendientes().monto())
+                .montoTotal(resumen.pagadas().monto().add(resumen.vencidas().monto()).add(resumen.pendientes().monto()))
                 .build();
     }
 
     /**
-     * Suma los montos de una lista de cuotas.
+     * Próximas cuotas a cobrar: impagas, de préstamos vigentes, que vencen desde hoy.
      *
-     * @param cuotas lista de cuotas
-     * @return suma total de montos
-     */
-    private BigDecimal sumarMontos(List<Cuota> cuotas) {
-        return cuotas.stream()
-                .map(Cuota::getMonto)
-                .reduce(BigDecimal.ZERO, BigDecimal::add);
-    }
-
-    /**
-     * Obtiene las próximas N cuotas a cobrar (pendientes, ordenadas por fecha).
-     *
-     * @param limit cantidad máxima de cuotas a devolver
-     * @return lista de próximas cuotas con datos del cliente
+     * @param limit cantidad máxima (entre 1 y {@value #MAXIMO_PROXIMAS})
+     * @return cuotas ordenadas por fecha de vencimiento, con datos del cliente
      */
     @Transactional(readOnly = true)
     public List<ProximaCuotaResponse> proximasCuotas(int limit) {
-        List<Cuota> todasLasCuotas = cuotaRepository.findAllByPrestamoEstadoActivo();
-        LocalDate hoy = LocalDate.now(ZONA);
-
-        return todasLasCuotas.stream()
-                .filter(c -> c.getEstado() != EstadoCuota.PAGADA)
-                .filter(c -> !c.getFechaVencimiento().isBefore(hoy))
-                .sorted(Comparator.comparing(Cuota::getFechaVencimiento))
-                .limit(limit)
+        return cuotaRepository.findProximasAVencer(LocalDate.now(ZONA),
+                        PageRequest.of(0, Math.clamp(limit, 1, MAXIMO_PROXIMAS))).stream()
                 .map(this::toProximaCuotaResponse)
                 .toList();
     }
 
-    /**
-     * Convierte una cuota a DTO de próxima cuota con datos del cliente.
-     */
     private ProximaCuotaResponse toProximaCuotaResponse(Cuota cuota) {
+        Cliente cliente = cuota.getPrestamo().getCliente();
         return ProximaCuotaResponse.builder()
                 .cuotaId(cuota.getId())
-                .clienteNombre(cuota.getPrestamo().getCliente().getRazonSocial())
-                .clienteDocumento(cuota.getPrestamo().getCliente().getDocumento())
+                .clienteNombre(nombreVisible(cliente))
+                .clienteDocumento(cliente.getDocumento())
                 .numeroCuota(cuota.getNumeroCuota())
                 .monto(cuota.getMonto())
                 .fechaVencimiento(cuota.getFechaVencimiento())
@@ -135,114 +90,85 @@ public class ReporteUseCase {
                 .build();
     }
 
+    /** Empresa: razón social; persona física: "Nombre Apellido". */
+    private static String nombreVisible(Cliente cliente) {
+        if (cliente.getRazonSocial() != null && !cliente.getRazonSocial().isBlank()) {
+            return cliente.getRazonSocial();
+        }
+        String nombre = cliente.getNombre() != null ? cliente.getNombre() : "";
+        String apellido = cliente.getApellido() != null ? cliente.getApellido() : "";
+        return (nombre + " " + apellido).trim();
+    }
+
     /**
-     * Obtiene contadores de préstamos agrupados por estado.
+     * Cantidad de préstamos por estado.
      *
-     * @return mapa con estado -> cantidad
+     * @return todos los estados, en el orden del enum (0 si no hay préstamos en ese estado)
      */
     @Transactional(readOnly = true)
     public Map<String, Long> contadoresPorEstado() {
+        Map<EstadoPrestamo, Long> porEstado = reporteRepository.prestamosPorEstado();
         Map<String, Long> contadores = new LinkedHashMap<>();
         for (EstadoPrestamo estado : EstadoPrestamo.values()) {
-            long count = prestamoRepository.findAllByEstado(estado).size();
-            contadores.put(estado.name(), count);
+            contadores.put(estado.name(), porEstado.getOrDefault(estado, 0L));
         }
         return contadores;
     }
 
     /**
-     * Obtiene datos de cobros agrupados por semana (últimas 8 semanas).
+     * Cobros de las últimas semanas (la última termina dentro de 6 días): cobrado = pagos vigentes;
+     * esperado = cuotas no canceladas que vencen en la semana. Préstamos en cualquier estado.
      *
-     * @return lista de cobros por semana con cobrado, esperado y acumulado
+     * @param weeks cantidad de semanas (entre 1 y {@value #MAXIMO_SEMANAS})
+     * @return una fila por semana, con el acumulado cobrado
      */
     @Transactional(readOnly = true)
-    public List<com.prestapp.application.dto.response.CobroSemanalResponse> cobrosSemanal(int weeks) {
-        LocalDate hoy = LocalDate.now(ZONA);
-        LocalDate inicio = hoy.minusWeeks(weeks - 1);
-        LocalDate fin = inicio.plusWeeks(weeks).minusDays(1);
+    public List<CobroSemanalResponse> cobrosSemanal(int weeks) {
+        int semanas = Math.clamp(weeks, 1, MAXIMO_SEMANAS);
+        LocalDate inicio = LocalDate.now(ZONA).minusWeeks(semanas - 1L);
+        LocalDate fin = inicio.plusWeeks(semanas).minusDays(1);
 
-        // Cobrado = pagos vigentes; esperado = cuotas que vencen en la semana. Préstamos en cualquier estado
-        // (un préstamo completado o cancelado no borra lo que se cobró).
-        List<Pago> pagos = pagoRepository.findVigentesEntre(inicio, fin);
-        List<Cuota> cuotas = cuotaRepository.findByFechaVencimientoBetweenAndEstadoNot(inicio, fin, EstadoCuota.CANCELADA);
+        Map<Integer, BigDecimal> cobrado = reporteRepository.cobradoPorSemana(inicio, fin);
+        Map<Integer, BigDecimal> esperado = reporteRepository.esperadoPorSemana(inicio, fin);
 
-        List<com.prestapp.application.dto.response.CobroSemanalResponse> resultado = new java.util.ArrayList<>();
+        List<CobroSemanalResponse> resultado = new ArrayList<>();
         BigDecimal acumulado = BigDecimal.ZERO;
-
-        for (int i = 0; i < weeks; i++) {
-            LocalDate semanaInicio = inicio.plusWeeks(i);
-            LocalDate semanaFin = semanaInicio.plusDays(6);
-
-            final LocalDate si = semanaInicio;
-            final LocalDate sf = semanaFin;
-
-            BigDecimal cobrado = pagos.stream()
-                    .filter(p -> !p.getFechaPago().isBefore(si) && !p.getFechaPago().isAfter(sf))
-                    .map(Pago::getMonto)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            BigDecimal esperado = cuotas.stream()
-                    .filter(c -> !c.getFechaVencimiento().isBefore(si)
-                            && !c.getFechaVencimiento().isAfter(sf))
-                    .map(Cuota::getMonto)
-                    .reduce(BigDecimal.ZERO, BigDecimal::add);
-
-            acumulado = acumulado.add(cobrado);
-
-            String label = String.format("Sem %d", i + 1);
-            resultado.add(com.prestapp.application.dto.response.CobroSemanalResponse.builder()
-                    .semana(label)
-                    .cobrado(cobrado)
-                    .esperado(esperado)
+        for (int i = 0; i < semanas; i++) {
+            BigDecimal cobradoSemana = cobrado.getOrDefault(i, BigDecimal.ZERO);
+            acumulado = acumulado.add(cobradoSemana);
+            resultado.add(CobroSemanalResponse.builder()
+                    .semana("Sem " + (i + 1))
+                    .cobrado(cobradoSemana)
+                    .esperado(esperado.getOrDefault(i, BigDecimal.ZERO))
                     .acumulado(acumulado)
                     .build());
         }
-
         return resultado;
     }
 
     /**
-     * Obtiene ganancias mensuales (bruto y neto) de los últimos 6 meses.
+     * Ingresos de los últimos 6 meses (incluido el actual): bruto = pagos vigentes; neto = la parte de interés.
+     * Préstamos en cualquier estado: completar un préstamo no cambia meses pasados.
      *
-     * @return lista de ganancias por mes
+     * @return una fila por mes, del más viejo al actual
      */
     @Transactional(readOnly = true)
-    public List<com.prestapp.application.dto.response.GananciaMensualResponse> gananciasMensuales() {
-        String[] mesesNombres = {"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"};
-        LocalDate hoy = LocalDate.now(ZONA);
-        LocalDate desde = hoy.minusMonths(5).withDayOfMonth(1);
+    public List<GananciaMensualResponse> gananciasMensuales() {
+        LocalDate mesActual = LocalDate.now(ZONA).withDayOfMonth(1);
+        LocalDate desde = mesActual.minusMonths(MESES_GANANCIAS - 1L);
+        LocalDate hasta = mesActual.withDayOfMonth(mesActual.lengthOfMonth());
 
-        // Ingresos = pagos vigentes, de préstamos en cualquier estado: completar un préstamo no cambia meses pasados.
-        List<Pago> pagos = pagoRepository.findVigentesEntre(desde, hoy.withDayOfMonth(hoy.lengthOfMonth()));
+        Map<LocalDate, IngresoMensual> porMes = reporteRepository.ingresosPorMes(desde, hasta);
 
-        List<com.prestapp.application.dto.response.GananciaMensualResponse> result = new java.util.ArrayList<>();
-
-        for (int i = 5; i >= 0; i--) {
-            LocalDate mes = hoy.minusMonths(i);
-            int mesNum = mes.getMonthValue();
-            int anio = mes.getYear();
-
-            BigDecimal bruto = BigDecimal.ZERO;
-            BigDecimal neto = BigDecimal.ZERO;
-
-            for (Pago pago : pagos) {
-                if (pago.getFechaPago().getMonthValue() == mesNum && pago.getFechaPago().getYear() == anio) {
-                    bruto = bruto.add(pago.getMonto());
-                    BigDecimal tasa = pago.getCuota().getPrestamo().getTasaInteres();
-                    BigDecimal proporcionInteres = tasa.divide(
-                            tasa.add(BigDecimal.valueOf(100)), 10, java.math.RoundingMode.HALF_UP);
-                    neto = neto.add(pago.getMonto().multiply(proporcionInteres)
-                            .setScale(2, java.math.RoundingMode.HALF_UP));
-                }
-            }
-
-            result.add(com.prestapp.application.dto.response.GananciaMensualResponse.builder()
-                    .mes(mesesNombres[mesNum - 1])
-                    .bruto(bruto)
-                    .neto(neto)
+        List<GananciaMensualResponse> resultado = new ArrayList<>();
+        for (LocalDate mes = desde; !mes.isAfter(mesActual); mes = mes.plusMonths(1)) {
+            IngresoMensual ingreso = porMes.getOrDefault(mes, IngresoMensual.VACIO);
+            resultado.add(GananciaMensualResponse.builder()
+                    .mes(MESES[mes.getMonthValue() - 1])
+                    .bruto(ingreso.bruto())
+                    .neto(ingreso.neto())
                     .build());
         }
-
-        return result;
+        return resultado;
     }
 }
