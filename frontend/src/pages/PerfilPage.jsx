@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react';
-import api from '../api/axiosConfig';
+import { getPerfil } from '../api/authApi';
 import { formatDate } from '../utils/formatters';
+
+/**
+ * Nombre a mostrar: razón social (empresa), nombre y apellido (persona) o, si no hay datos de cliente, el usuario.
+ * @param {Object} perfil - `PerfilResponse` del backend
+ * @returns {string}
+ */
+const nombreVisible = (perfil) =>
+  perfil.razonSocial || [perfil.nombre, perfil.apellido].filter(Boolean).join(' ') || perfil.username;
 
 /**
  * Página de perfil del usuario.
@@ -11,8 +19,7 @@ function PerfilPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api
-      .get('/auth/perfil')
+    getPerfil()
       .then((res) => setPerfil(res.data.data))
       .catch(() => {})
       .finally(() => setLoading(false));
@@ -31,7 +38,7 @@ function PerfilPage() {
               <span className="text-2xl">👤</span>
             </div>
             <div>
-              <p className="text-lg font-bold text-gray-800">{perfil.razonSocial || perfil.username}</p>
+              <p className="text-lg font-bold text-gray-800">{nombreVisible(perfil)}</p>
               {perfil.responsable && <p className="text-sm text-gray-500">{perfil.responsable}</p>}
             </div>
           </div>
