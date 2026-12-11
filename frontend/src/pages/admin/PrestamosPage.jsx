@@ -26,7 +26,8 @@ const TABS = [
  * Página de gestión de préstamos (admin) con filtro por estado.
  */
 function PrestamosPage() {
-  const { prestamos, prestamoActual, loading, error, totalPages, fetchPrestamos, fetchPrestamo, addPrestamo } = usePrestamos();
+  const { prestamos, prestamoActual, loading, error, totalPages, fetchPrestamos, fetchPrestamo, addPrestamo } =
+    usePrestamos();
   const [searchParams] = useSearchParams();
   const [showForm, setShowForm] = useState(searchParams.get('nuevo') === 'true');
   const [page, setPage] = useState(0);
@@ -48,11 +49,14 @@ function PrestamosPage() {
     return () => clearTimeout(timer);
   }, [search]);
 
-  useEffect(() => { fetchPrestamos(page, 10, activeTab, filtros); }, [fetchPrestamos, page, activeTab, filtros]);
+  useEffect(() => {
+    fetchPrestamos(page, 10, activeTab, filtros);
+  }, [fetchPrestamos, page, activeTab, filtros]);
 
   useEffect(() => {
-    api.get('/reportes/contadores-prestamos')
-      .then(res => {
+    api
+      .get('/reportes/contadores-prestamos')
+      .then((res) => {
         const data = res.data.data;
         const total = Object.values(data).reduce((sum, v) => sum + v, 0);
         setCounters({ ...data, TODOS: total });
@@ -70,7 +74,9 @@ function PrestamosPage() {
       await addPrestamo(data);
       setShowForm(false);
       fetchPrestamos(page, 10, activeTab, filtros);
-    } catch (err) { /* handled by hook */ }
+    } catch (err) {
+      /* handled by hook */
+    }
   };
 
   const handleSelect = (prestamo) => {
@@ -115,13 +121,20 @@ function PrestamosPage() {
   if (view === 'detail' && prestamoActual) {
     return (
       <>
-        {errorAccion && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{errorAccion}</div>}
+        {errorAccion && (
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+            {errorAccion}
+          </div>
+        )}
         <PrestamoDetail
           prestamo={prestamoActual}
           onPagar={handlePagar}
           onAnular={handleAnular}
           onCancelar={handleCancelar}
-          onBack={() => { setErrorAccion(''); setView('list'); }}
+          onBack={() => {
+            setErrorAccion('');
+            setView('list');
+          }}
         />
       </>
     );
@@ -131,10 +144,7 @@ function PrestamosPage() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-gray-800">Préstamos</h2>
-        <button
-          onClick={() => setShowForm(!showForm)}
-          className="flex flex-col items-center gap-1 group"
-        >
+        <button onClick={() => setShowForm(!showForm)} className="flex flex-col items-center gap-1 group">
           <div className="w-12 h-12 rounded-full border-2 border-primary-300 flex items-center justify-center group-hover:bg-primary-50 group-hover:border-primary-500 transition-all">
             {showForm ? (
               <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -142,7 +152,12 @@ function PrestamosPage() {
               </svg>
             ) : (
               <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  strokeWidth={1.5}
+                  d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
+                />
               </svg>
             )}
           </div>
@@ -150,15 +165,24 @@ function PrestamosPage() {
         </button>
       </div>
 
-      {error && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>}
-      {errorAccion && <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{errorAccion}</div>}
+      {error && (
+        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>
+      )}
+      {errorAccion && (
+        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+          {errorAccion}
+        </div>
+      )}
 
       {/* Modal para nuevo préstamo */}
       {showForm && (
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowForm(false)}></div>
           <div className="relative bg-white rounded-2xl shadow-2xl p-8 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
-            <button onClick={() => setShowForm(false)} className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+            <button
+              onClick={() => setShowForm(false)}
+              className="absolute top-4 right-4 text-gray-400 hover:text-gray-600"
+            >
               <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -205,10 +229,16 @@ function PrestamosPage() {
       {/* Modal de confirmación de cancelación */}
       <Modal isOpen={!!cancelId} onClose={() => setCancelId(null)} title="Cancelar Préstamo">
         <p className="text-gray-600 mb-2">¿Estás seguro que querés cancelar este préstamo?</p>
-        <p className="text-sm text-gray-500 mb-6">Las cuotas pendientes se marcarán como canceladas. Esta acción no se puede deshacer.</p>
+        <p className="text-sm text-gray-500 mb-6">
+          Las cuotas pendientes se marcarán como canceladas. Esta acción no se puede deshacer.
+        </p>
         <div className="flex gap-3 justify-end">
-          <Button variant="secondary" onClick={() => setCancelId(null)}>Volver</Button>
-          <Button variant="danger" onClick={confirmarCancelacion}>Confirmar Cancelación</Button>
+          <Button variant="secondary" onClick={() => setCancelId(null)}>
+            Volver
+          </Button>
+          <Button variant="danger" onClick={confirmarCancelacion}>
+            Confirmar Cancelación
+          </Button>
         </div>
       </Modal>
     </div>

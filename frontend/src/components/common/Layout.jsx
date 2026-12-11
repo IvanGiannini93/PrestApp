@@ -12,9 +12,7 @@ function Layout({ children }) {
       <div className="flex-shrink-0 overflow-y-auto">
         <Sidebar />
       </div>
-      <main className="flex-1 overflow-y-auto p-8">
-        {children}
-      </main>
+      <main className="flex-1 overflow-y-auto p-8">{children}</main>
     </div>
   );
 }

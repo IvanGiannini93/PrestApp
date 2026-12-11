@@ -89,7 +89,10 @@ function Sidebar() {
           <span>👤</span>
           <span>Perfil</span>
         </NavLink>
-        <NavLink to={user?.rol === 'ADMIN' ? '/admin/cambiar-password' : '/cliente/cambiar-password'} className={accountLinkClass}>
+        <NavLink
+          to={user?.rol === 'ADMIN' ? '/admin/cambiar-password' : '/cliente/cambiar-password'}
+          className={accountLinkClass}
+        >
           <span>🔒</span>
           <span>Cambiar contraseña</span>
         </NavLink>

@@ -11,8 +11,9 @@ function PerfilPage() {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    api.get('/auth/perfil')
-      .then(res => setPerfil(res.data.data))
+    api
+      .get('/auth/perfil')
+      .then((res) => setPerfil(res.data.data))
       .catch(() => {})
       .finally(() => setLoading(false));
   }, []);
@@ -31,9 +32,7 @@ function PerfilPage() {
             </div>
             <div>
               <p className="text-lg font-bold text-gray-800">{perfil.razonSocial || perfil.username}</p>
-              {perfil.responsable && (
-                <p className="text-sm text-gray-500">{perfil.responsable}</p>
-              )}
+              {perfil.responsable && <p className="text-sm text-gray-500">{perfil.responsable}</p>}
             </div>
           </div>
 

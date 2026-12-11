@@ -7,7 +7,8 @@
  * @param {React.ReactNode} props.children - Contenido del botón
  */
 function Button({ variant = 'primary', disabled = false, className = '', children, ...props }) {
-  const baseClasses = 'px-4 py-2 font-medium rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
+  const baseClasses =
+    'px-4 py-2 font-medium rounded-md transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
 
   const variants = {
     primary: 'bg-primary-600 hover:bg-primary-700 text-white',
@@ -16,11 +17,7 @@ function Button({ variant = 'primary', disabled = false, className = '', childre
   };
 
   return (
-    <button
-      className={`${baseClasses} ${variants[variant]} ${className}`}
-      disabled={disabled}
-      {...props}
-    >
+    <button className={`${baseClasses} ${variants[variant]} ${className}`} disabled={disabled} {...props}>
       {children}
     </button>
   );

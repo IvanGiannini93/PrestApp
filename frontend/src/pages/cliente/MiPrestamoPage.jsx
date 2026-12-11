@@ -45,7 +45,7 @@ function MiPrestamoPage() {
     try {
       const response = await api.get(`/mi-prestamo/${prestamo.id}`);
       const detalle = response.data.data;
-      const pendientes = (detalle.cuotas || []).filter(c => c.estado !== 'PAGADA');
+      const pendientes = (detalle.cuotas || []).filter((c) => c.estado !== 'PAGADA');
       setCuotasPrestamo(pendientes);
     } catch (err) {
       setCuotasPrestamo([]);

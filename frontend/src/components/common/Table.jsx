@@ -8,11 +8,7 @@
  */
 function Table({ columns, data, onRowClick, renderCell }) {
   if (!data || data.length === 0) {
-    return (
-      <div className="text-center py-8 text-gray-500">
-        No hay datos disponibles
-      </div>
-    );
+    return <div className="text-center py-8 text-gray-500">No hay datos disponibles</div>;
   }
 
   return (

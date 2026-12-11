@@ -69,9 +69,7 @@ function RecuperarPasswordPage() {
         </div>
 
         {error && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
-            {error}
-          </div>
+          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">{error}</div>
         )}
         {success && (
           <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded text-sm">
@@ -81,7 +79,9 @@ function RecuperarPasswordPage() {
 
         {step === 1 && (
           <form onSubmit={handleSolicitarCodigo} className="space-y-4">
-            <p className="text-sm text-gray-500">Ingresá tu usuario y te enviaremos un código de recuperación por email.</p>
+            <p className="text-sm text-gray-500">
+              Ingresá tu usuario y te enviaremos un código de recuperación por email.
+            </p>
             <Input
               label="Usuario"
               id="username"
@@ -93,8 +93,11 @@ function RecuperarPasswordPage() {
             <Button type="submit" disabled={loading} className="w-full">
               {loading ? 'Enviando...' : 'Enviar Código'}
             </Button>
-            <button type="button" onClick={() => navigate('/login')}
-              className="w-full text-sm text-primary-600 hover:underline">
+            <button
+              type="button"
+              onClick={() => navigate('/login')}
+              className="w-full text-sm text-primary-600 hover:underline"
+            >
               Volver al login
             </button>
           </form>
@@ -102,7 +105,9 @@ function RecuperarPasswordPage() {
 
         {step === 2 && (
           <form onSubmit={handleResetear} className="space-y-4">
-            <p className="text-sm text-gray-500">Ingresá el código de 8 caracteres que recibiste por mail y tu nueva contraseña.</p>
+            <p className="text-sm text-gray-500">
+              Ingresá el código de 8 caracteres que recibiste por mail y tu nueva contraseña.
+            </p>
             <Input
               label="Código de recuperación"
               id="token"
@@ -132,8 +137,7 @@ function RecuperarPasswordPage() {
             <Button type="submit" disabled={loading} className="w-full">
               {loading ? 'Restableciendo...' : 'Restablecer Contraseña'}
             </Button>
-            <button type="button" onClick={() => setStep(1)}
-              className="w-full text-sm text-gray-500 hover:underline">
+            <button type="button" onClick={() => setStep(1)} className="w-full text-sm text-gray-500 hover:underline">
               Volver a solicitar código
             </button>
           </form>

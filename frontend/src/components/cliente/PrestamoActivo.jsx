@@ -42,12 +42,12 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
             >
               <div className="flex justify-between items-start">
                 <div className="flex items-center gap-2">
-                  <span className={`transform transition-transform ${isExpanded ? 'rotate-90' : ''}`}>
-                    ▶
-                  </span>
+                  <span className={`transform transition-transform ${isExpanded ? 'rotate-90' : ''}`}>▶</span>
                   <div>
                     <p className="text-lg font-bold text-gray-800">Préstamo #{index + 1}</p>
-                    <p className="text-sm text-gray-500">{frecuenciaLabels[prestamo.frecuencia] || prestamo.frecuencia}</p>
+                    <p className="text-sm text-gray-500">
+                      {frecuenciaLabels[prestamo.frecuencia] || prestamo.frecuencia}
+                    </p>
                   </div>
                 </div>
                 <StatusBadge status={prestamo.estado} />
@@ -66,7 +66,9 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
                 </div>
                 <div>
                   <p className="text-xs text-gray-500">Cuotas Pendientes</p>
-                  <p className="font-semibold">{prestamo.cuotasPendientes} de {prestamo.totalCuotas}</p>
+                  <p className="font-semibold">
+                    {prestamo.cuotasPendientes} de {prestamo.totalCuotas}
+                  </p>
                 </div>
               </div>
 
