@@ -1,8 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import PrestamoActivo from '../../components/cliente/PrestamoActivo';
-import { getMiPrestamo } from '../../api/cuotaApi';
-import api from '../../api/axiosConfig';
+import { getMiPrestamo, getMiPrestamoDetalle } from '../../api/portalApi';
 
 /**
  * Página del préstamo activo del cliente.
@@ -43,7 +42,7 @@ function MiPrestamoPage() {
     setExpandedId(prestamo.id);
     setLoadingCuotas(true);
     try {
-      const response = await api.get(`/mi-prestamo/${prestamo.id}`);
+      const response = await getMiPrestamoDetalle(prestamo.id);
       const detalle = response.data.data;
       const pendientes = (detalle.cuotas || []).filter((c) => c.estado !== 'PAGADA');
       setCuotasPrestamo(pendientes);

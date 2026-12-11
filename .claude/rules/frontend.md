@@ -6,7 +6,9 @@ paths: ["frontend/**/*.js", "frontend/**/*.jsx"]
 
 - JavaScript con JSX, sin TypeScript. Estilos solo con clases de Tailwind (no hay CSS por componente).
 - Llamadas HTTP solo en `src/api/<recurso>Api.js`, como funciones exportadas que usan la instancia `api` de `src/api/axiosConfig.js`
-  (baseURL `/api/v1`, agrega el JWT y en un 401 redirige a `/login`). No usar `axios`/`fetch` directo en componentes.
+  (baseURL `/api/v1`, agrega el JWT y en un 401 redirige a `/login`). No usar `axios`/`fetch` directo en componentes:
+  ESLint (`no-restricted-imports`) prohíbe importar `axios` o `axiosConfig` fuera de `src/api`. Endpoints del portal en `portalApi.js`,
+  reportes en `reporteApi.js`.
 - El backend envuelve todo en `ApiResponse`: el payload está en `response.data.data`, el mensaje de error en `err.response?.data?.message`.
   Las páginas paginadas vienen como `Page` de Spring (`content`, `totalPages`).
 - Estado: hooks `src/hooks/use<Recurso>.js` con `loading`/`error` y funciones `useCallback`. La sesión vive en `context/AuthContext.jsx`

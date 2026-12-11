@@ -21,3 +21,29 @@ export const login = (username, password) => {
  * @returns {Promise} Respuesta con el perfil en `data.data`
  */
 export const getPerfil = () => api.get('/auth/perfil');
+
+/**
+ * Cambia la contraseña del usuario logueado.
+ * @param {string} currentPassword - Contraseña actual
+ * @param {string} newPassword - Contraseña nueva
+ * @returns {Promise} Respuesta con una sesión nueva (token y datos del usuario)
+ */
+export const cambiarPassword = (currentPassword, newPassword) =>
+  api.patch('/auth/cambiar-password', { currentPassword, newPassword });
+
+/**
+ * Pide un código de recuperación por mail. Responde igual exista o no el usuario.
+ * @param {string} username - Usuario (email)
+ * @returns {Promise}
+ */
+export const recuperarPassword = (username) => api.post('/auth/recuperar-password', { username });
+
+/**
+ * Restablece la contraseña con el código recibido por mail.
+ * @param {string} username - Usuario (email)
+ * @param {string} token - Código de recuperación
+ * @param {string} newPassword - Contraseña nueva
+ * @returns {Promise}
+ */
+export const resetearPassword = (username, token, newPassword) =>
+  api.post('/auth/reset-password', { username, token, newPassword });

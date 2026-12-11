@@ -34,6 +34,22 @@ export default [
     },
   },
   {
+    // Las llamadas HTTP van solo en src/api/*Api.js: el resto de la app no usa axios ni la instancia `api`.
+    files: ['src/**/*.{js,jsx}'],
+    ignores: ['src/api/**'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          paths: [{ name: 'axios', message: 'Usá las funciones de src/api/*Api.js.' }],
+          patterns: [
+            { group: ['**/axiosConfig', '**/axiosConfig.js'], message: 'Usá las funciones de src/api/*Api.js.' },
+          ],
+        },
+      ],
+    },
+  },
+  {
     files: ['*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },

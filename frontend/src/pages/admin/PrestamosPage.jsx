@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import PrestamoForm from '../../components/admin/PrestamoForm';
 import PrestamoList from '../../components/admin/PrestamoList';
@@ -9,7 +9,8 @@ import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
 import { usePrestamos } from '../../hooks/usePrestamos';
 import { registrarPago, anularPago } from '../../api/pagoApi';
-import api from '../../api/axiosConfig';
+import { cancelarPrestamo } from '../../api/prestamoApi';
+import { getContadoresPrestamos } from '../../api/reporteApi';
 
 /** Búsqueda inicial: sin filtros. */
 const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
@@ -53,16 +54,21 @@ function PrestamosPage() {
     fetchPrestamos(page, 10, activeTab, filtros);
   }, [fetchPrestamos, page, activeTab, filtros]);
 
-  useEffect(() => {
-    api
-      .get('/reportes/contadores-prestamos')
+  // Los contadores solo cambian al crear, pagar, anular o cancelar: se piden al montar y después de esas acciones,
+  // no cada vez que cambia la página, la pestaña o la búsqueda.
+  const cargarContadores = useCallback(() => {
+    getContadoresPrestamos()
       .then((res) => {
         const data = res.data.data;
         const total = Object.values(data).reduce((sum, v) => sum + v, 0);
         setCounters({ ...data, TODOS: total });
       })
       .catch(() => {});
-  }, [prestamos]);
+  }, []);
+
+  useEffect(() => {
+    cargarContadores();
+  }, [cargarContadores]);
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
@@ -73,6 +79,7 @@ function PrestamosPage() {
     try {
       await addPrestamo(data);
       setShowForm(false);
+      cargarContadores();
       fetchPrestamos(page, 10, activeTab, filtros);
     } catch (err) {
       /* handled by hook */
@@ -89,17 +96,20 @@ function PrestamosPage() {
   const handlePagar = async (cuotaId, medioPago) => {
     await registrarPago(cuotaId, medioPago);
     fetchPrestamo(prestamoActual.id);
+    cargarContadores();
   };
 
   const handleAnular = async (pagoId, motivo) => {
     await anularPago(pagoId, motivo);
     fetchPrestamo(prestamoActual.id);
+    cargarContadores();
   };
 
   const handleCancelar = async (prestamoId) => {
     setErrorAccion('');
     try {
-      await api.patch(`/prestamos/${prestamoId}/cancelar`);
+      await cancelarPrestamo(prestamoId);
+      cargarContadores();
       setView('list');
       fetchPrestamos(page, 10, activeTab, filtros);
     } catch (err) {
