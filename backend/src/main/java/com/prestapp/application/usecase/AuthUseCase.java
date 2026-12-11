@@ -8,8 +8,8 @@ import com.prestapp.domain.model.Cliente;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
-import com.prestapp.infrastructure.external.EmailService;
-import com.prestapp.infrastructure.security.JwtTokenProvider;
+import com.prestapp.application.port.EmisorTokens;
+import com.prestapp.application.port.EnvioMail;
 import com.prestapp.application.exception.AuthenticationFailedException;
 import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.exception.InvalidResetCodeException;
@@ -40,9 +40,9 @@ public class AuthUseCase {
 
     private final UsuarioRepository usuarioRepository;
     private final ClienteRepository clienteRepository;
-    private final JwtTokenProvider jwtTokenProvider;
+    private final EmisorTokens emisorTokens;
     private final PasswordEncoder passwordEncoder;
-    private final EmailService emailService;
+    private final EnvioMail envioMail;
     private final LoginAttemptService loginAttemptService;
     private final CurrentUser currentUser;
     private final Clock clock;
@@ -98,7 +98,7 @@ public class AuthUseCase {
      */
     private LoginResponse emitirSesion(Usuario usuario) {
         boolean debeCambiar = Boolean.TRUE.equals(usuario.getDebeCambiarPassword());
-        String token = jwtTokenProvider.generateToken(
+        String token = emisorTokens.emitir(
                 usuario.getUsername(),
                 usuario.getRol(),
                 usuario.getClienteId(),
@@ -188,7 +188,7 @@ public class AuthUseCase {
         if (email != null) {
             // Sale en segundo plano y después del commit: la respuesta no depende del SMTP
             // (tampoco su demora, que permitiría distinguir usuarios existentes).
-            emailService.enviarDespuesDelCommit(email,
+            envioMail.enviarDespuesDelCommit(email,
                     "PrestApp - Recuperación de contraseña",
                     "Tu código de recuperación es: " + codigo
                             + "\n\nEste código expira en " + MINUTOS_VALIDEZ_CODIGO + " minutos y sirve una sola vez."

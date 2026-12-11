@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.security;
 
+import com.prestapp.application.port.EmisorTokens;
 import com.prestapp.domain.model.enums.Rol;
 import io.jsonwebtoken.*;
 import io.jsonwebtoken.security.Keys;
@@ -21,7 +22,7 @@ import java.util.Date;
  * @version 1.0.0
  */
 @Component
-public class JwtTokenProvider {
+public class JwtTokenProvider implements EmisorTokens {
 
     /** Largo mínimo del secreto HMAC: 256 bits. */
     static final int MIN_SECRET_BYTES = 32;
@@ -65,6 +66,15 @@ public class JwtTokenProvider {
      */
     public String generateToken(String username, Rol rol, Long clienteId) {
         return generateToken(username, rol, clienteId, false, 0);
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    public String emitir(String username, Rol rol, Long clienteId, boolean debeCambiarPassword,
+                         int credencialesVersion) {
+        return generateToken(username, rol, clienteId, debeCambiarPassword, credencialesVersion);
     }
 
     /**
