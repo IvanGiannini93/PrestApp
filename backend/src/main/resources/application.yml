@@ -40,6 +40,10 @@ spring:
             enable: true
 
 app:
+  mail:
+    # Remitente y firma de los mails. Por defecto, la cuenta SMTP y "PrestApp".
+    from: ${MAIL_FROM:PrestApp <${MAIL_USERNAME:no-reply@prestapp.local}>}
+    firma: ${MAIL_FIRMA:PrestApp}
   jwt:
     secret: ${JWT_SECRET:prestapp-secret-key-change-in-production-minimum-256-bits-long}
     admin-expiration-ms: 3600000

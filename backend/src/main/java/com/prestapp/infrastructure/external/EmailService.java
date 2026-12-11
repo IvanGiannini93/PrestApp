@@ -1,6 +1,7 @@
 package com.prestapp.infrastructure.external;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -23,6 +24,10 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
+    /** Remitente (`app.mail.from`, variable MAIL_FROM; por defecto, la cuenta SMTP). */
+    @Value("${app.mail.from}")
+    private String remitente;
+
     /**
      * Envía un email simple.
      *
@@ -37,7 +42,7 @@ public class EmailService {
             message.setTo(to);
             message.setSubject(subject);
             message.setText(body);
-            message.setFrom("PrestApp <ivan.giannini.work@gmail.com>");
+            message.setFrom(remitente);
 
             mailSender.send(message);
             log.info("Email enviado exitosamente a: {}", to);
