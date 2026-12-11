@@ -1,4 +1,4 @@
-package com.prestapp.web.exception;
+package com.prestapp.application.exception;
 
 /**
  * La operación choca con el estado actual del recurso (por ejemplo, pagar una cuota ya pagada).

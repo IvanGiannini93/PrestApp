@@ -1,4 +1,4 @@
-package com.prestapp.web.exception;
+package com.prestapp.application.exception;
 
 /**
  * Excepción para un login rechazado (credenciales inválidas o cuenta bloqueada).

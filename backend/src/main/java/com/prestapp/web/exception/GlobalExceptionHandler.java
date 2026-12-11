@@ -1,6 +1,12 @@
 package com.prestapp.web.exception;
 
 import com.prestapp.application.dto.response.ApiResponse;
+import com.prestapp.application.exception.AuthenticationFailedException;
+import com.prestapp.application.exception.BusinessException;
+import com.prestapp.application.exception.ConflictException;
+import com.prestapp.application.exception.DuplicateResourceException;
+import com.prestapp.application.exception.InvalidResetCodeException;
+import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;

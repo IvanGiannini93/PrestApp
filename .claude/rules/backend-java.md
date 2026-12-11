@@ -6,8 +6,9 @@ paths: ["**/*.java"]
 
 ## Capas (paquete `com.prestapp`)
 - `domain/` (modelo JPA, enums, interfaces `*Repository`, servicios de dominio puros como `CuotaCalculatorService`) no importa nada de las otras capas.
-- `application/` (DTOs `dto/request` y `dto/response`, `mapper/`, `usecase/*UseCase`) depende solo de `domain`.
-  Excepción ya existente: los use cases lanzan las excepciones de `web/exception`.
+  `CapasTest` lo verifica, junto con que `application` no importe `web`.
+- `application/` (DTOs `dto/request` y `dto/response`, `mapper/`, `usecase/*UseCase`, `exception/`) depende de `domain`, nunca de `web`.
+  (Hoy `AuthUseCase` y `ClienteUseCase` usan `infrastructure` para JWT y mail.)
 - `infrastructure/persistence/Jpa*Repository` es una interfaz que extiende `JpaRepository<E, Long>` **y** el repo de dominio.
   Una query nueva se declara en la interfaz de `domain/repository` y, si hace falta `@Query`, se sobreescribe en la `Jpa*`.
 - `web/controller`: controllers delgados que llaman a un `*UseCase` y nada más. Rutas bajo `/api/v1/...`.
@@ -18,7 +19,7 @@ paths: ["**/*.java"]
 - Mappers: clases `@Component` escritas a mano con builders (no hay MapStruct).
 - Toda respuesta va envuelta en `ApiResponse<T>`: `ResponseEntity.ok(ApiResponse.success(data, "mensaje"))`,
   `201` para altas. Los mensajes al usuario se escriben en español.
-- Errores: lanzar `ResourceNotFoundException` (404), `DuplicateResourceException` / `ConflictException` (409) o `BusinessException` (400). `GlobalExceptionHandler` los traduce a
+- Errores: lanzar (desde `application/exception`) `ResourceNotFoundException` (404), `DuplicateResourceException` / `ConflictException` (409) o `BusinessException` (400). `GlobalExceptionHandler` los traduce a
   `ApiResponse.error(...)`. No capturar en el controller.
   No usar `IllegalArgumentException` como error de negocio (su mensaje no llega al cliente). Texto → enum con
   `ValorEnum.parsear(Tipo.class, valor, "campo")`, nunca `Enum.valueOf` sobre datos del request.

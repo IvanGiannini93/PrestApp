@@ -10,7 +10,7 @@ import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.repository.PrestamoRepository;
-import com.prestapp.web.exception.ResourceNotFoundException;
+import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
