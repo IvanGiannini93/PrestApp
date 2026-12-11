@@ -5,12 +5,10 @@ import com.prestapp.application.dto.request.PagoRequest;
 import com.prestapp.application.dto.response.ApiResponse;
 import com.prestapp.application.dto.response.PagoResponse;
 import com.prestapp.application.usecase.PagoUseCase;
-import com.prestapp.infrastructure.security.JwtAuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -35,15 +33,13 @@ public class PagoController {
      *
      * @param cuotaId ID de la cuota
      * @param request medio de pago
-     * @param user    admin autenticado
      * @return pago registrado (201)
      */
     @PostMapping("/cuotas/{cuotaId}/pagos")
     public ResponseEntity<ApiResponse<PagoResponse>> registrar(
             @PathVariable Long cuotaId,
-            @Valid @RequestBody PagoRequest request,
-            @AuthenticationPrincipal JwtAuthenticatedUser user) {
-        PagoResponse response = pagoUseCase.registrarPago(cuotaId, request.getMedioPago(), user.getUsername());
+            @Valid @RequestBody PagoRequest request) {
+        PagoResponse response = pagoUseCase.registrarPago(cuotaId, request.getMedioPago());
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ApiResponse.success(response, "Pago registrado exitosamente"));
@@ -54,15 +50,13 @@ public class PagoController {
      *
      * @param pagoId  ID del pago
      * @param request motivo de la anulación
-     * @param user    admin autenticado
      * @return pago anulado
      */
     @PostMapping("/pagos/{pagoId}/anular")
     public ResponseEntity<ApiResponse<PagoResponse>> anular(
             @PathVariable Long pagoId,
-            @Valid @RequestBody AnularPagoRequest request,
-            @AuthenticationPrincipal JwtAuthenticatedUser user) {
-        PagoResponse response = pagoUseCase.anularPago(pagoId, request.getMotivo(), user.getUsername());
+            @Valid @RequestBody AnularPagoRequest request) {
+        PagoResponse response = pagoUseCase.anularPago(pagoId, request.getMotivo());
         return ResponseEntity.ok(ApiResponse.success(response, "Pago anulado"));
     }
 

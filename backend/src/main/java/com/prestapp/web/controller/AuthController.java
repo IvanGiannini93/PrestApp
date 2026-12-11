@@ -7,11 +7,9 @@ import com.prestapp.application.dto.request.ResetPasswordRequest;
 import com.prestapp.application.dto.response.ApiResponse;
 import com.prestapp.application.dto.response.LoginResponse;
 import com.prestapp.application.usecase.AuthUseCase;
-import com.prestapp.infrastructure.security.JwtAuthenticatedUser;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.Map;
@@ -52,27 +50,23 @@ public class AuthController {
      * Cambia la contraseña del usuario autenticado.
      *
      * @param request DTO con contraseña actual y nueva
-     * @param user usuario autenticado
      * @return sesión nueva, sin el cambio de contraseña pendiente
      */
     @PatchMapping("/cambiar-password")
     public ResponseEntity<ApiResponse<LoginResponse>> cambiarPassword(
-            @Valid @RequestBody CambiarPasswordRequest request,
-            @AuthenticationPrincipal JwtAuthenticatedUser user) {
-        LoginResponse sesion = authUseCase.cambiarPassword(user.getUsername(), request);
+            @Valid @RequestBody CambiarPasswordRequest request) {
+        LoginResponse sesion = authUseCase.cambiarPassword(request);
         return ResponseEntity.ok(ApiResponse.success(sesion, "Contraseña actualizada exitosamente"));
     }
 
     /**
      * Obtiene el perfil del usuario autenticado.
      *
-     * @param user usuario autenticado
      * @return datos del perfil
      */
     @GetMapping("/perfil")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> perfil(
-            @AuthenticationPrincipal JwtAuthenticatedUser user) {
-        Map<String, Object> perfil = authUseCase.obtenerPerfil(user.getUsername());
+    public ResponseEntity<ApiResponse<Map<String, Object>>> perfil() {
+        Map<String, Object> perfil = authUseCase.obtenerPerfil();
         return ResponseEntity.ok(ApiResponse.success(perfil, "Perfil obtenido"));
     }
 
