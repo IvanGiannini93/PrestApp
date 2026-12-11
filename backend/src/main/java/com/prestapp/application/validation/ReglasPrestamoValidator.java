@@ -1,0 +1,88 @@
+package com.prestapp.application.validation;
+
+import com.prestapp.application.config.ReglasPrestamo;
+import com.prestapp.application.dto.request.PrestamoRequest;
+import jakarta.validation.ConstraintValidator;
+import jakarta.validation.ConstraintValidatorContext;
+
+import java.math.BigDecimal;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.time.Clock;
+import java.time.LocalDate;
+import java.util.Locale;
+
+/**
+ * Valida un {@link PrestamoRequest} contra {@link ReglasPrestamo} y el {@link Clock}. Spring lo instancia
+ * (inyecta las reglas y el reloj). Los campos nulos los rechaza {@code @NotNull} del DTO; acá se saltean.
+ */
+public class ReglasPrestamoValidator implements ConstraintValidator<ReglasPrestamoValidas, PrestamoRequest> {
+
+    private final ReglasPrestamo reglas;
+    private final Clock clock;
+
+    /**
+     * @param reglas reglas configuradas
+     * @param clock  reloj de la aplicación (zona configurada)
+     */
+    public ReglasPrestamoValidator(ReglasPrestamo reglas, Clock clock) {
+        this.reglas = reglas;
+        this.clock = clock;
+    }
+
+    @Override
+    public boolean isValid(PrestamoRequest request, ConstraintValidatorContext context) {
+        if (request == null) {
+            return true;
+        }
+        context.disableDefaultConstraintViolation();
+        boolean valido = true;
+
+        BigDecimal monto = request.getMonto();
+        if (monto != null && monto.compareTo(reglas.montoMinimo()) < 0) {
+            valido = error(context, "monto", "El monto mínimo es " + numero(reglas.montoMinimo()));
+        } else if (monto != null && monto.compareTo(reglas.montoMaximo()) > 0) {
+            valido = error(context, "monto", "El monto máximo es " + numero(reglas.montoMaximo()));
+        }
+
+        BigDecimal tasa = request.getTasaInteres();
+        if (tasa != null && tasa.compareTo(reglas.tasaMinima()) < 0) {
+            valido = error(context, "tasaInteres", "La tasa de interés mínima es " + numero(reglas.tasaMinima()) + "%");
+        } else if (tasa != null && tasa.compareTo(reglas.tasaMaxima()) > 0) {
+            valido = error(context, "tasaInteres", "La tasa de interés máxima es " + numero(reglas.tasaMaxima()) + "%");
+        }
+
+        Integer plazo = request.getPlazo();
+        if (plazo != null && plazo < reglas.plazoMinimo()) {
+            valido = error(context, "plazo", "El plazo mínimo es " + cuotas(reglas.plazoMinimo()));
+        } else if (plazo != null && plazo > reglas.plazoMaximo()) {
+            valido = error(context, "plazo", "El plazo máximo es " + cuotas(reglas.plazoMaximo()));
+        }
+
+        Integer diasGracia = request.getDiasGracia();
+        if (diasGracia != null && diasGracia > reglas.diasGraciaMaximo()) {
+            valido = error(context, "diasGracia", "Los días de gracia no pueden exceder " + reglas.diasGraciaMaximo());
+        }
+
+        LocalDate fechaInicio = request.getFechaInicio();
+        if (fechaInicio != null && fechaInicio.isBefore(LocalDate.now(clock))) {
+            valido = error(context, "fechaInicio", "La fecha de primer cobro no puede ser anterior a hoy");
+        }
+        return valido;
+    }
+
+    private static boolean error(ConstraintValidatorContext context, String campo, String mensaje) {
+        // Los mensajes no llevan datos del usuario, solo valores de configuración: no hay interpolación peligrosa.
+        context.buildConstraintViolationWithTemplate(mensaje).addPropertyNode(campo).addConstraintViolation();
+        return false;
+    }
+
+    /** 1000 → "1,000"; 0.1 → "0.1" (mismo formato que los mensajes anteriores). */
+    private static String numero(BigDecimal valor) {
+        return new DecimalFormat("#,##0.##", DecimalFormatSymbols.getInstance(Locale.US)).format(valor);
+    }
+
+    private static String cuotas(int cantidad) {
+        return cantidad + (cantidad == 1 ? " cuota" : " cuotas");
+    }
+}

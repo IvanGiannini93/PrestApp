@@ -29,7 +29,10 @@ paths: ["**/*.java"]
   las colecciones salen en lote (`default_batch_fetch_size: 100`). Páginas con `Paginacion.de(page, size, máximo)`.
 - Reportes: los totales se calculan en la base (`ReporteRepository`, SQL con `SUM` / `COUNT ... GROUP BY` en `JdbcReporteRepository`).
   No cargar listas de entidades para sumarlas o contarlas en Java.
-- Montos con `BigDecimal`, fechas con `LocalDate` en zona `America/Argentina/Buenos_Aires`.
+- Montos con `BigDecimal`, fechas con `LocalDate`. "Hoy" y "ahora" solo con el `Clock` inyectado (`LocalDate.now(clock)`);
+  los `@PrePersist` de auditoría son la única excepción.
+- Reglas de préstamo (montos, tasas, plazos, días de gracia) en `app.prestamos.*` (`ReglasPrestamo`), validadas por
+  `@ReglasPrestamoValidas` en `PrestamoRequest`: no fijar esos límites con anotaciones ni constantes.
 
 ## Invariantes de negocio (no romper)
 - Suma de cuotas = monto total (capital × (1 + tasa/100)). Las cuotas se redondean hacia abajo a 2 decimales y **el residuo va a la última**.

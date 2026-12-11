@@ -12,7 +12,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
+import java.time.Clock;
 
 /**
  * Inicializador que asegura un usuario admin sin contraseña por defecto
@@ -26,6 +26,7 @@ public class AdminInitializer implements CommandLineRunner {
     private final UsuarioRepository usuarioRepository;
     private final MoraUseCase moraUseCase;
     private final PasswordEncoder passwordEncoder;
+    private final Clock clock;
 
     static final String ADMIN_USERNAME = "admin";
 
@@ -100,6 +101,6 @@ public class AdminInitializer implements CommandLineRunner {
      * para corregir inconsistencias previas.
      */
     private void recalcularEstadosPrestamos() {
-        moraUseCase.actualizarMora(LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")));
+        moraUseCase.actualizarMora(LocalDate.now(clock));
     }
 }

@@ -103,7 +103,11 @@ public class Usuario {
         this.credencialesVersion = (credencialesVersion == null ? 0 : credencialesVersion) + 1;
     }
 
-    public boolean isAccountLocked() {
-        return bloqueadoHasta != null && LocalDateTime.now().isBefore(bloqueadoHasta);
+    /**
+     * @param ahora momento actual (del reloj de la aplicación)
+     * @return si la cuenta sigue bloqueada por intentos fallidos
+     */
+    public boolean estaBloqueado(LocalDateTime ahora) {
+        return bloqueadoHasta != null && ahora.isBefore(bloqueadoHasta);
     }
 }

@@ -44,6 +44,17 @@ spring:
             enable: true
 
 app:
+  # Zona horaria del negocio: define "hoy" para vencimientos, mora y reportes.
+  zona-horaria: ${APP_ZONA_HORARIA:America/Argentina/Buenos_Aires}
+  # Reglas para dar un préstamo (validadas al crear; si un mínimo supera a su máximo, la app no arranca).
+  prestamos:
+    monto-minimo: ${PRESTAMO_MONTO_MINIMO:1000}
+    monto-maximo: ${PRESTAMO_MONTO_MAXIMO:10000000}
+    tasa-minima: ${PRESTAMO_TASA_MINIMA:0.1}
+    tasa-maxima: ${PRESTAMO_TASA_MAXIMA:100}
+    plazo-minimo: ${PRESTAMO_PLAZO_MINIMO:1}
+    plazo-maximo: ${PRESTAMO_PLAZO_MAXIMO:365}
+    dias-gracia-maximo: ${PRESTAMO_DIAS_GRACIA_MAXIMO:30}
   mail:
     # Remitente y firma de los mails. Por defecto, la cuenta SMTP y "PrestApp".
     from: ${MAIL_FROM:PrestApp <${MAIL_USERNAME:no-reply@prestapp.local}>}

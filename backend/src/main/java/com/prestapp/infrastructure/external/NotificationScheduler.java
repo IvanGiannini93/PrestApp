@@ -13,8 +13,8 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -35,12 +35,12 @@ import java.util.List;
 @Slf4j
 public class NotificationScheduler {
 
-    private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
 
     private final CuotaRepository cuotaRepository;
     private final MoraUseCase moraUseCase;
     private final EmailService emailService;
     private final RecordatorioMail recordatorioMail;
+    private final Clock clock;
 
     /**
      * Job de detección de mora.
@@ -54,7 +54,7 @@ public class NotificationScheduler {
     @SchedulerLock(name = "detectarMora", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
     public void detectarMora() {
         log.info("Iniciando job de detección de mora...");
-        moraUseCase.actualizarMora(LocalDate.now(ZONA));
+        moraUseCase.actualizarMora(LocalDate.now(clock));
     }
 
     /**
@@ -70,7 +70,7 @@ public class NotificationScheduler {
     @Transactional(readOnly = true)
     public void enviarRecordatorios() {
         log.info("Iniciando job de recordatorios de vencimiento...");
-        LocalDate manana = LocalDate.now(ZONA).plusDays(1);
+        LocalDate manana = LocalDate.now(clock).plusDays(1);
 
         List<Cuota> cuotasProximas = cuotaRepository.findByFechaVencimientoAndEstado(
                 manana, EstadoCuota.PENDIENTE);
