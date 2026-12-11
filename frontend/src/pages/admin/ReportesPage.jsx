@@ -11,7 +11,7 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import api from '../../api/axiosConfig';
+import { getGananciasMensuales, getReporteCobranza } from '../../api/reporteApi';
 import { formatCurrency } from '../../utils/formatters';
 
 const COLORS_DONUT = ['#10b981', '#f59e0b', '#ef4444'];
@@ -27,10 +27,7 @@ function ReportesPage() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [repRes, ganRes] = await Promise.all([
-          api.get('/reportes/cobranza'),
-          api.get('/reportes/ganancias-mensuales'),
-        ]);
+        const [repRes, ganRes] = await Promise.all([getReporteCobranza(), getGananciasMensuales()]);
         setReporte(repRes.data.data);
         setGanancias(ganRes.data.data || []);
       } catch (err) {

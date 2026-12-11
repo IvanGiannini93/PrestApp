@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
-import api from '../api/axiosConfig';
+import { recuperarPassword, resetearPassword } from '../api/authApi';
 import logoBanner from '../resources/logos/logo.png';
 
 /**
@@ -25,7 +25,7 @@ function RecuperarPasswordPage() {
     setError('');
     setLoading(true);
     try {
-      await api.post('/auth/recuperar-password', { username });
+      await recuperarPassword(username);
       setSuccess('Si el usuario existe, recibirás un código por email');
       setStep(2);
     } catch (err) {
@@ -50,7 +50,7 @@ function RecuperarPasswordPage() {
 
     setLoading(true);
     try {
-      await api.post('/auth/reset-password', { username, token: token.trim().toUpperCase(), newPassword });
+      await resetearPassword(username, token.trim().toUpperCase(), newPassword);
       setSuccess('Contraseña restablecida exitosamente');
       setTimeout(() => navigate('/login'), 2000);
     } catch (err) {

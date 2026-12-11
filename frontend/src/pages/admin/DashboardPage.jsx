@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import api from '../../api/axiosConfig';
+import { getProximasCuotas, getReporteCobranza } from '../../api/reporteApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import StatusBadge from '../../components/common/StatusBadge';
 
@@ -19,12 +19,10 @@ function DashboardPage() {
   const fechaFormateada = hoy.toLocaleDateString('es-AR', opcionesFecha);
 
   useEffect(() => {
-    api
-      .get('/reportes/cobranza')
+    getReporteCobranza()
       .then((res) => setReporte(res.data.data))
       .catch(() => {});
-    api
-      .get('/reportes/proximas-cuotas?limit=5')
+    getProximasCuotas(5)
       .then((res) => setProximasCuotas(res.data.data))
       .catch(() => {});
   }, []);

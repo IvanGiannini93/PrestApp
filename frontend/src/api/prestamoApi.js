@@ -37,3 +37,10 @@ export const getPrestamo = (id) => api.get(`/prestamos/${id}`);
  * @returns {Promise} Préstamo creado con cuotas generadas
  */
 export const createPrestamo = (data) => api.post('/prestamos', data);
+
+/**
+ * Cancela un préstamo: sus cuotas impagas pasan a CANCELADA.
+ * @param {number} id - ID del préstamo
+ * @returns {Promise} Respuesta con el préstamo cancelado
+ */
+export const cancelarPrestamo = (id) => api.patch(`/prestamos/${id}/cancelar`);

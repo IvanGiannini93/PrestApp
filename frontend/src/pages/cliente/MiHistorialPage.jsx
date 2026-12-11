@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import HistorialPrestamos from '../../components/cliente/HistorialPrestamos';
 import Tabs from '../../components/common/Tabs';
-import api from '../../api/axiosConfig';
+import { getMiHistorial, getMiPrestamo } from '../../api/portalApi';
 
 const TABS = [
   { key: 'activos', label: 'Activos' },
@@ -23,12 +23,12 @@ function MiHistorialPage() {
       try {
         let response;
         if (activeTab === 'activos') {
-          response = await api.get('/mi-prestamo');
+          response = await getMiPrestamo();
         } else if (activeTab === 'completados') {
-          response = await api.get('/mi-historial');
+          response = await getMiHistorial('COMPLETADO');
         } else {
-          // cancelados - usamos mi-historial con filtro (por ahora los cancelados vienen del mismo endpoint)
-          response = await api.get('/mi-historial?estado=CANCELADO');
+          // cancelados
+          response = await getMiHistorial('CANCELADO');
         }
         setPrestamos(response.data.data || []);
       } catch (err) {

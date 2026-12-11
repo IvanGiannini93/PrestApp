@@ -2,7 +2,7 @@ import { useState } from 'react';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
 import { useNavigate } from 'react-router-dom';
-import api from '../api/axiosConfig';
+import { cambiarPassword } from '../api/authApi';
 import { useAuth } from '../hooks/useAuth';
 import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
 
@@ -42,10 +42,7 @@ function CambiarPasswordPage({ obligatorio = false }) {
 
     setLoading(true);
     try {
-      const response = await api.patch('/auth/cambiar-password', {
-        currentPassword: form.currentPassword,
-        newPassword: form.newPassword,
-      });
+      const response = await cambiarPassword(form.currentPassword, form.newPassword);
       // El backend devuelve una sesión nueva: el token anterior podía tener el cambio pendiente.
       const sesion = sesionDesdeRespuesta(response.data.data);
       authLogin(sesion.token, sesion.user);
