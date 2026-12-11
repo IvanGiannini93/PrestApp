@@ -40,7 +40,9 @@ paths: ["**/*.java"]
 - Pagar una cuota ya `PAGADA` se rechaza con 409.
 - Pagos solo por `PagoUseCase`: cada pago deja un registro en `pagos` (medio, usuario); un pago no se borra, se anula con motivo.
   Al pagar o anular se bloquea primero el préstamo y después la cuota (`findByIdParaActualizar`), siempre en ese orden.
-- Portal cliente: todo se filtra por el `clienteId` del JWT (`JwtAuthenticatedUser`). Nunca recibir el clienteId por parámetro.
+- Usuario del request: solo con `CurrentUser` (`application/security`), inyectado en el use case: `username()`, `rol()`, `clienteId()`.
+  Los controllers no leen `@AuthenticationPrincipal`. Portal cliente: todo se filtra por `currentUser.clienteId()`
+  en `PortalClienteUseCase`. Nunca recibir el clienteId por parámetro.
 - Login: 5 intentos fallidos bloquean 15 min (`app.security.*`). JWT admin 60 min, cliente 30 min.
 - Mails: los de un request (acceso, recuperación) con `EmailService.enviarDespuesDelCommit` (asincrónico, solo si la transacción confirma);
   `sendEmail` (sincrónico, con reintentos) solo en jobs. Todo `@Scheduled` nuevo lleva `@SchedulerLock` (ShedLock, tabla `shedlock`).

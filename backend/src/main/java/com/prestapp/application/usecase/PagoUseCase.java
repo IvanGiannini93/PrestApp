@@ -2,6 +2,7 @@ package com.prestapp.application.usecase;
 
 import com.prestapp.application.dto.response.PagoResponse;
 import com.prestapp.application.mapper.PagoMapper;
+import com.prestapp.application.security.CurrentUser;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Pago;
 import com.prestapp.domain.model.Prestamo;
@@ -46,20 +47,21 @@ public class PagoUseCase {
     private final PrestamoRepository prestamoRepository;
     private final PagoRepository pagoRepository;
     private final PagoMapper pagoMapper;
+    private final CurrentUser currentUser;
 
     /**
-     * Registra el pago de una cuota por su monto completo.
+     * Registra el pago de una cuota por su monto completo. Queda registrado a nombre del usuario logueado.
      *
      * @param cuotaId   ID de la cuota
      * @param medioPago medio de pago (EFECTIVO, TRANSFERENCIA u OTRO)
-     * @param usuario   usuario que registra el pago
      * @return pago registrado
      * @throws ResourceNotFoundException si la cuota no existe
      * @throws ConflictException si la cuota ya está pagada
      * @throws BusinessException si la cuota está cancelada o el medio de pago no es válido
      */
     @Transactional
-    public PagoResponse registrarPago(Long cuotaId, String medioPago, String usuario) {
+    public PagoResponse registrarPago(Long cuotaId, String medioPago) {
+        String usuario = currentUser.username();
         MedioPago medio = parsearMedioPago(medioPago);
         Cuota cuota = bloquearCuotaYPrestamo(cuotaId);
 
@@ -91,18 +93,18 @@ public class PagoUseCase {
 
     /**
      * Anula un pago: la cuota vuelve a PENDIENTE (o EN_MORA si ya venció), el monto vuelve al saldo
-     * y se recalcula el estado del préstamo.
+     * y se recalcula el estado del préstamo. Queda registrada a nombre del usuario logueado.
      *
      * @param pagoId  ID del pago
      * @param motivo  motivo de la anulación
-     * @param usuario usuario que anula
      * @return pago anulado
      * @throws ResourceNotFoundException si el pago no existe
      * @throws ConflictException si el pago ya estaba anulado
      * @throws BusinessException si el préstamo está cancelado
      */
     @Transactional
-    public PagoResponse anularPago(Long pagoId, String motivo, String usuario) {
+    public PagoResponse anularPago(Long pagoId, String motivo) {
+        String usuario = currentUser.username();
         Long cuotaId = pagoRepository.findCuotaIdByPagoId(pagoId)
                 .orElseThrow(() -> new ResourceNotFoundException("Pago", pagoId));
         Cuota cuota = bloquearCuotaYPrestamo(cuotaId);

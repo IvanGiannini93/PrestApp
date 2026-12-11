@@ -4,6 +4,7 @@ import com.prestapp.application.dto.response.CuotaResponse;
 import com.prestapp.application.dto.response.PrestamoResponse;
 import com.prestapp.application.mapper.CuotaMapper;
 import com.prestapp.application.mapper.PrestamoMapper;
+import com.prestapp.application.security.CurrentUser;
 import com.prestapp.application.util.ValorEnum;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
@@ -18,7 +19,8 @@ import java.util.Comparator;
 import java.util.List;
 
 /**
- * Consultas del portal del cliente. Todo se filtra por el {@code clienteId} del JWT, que llega del controller.
+ * Consultas del portal del cliente. Todo se filtra por el cliente del usuario logueado ({@link CurrentUser}):
+ * es el único lugar donde se aplica ese alcance, y el {@code clienteId} nunca llega por parámetro.
  */
 @Service
 @RequiredArgsConstructor
@@ -30,26 +32,26 @@ public class PortalClienteUseCase {
     private final PrestamoRepository prestamoRepository;
     private final PrestamoMapper prestamoMapper;
     private final CuotaMapper cuotaMapper;
+    private final CurrentUser currentUser;
 
     /**
-     * @param clienteId cliente logueado
-     * @return sus préstamos vigentes (activos o en mora)
+     * @return préstamos vigentes (activos o en mora) del cliente logueado
      */
     @Transactional(readOnly = true)
-    public List<PrestamoResponse> prestamosVigentes(Long clienteId) {
-        return prestamoRepository.findByClienteIdAndEstadoIn(clienteId, ESTADOS_VIGENTES).stream()
+    public List<PrestamoResponse> prestamosVigentes() {
+        return prestamoRepository.findByClienteIdAndEstadoIn(currentUser.clienteId(), ESTADOS_VIGENTES).stream()
                 .map(p -> prestamoMapper.toResponse(p, false))
                 .toList();
     }
 
     /**
-     * @param clienteId cliente logueado
      * @param prestamoId préstamo pedido
      * @return detalle con cuotas
      * @throws ResourceNotFoundException si no existe o es de otro cliente (mismo error: no revela si existe)
      */
     @Transactional(readOnly = true)
-    public PrestamoResponse detallePrestamo(Long clienteId, Long prestamoId) {
+    public PrestamoResponse detallePrestamo(Long prestamoId) {
+        Long clienteId = currentUser.clienteId();
         Prestamo prestamo = prestamoRepository.findById(prestamoId)
                 .filter(p -> p.getCliente().getId().equals(clienteId))
                 .orElseThrow(() -> new ResourceNotFoundException("Préstamo", prestamoId));
@@ -57,12 +59,11 @@ public class PortalClienteUseCase {
     }
 
     /**
-     * @param clienteId cliente logueado
-     * @return cuotas impagas de sus préstamos vigentes, por fecha de vencimiento
+     * @return cuotas impagas de los préstamos vigentes del cliente logueado, por fecha de vencimiento
      */
     @Transactional(readOnly = true)
-    public List<CuotaResponse> cuotasPendientes(Long clienteId) {
-        return prestamoRepository.findByClienteIdAndEstadoIn(clienteId, ESTADOS_VIGENTES).stream()
+    public List<CuotaResponse> cuotasPendientes() {
+        return prestamoRepository.findByClienteIdAndEstadoIn(currentUser.clienteId(), ESTADOS_VIGENTES).stream()
                 .flatMap(p -> p.getCuotas().stream())
                 .filter(Cuota::estaImpaga)
                 .sorted(Comparator.comparing(Cuota::getFechaVencimiento))
@@ -71,14 +72,13 @@ public class PortalClienteUseCase {
     }
 
     /**
-     * @param clienteId cliente logueado
-     * @param estado    estado a filtrar
-     * @return sus préstamos en ese estado, del más nuevo al más viejo
+     * @param estado estado a filtrar
+     * @return préstamos del cliente logueado en ese estado, del más nuevo al más viejo
      */
     @Transactional(readOnly = true)
-    public List<PrestamoResponse> historial(Long clienteId, String estado) {
+    public List<PrestamoResponse> historial(String estado) {
         EstadoPrestamo estadoEnum = ValorEnum.parsear(EstadoPrestamo.class, estado, "estado");
-        return prestamoRepository.findByClienteIdAndEstado(clienteId, estadoEnum).stream()
+        return prestamoRepository.findByClienteIdAndEstado(currentUser.clienteId(), estadoEnum).stream()
                 .map(prestamoMapper::toResponse)
                 .sorted(Comparator.comparing(PrestamoResponse::getCreatedAt).reversed())
                 .toList();

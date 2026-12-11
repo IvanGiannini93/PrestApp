@@ -2,6 +2,7 @@ package com.prestapp.application.usecase;
 
 import com.prestapp.application.dto.request.LoginRequest;
 import com.prestapp.application.dto.response.LoginResponse;
+import com.prestapp.application.security.CurrentUser;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
@@ -40,6 +41,7 @@ public class AuthUseCase {
     private final PasswordEncoder passwordEncoder;
     private final EmailService emailService;
     private final LoginAttemptService loginAttemptService;
+    private final CurrentUser currentUser;
 
     static final int LARGO_CODIGO = 8;
     static final int MAX_INTENTOS_CODIGO = 5;
@@ -132,13 +134,13 @@ public class AuthUseCase {
     /**
      * Cambia la contraseña del usuario autenticado.
      *
-     * @param username nombre de usuario
      * @param request  DTO con contraseña actual y nueva
      * @return sesión nueva (el token anterior puede tener el cambio de contraseña pendiente)
      * @throws BusinessException si la contraseña actual es incorrecta o la nueva es igual
      */
     @Transactional
-    public LoginResponse cambiarPassword(String username, com.prestapp.application.dto.request.CambiarPasswordRequest request) {
+    public LoginResponse cambiarPassword(com.prestapp.application.dto.request.CambiarPasswordRequest request) {
+        String username = currentUser.username();
         Usuario usuario = usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
@@ -263,11 +265,11 @@ public class AuthUseCase {
      * Obtiene los datos del perfil del usuario.
      * Si es cliente, incluye datos del cliente (razón social, documento, teléfono, email).
      *
-     * @param username nombre de usuario
      * @return mapa con datos del perfil
      */
     @Transactional(readOnly = true)
-    public java.util.Map<String, Object> obtenerPerfil(String username) {
+    public java.util.Map<String, Object> obtenerPerfil() {
+        String username = currentUser.username();
         Usuario usuario = usuarioRepository.findByUsername(username)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
