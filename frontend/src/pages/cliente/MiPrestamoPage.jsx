@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import PrestamoActivo from '../../components/cliente/PrestamoActivo';
-import CuotasPendientes from '../../components/cliente/CuotasPendientes';
 import { getMiPrestamo } from '../../api/cuotaApi';
 import api from '../../api/axiosConfig';
 

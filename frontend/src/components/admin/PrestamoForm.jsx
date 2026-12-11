@@ -25,7 +25,7 @@ function PrestamoForm({ onSubmit, loading }) {
   }, []);
 
   useEffect(() => {
-    const { monto, tasaInteres, plazo, frecuencia } = form;
+    const { monto, tasaInteres, plazo } = form;
     if (monto && tasaInteres && plazo) {
       const total = parseFloat(monto) * (1 + parseFloat(tasaInteres) / 100);
       const numCuotas = parseInt(plazo);

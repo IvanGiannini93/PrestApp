@@ -10,7 +10,7 @@ import { useClientes } from '../../hooks/useClientes';
  */
 function ClientesPage() {
   const { clientes, loading, error, totalPages, fetchClientes, addCliente } = useClientes();
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const [showForm, setShowForm] = useState(searchParams.get('nuevo') === 'true');
   const [successMsg, setSuccessMsg] = useState('');
   const [page, setPage] = useState(0);

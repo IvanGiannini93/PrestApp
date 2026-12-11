@@ -1,11 +1,5 @@
-import { createContext, useState, useCallback } from 'react';
-
-/**
- * Contexto de autenticación.
- * Provee estado de autenticación y funciones de login/logout
- * a toda la aplicación. Persiste token y datos del usuario en sessionStorage.
- */
-export const AuthContext = createContext(null);
+import { useState, useCallback } from 'react';
+import { AuthContext } from './authContextValue';
 
 /**
  * Proveedor del contexto de autenticación.

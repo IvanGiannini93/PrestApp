@@ -20,7 +20,9 @@ cd backend && mvn test -Dtest=PrestAppApplicationTests            # un test
 cd backend && mvn test -Dtest=PrestAppApplicationTests#contextLoads  # un método
 
 # Frontend
-cd frontend && npm run build                 # único chequeo disponible (no hay lint, typecheck, tests ni Prettier)
+cd frontend && npm run build                 # compila (no hay typecheck ni tests)
+cd frontend && npm run lint                  # ESLint (flat config: React + hooks); tiene que pasar sin errores
+cd frontend && npm run format                # Prettier; un hook de Claude Code ya formatea cada archivo del front que se edita
 ```
 
 ## Trampas
