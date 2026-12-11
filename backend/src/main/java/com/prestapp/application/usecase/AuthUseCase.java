@@ -20,6 +20,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 /**
@@ -44,6 +45,7 @@ public class AuthUseCase {
     private final EmailService emailService;
     private final LoginAttemptService loginAttemptService;
     private final CurrentUser currentUser;
+    private final Clock clock;
 
     static final int LARGO_CODIGO = 8;
     static final int MAX_INTENTOS_CODIGO = 5;
@@ -77,7 +79,7 @@ public class AuthUseCase {
             throw new AuthenticationFailedException();
         }
 
-        if (usuario.isAccountLocked()) {
+        if (usuario.estaBloqueado(LocalDateTime.now(clock))) {
             throw new AuthenticationFailedException();
         }
 
@@ -178,7 +180,7 @@ public class AuthUseCase {
 
         String codigo = generarCodigoRecuperacion();
         usuario.setResetToken(passwordEncoder.encode(codigo));
-        usuario.setResetTokenExpiry(LocalDateTime.now().plusMinutes(MINUTOS_VALIDEZ_CODIGO));
+        usuario.setResetTokenExpiry(LocalDateTime.now(clock).plusMinutes(MINUTOS_VALIDEZ_CODIGO));
         usuario.setResetTokenIntentos(0);
         usuarioRepository.save(usuario);
 
@@ -214,7 +216,7 @@ public class AuthUseCase {
 
         if (usuario.getResetToken() == null
                 || usuario.getResetTokenExpiry() == null
-                || usuario.getResetTokenExpiry().isBefore(LocalDateTime.now())) {
+                || usuario.getResetTokenExpiry().isBefore(LocalDateTime.now(clock))) {
             throw new InvalidResetCodeException();
         }
 

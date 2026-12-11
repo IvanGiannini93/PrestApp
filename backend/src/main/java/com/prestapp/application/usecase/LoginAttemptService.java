@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDateTime;
 
 /**
@@ -23,6 +24,7 @@ import java.time.LocalDateTime;
 public class LoginAttemptService {
 
     private final UsuarioRepository usuarioRepository;
+    private final Clock clock;
 
     @Value("${app.security.max-failed-attempts}")
     private int maxFailedAttempts;
@@ -39,7 +41,7 @@ public class LoginAttemptService {
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     public void registrarIntentoFallido(Long usuarioId) {
         usuarioRepository.findById(usuarioId).ifPresent(usuario -> {
-            LocalDateTime ahora = LocalDateTime.now();
+            LocalDateTime ahora = LocalDateTime.now(clock);
             if (bloqueoVencido(usuario, ahora)) {
                 usuario.setIntentosFallidos(0);
                 usuario.setBloqueadoHasta(null);

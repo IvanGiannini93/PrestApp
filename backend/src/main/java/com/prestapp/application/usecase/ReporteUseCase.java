@@ -17,8 +17,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -32,7 +32,6 @@ import java.util.Map;
 @RequiredArgsConstructor
 public class ReporteUseCase {
 
-    private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
     private static final String[] MESES = {"Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"};
     private static final int MESES_GANANCIAS = 6;
     private static final int MAXIMO_PROXIMAS = 50;
@@ -40,6 +39,7 @@ public class ReporteUseCase {
 
     private final CuotaRepository cuotaRepository;
     private final ReporteRepository reporteRepository;
+    private final Clock clock;
 
     /**
      * Reporte de cobranza de los préstamos vigentes (activos o en mora), con la fecha de hoy como referencia:
@@ -49,7 +49,7 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public ReporteCobranzaResponse generarReporte() {
-        ResumenCobranza resumen = reporteRepository.resumenCobranza(LocalDate.now(ZONA));
+        ResumenCobranza resumen = reporteRepository.resumenCobranza(LocalDate.now(clock));
         return ReporteCobranzaResponse.builder()
                 .cantidadPagadas((int) resumen.pagadas().cantidad())
                 .montoPagadas(resumen.pagadas().monto())
@@ -69,7 +69,7 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public List<ProximaCuotaResponse> proximasCuotas(int limit) {
-        return cuotaRepository.findProximasAVencer(LocalDate.now(ZONA),
+        return cuotaRepository.findProximasAVencer(LocalDate.now(clock),
                         PageRequest.of(0, Math.clamp(limit, 1, MAXIMO_PROXIMAS))).stream()
                 .map(this::toProximaCuotaResponse)
                 .toList();
@@ -125,7 +125,7 @@ public class ReporteUseCase {
     @Transactional(readOnly = true)
     public List<CobroSemanalResponse> cobrosSemanal(int weeks) {
         int semanas = Math.clamp(weeks, 1, MAXIMO_SEMANAS);
-        LocalDate inicio = LocalDate.now(ZONA).minusWeeks(semanas - 1L);
+        LocalDate inicio = LocalDate.now(clock).minusWeeks(semanas - 1L);
         LocalDate fin = inicio.plusWeeks(semanas).minusDays(1);
 
         Map<Integer, BigDecimal> cobrado = reporteRepository.cobradoPorSemana(inicio, fin);
@@ -154,7 +154,7 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public List<GananciaMensualResponse> gananciasMensuales() {
-        LocalDate mesActual = LocalDate.now(ZONA).withDayOfMonth(1);
+        LocalDate mesActual = LocalDate.now(clock).withDayOfMonth(1);
         LocalDate desde = mesActual.minusMonths(MESES_GANANCIAS - 1L);
         LocalDate hasta = mesActual.withDayOfMonth(mesActual.lengthOfMonth());
 

@@ -50,8 +50,9 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 - `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el admin, o se reemplaza si todavía tiene una contraseña
   por defecto conocida (la de V5 o `admin123`). Una contraseña elegida nunca se pisa. Sin la variable, el arranque solo loguea un error.
   En local, ponela en `application-local.yml`. En tests vale `test-admin-pass`.
-- **Zona horaria Argentina**: `PrestAppApplication` fija el TZ por defecto en `America/Argentina/Buenos_Aires`. En código nuevo usar
-  `LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires"))`. En el front, formatear fechas `yyyy-MM-dd` con
+- **Zona horaria Argentina**: `PrestAppApplication` fija el TZ por defecto en `America/Argentina/Buenos_Aires`. "Hoy" y "ahora" salen del bean `Clock`
+  (zona `app.zona-horaria`): inyectarlo y usar `LocalDate.now(clock)`, nunca `LocalDate.now()` sin reloj. En tests, reemplazarlo
+  con un `Clock` fijo `@Primary` en una fecha **pasada** (ver `RelojYReglasTest`): la mora del arranque corre con ese reloj sobre la base compartida. En el front, formatear fechas `yyyy-MM-dd` con
   `utils/formatters.js#formatDate` y no con `new Date(...)`, porque eso corre la fecha un día.
 - `AdminInitializer` crea el admin y, **al arrancar**, marca cuotas vencidas como `EN_MORA` y recalcula estados de préstamos.
   `NotificationScheduler` repite la detección de mora a las 00:01 y manda recordatorios a las 08:00.

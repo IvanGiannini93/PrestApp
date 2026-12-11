@@ -38,6 +38,13 @@ prestamos.tudominio.com {
 ```
 (y `HTTP_PORT=8080` en `.env`). No expongas la app por HTTP plano: viajan contraseñas y tokens.
 
+## Reglas de préstamo y zona horaria
+
+Montos, tasas, plazos y días de gracia permitidos se configuran con `PRESTAMO_*`, y la zona horaria del negocio
+con `APP_ZONA_HORARIA` (ver `.env.example`; los valores por defecto están en `application.yml`). Para cambiarlas,
+agregalas al `environment` del servicio `backend` en `docker-compose.prod.yml` y reiniciá el backend. Si un mínimo
+queda mayor que su máximo, el backend no arranca.
+
 ## Actualizar
 
 ```bash

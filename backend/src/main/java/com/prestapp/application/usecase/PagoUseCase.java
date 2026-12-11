@@ -20,8 +20,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 import java.util.Locale;
 
@@ -41,13 +41,13 @@ import java.util.Locale;
 @RequiredArgsConstructor
 public class PagoUseCase {
 
-    private static final ZoneId ZONA = ZoneId.of("America/Argentina/Buenos_Aires");
 
     private final CuotaRepository cuotaRepository;
     private final PrestamoRepository prestamoRepository;
     private final PagoRepository pagoRepository;
     private final PagoMapper pagoMapper;
     private final CurrentUser currentUser;
+    private final Clock clock;
 
     /**
      * Registra el pago de una cuota por su monto completo. Queda registrado a nombre del usuario logueado.
@@ -72,7 +72,7 @@ public class PagoUseCase {
             throw new BusinessException("La cuota #" + cuota.getNumeroCuota() + " está cancelada y no se puede pagar");
         }
 
-        LocalDate hoy = LocalDate.now(ZONA);
+        LocalDate hoy = LocalDate.now(clock);
         cuota.setEstado(EstadoCuota.PAGADA);
         cuota.setFechaPago(hoy);
 
@@ -122,7 +122,7 @@ public class PagoUseCase {
         pago.anular(motivo.trim(), usuario);
         cuota.setEstado(EstadoCuota.PENDIENTE);
         cuota.setFechaPago(null);
-        cuota.marcarEnMoraSiVencio(LocalDate.now(ZONA));
+        cuota.marcarEnMoraSiVencio(LocalDate.now(clock));
         prestamo.recalcularEstadoYSaldo();
 
         log.info("Pago {} anulado por {}: cuota {} del préstamo {} vuelve a {}",
