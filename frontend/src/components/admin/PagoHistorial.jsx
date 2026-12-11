@@ -30,7 +30,9 @@ function PagoHistorial({ pagos }) {
             <tr key={pago.id} className={pago.anulado ? 'text-gray-400' : ''}>
               <td className="px-4 py-3 text-sm">#{pago.numeroCuota}</td>
               <td className="px-4 py-3 text-sm">{formatDate(pago.fechaPago)}</td>
-              <td className={`px-4 py-3 text-sm ${pago.anulado ? 'line-through' : 'font-medium'}`}>{formatCurrency(pago.monto)}</td>
+              <td className={`px-4 py-3 text-sm ${pago.anulado ? 'line-through' : 'font-medium'}`}>
+                {formatCurrency(pago.monto)}
+              </td>
               <td className="px-4 py-3 text-sm">{etiquetaMedioPago(pago.medioPago)}</td>
               <td className="px-4 py-3 text-sm">{pago.registradoPor}</td>
               <td className="px-4 py-3 text-sm">

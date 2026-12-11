@@ -23,21 +23,118 @@ function AppRouter() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/recuperar-password" element={<RecuperarPasswordPage />} />
-      <Route path="/cambiar-password-inicial" element={<CambioPasswordRoute><CambiarPasswordPage obligatorio /></CambioPasswordRoute>} />
+      <Route
+        path="/cambiar-password-inicial"
+        element={
+          <CambioPasswordRoute>
+            <CambiarPasswordPage obligatorio />
+          </CambioPasswordRoute>
+        }
+      />
 
       {/* Rutas Admin */}
-      <Route path="/admin/dashboard" element={<AdminRoute><Layout><DashboardPage /></Layout></AdminRoute>} />
-      <Route path="/admin/clientes" element={<AdminRoute><Layout><ClientesPage /></Layout></AdminRoute>} />
-      <Route path="/admin/prestamos" element={<AdminRoute><Layout><PrestamosPage /></Layout></AdminRoute>} />
-      <Route path="/admin/reportes" element={<AdminRoute><Layout><ReportesPage /></Layout></AdminRoute>} />
-      <Route path="/admin/perfil" element={<AdminRoute><Layout><PerfilPage /></Layout></AdminRoute>} />
-      <Route path="/admin/cambiar-password" element={<AdminRoute><Layout><CambiarPasswordPage /></Layout></AdminRoute>} />
+      <Route
+        path="/admin/dashboard"
+        element={
+          <AdminRoute>
+            <Layout>
+              <DashboardPage />
+            </Layout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/clientes"
+        element={
+          <AdminRoute>
+            <Layout>
+              <ClientesPage />
+            </Layout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/prestamos"
+        element={
+          <AdminRoute>
+            <Layout>
+              <PrestamosPage />
+            </Layout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/reportes"
+        element={
+          <AdminRoute>
+            <Layout>
+              <ReportesPage />
+            </Layout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/perfil"
+        element={
+          <AdminRoute>
+            <Layout>
+              <PerfilPage />
+            </Layout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/cambiar-password"
+        element={
+          <AdminRoute>
+            <Layout>
+              <CambiarPasswordPage />
+            </Layout>
+          </AdminRoute>
+        }
+      />
 
       {/* Rutas Cliente */}
-      <Route path="/cliente/mi-prestamo" element={<ClienteRoute><Layout><MiPrestamoPage /></Layout></ClienteRoute>} />
-      <Route path="/cliente/historial" element={<ClienteRoute><Layout><MiHistorialPage /></Layout></ClienteRoute>} />
-      <Route path="/cliente/perfil" element={<ClienteRoute><Layout><PerfilPage /></Layout></ClienteRoute>} />
-      <Route path="/cliente/cambiar-password" element={<ClienteRoute><Layout><CambiarPasswordPage /></Layout></ClienteRoute>} />
+      <Route
+        path="/cliente/mi-prestamo"
+        element={
+          <ClienteRoute>
+            <Layout>
+              <MiPrestamoPage />
+            </Layout>
+          </ClienteRoute>
+        }
+      />
+      <Route
+        path="/cliente/historial"
+        element={
+          <ClienteRoute>
+            <Layout>
+              <MiHistorialPage />
+            </Layout>
+          </ClienteRoute>
+        }
+      />
+      <Route
+        path="/cliente/perfil"
+        element={
+          <ClienteRoute>
+            <Layout>
+              <PerfilPage />
+            </Layout>
+          </ClienteRoute>
+        }
+      />
+      <Route
+        path="/cliente/cambiar-password"
+        element={
+          <ClienteRoute>
+            <Layout>
+              <CambiarPasswordPage />
+            </Layout>
+          </ClienteRoute>
+        }
+      />
 
       {/* Redirect */}
       <Route path="*" element={<Navigate to="/login" replace />} />

@@ -8,7 +8,12 @@ import { validateRequired, validateEmail, validatePhone } from '../../utils/vali
  */
 function ClienteForm({ onSubmit, loading }) {
   const [form, setForm] = useState({
-    nombre: '', apellido: '', documento: '', telefono: '', email: '', razonSocial: ''
+    nombre: '',
+    apellido: '',
+    documento: '',
+    telefono: '',
+    email: '',
+    razonSocial: '',
   });
   const [errors, setErrors] = useState({});
 
@@ -43,28 +48,66 @@ function ClienteForm({ onSubmit, loading }) {
       <div>
         <p className="text-sm font-medium text-gray-600 mb-3">Datos personales</p>
         <div className="grid grid-cols-2 gap-4">
-          <Input label="Nombre *" id="nombre" value={form.nombre}
-            onChange={handleChange('nombre')} error={errors.nombre} placeholder="Juan" />
-          <Input label="Apellido *" id="apellido" value={form.apellido}
-            onChange={handleChange('apellido')} error={errors.apellido} placeholder="Pérez" />
+          <Input
+            label="Nombre *"
+            id="nombre"
+            value={form.nombre}
+            onChange={handleChange('nombre')}
+            error={errors.nombre}
+            placeholder="Juan"
+          />
+          <Input
+            label="Apellido *"
+            id="apellido"
+            value={form.apellido}
+            onChange={handleChange('apellido')}
+            error={errors.apellido}
+            placeholder="Pérez"
+          />
         </div>
         <div className="mt-3">
-          <Input label="Documento (DNI/CUIT) *" id="documento" value={form.documento}
-            onChange={handleChange('documento')} error={errors.documento} placeholder="12345678" />
+          <Input
+            label="Documento (DNI/CUIT) *"
+            id="documento"
+            value={form.documento}
+            onChange={handleChange('documento')}
+            error={errors.documento}
+            placeholder="12345678"
+          />
         </div>
         <div className="grid grid-cols-2 gap-4 mt-3">
-          <Input label="Teléfono *" id="telefono" value={form.telefono}
-            onChange={handleChange('telefono')} error={errors.telefono} placeholder="1112345678" />
-          <Input label="Email *" id="email" type="email" value={form.email}
-            onChange={handleChange('email')} error={errors.email} placeholder="juan@email.com" />
+          <Input
+            label="Teléfono *"
+            id="telefono"
+            value={form.telefono}
+            onChange={handleChange('telefono')}
+            error={errors.telefono}
+            placeholder="1112345678"
+          />
+          <Input
+            label="Email *"
+            id="email"
+            type="email"
+            value={form.email}
+            onChange={handleChange('email')}
+            error={errors.email}
+            placeholder="juan@email.com"
+          />
         </div>
       </div>
 
       {/* Datos del comercio */}
       <div className="border-t pt-4">
-        <p className="text-sm font-medium text-gray-600 mb-3">Datos del comercio <span className="text-gray-400 font-normal">(opcional)</span></p>
-        <Input label="Nombre del comercio" id="razonSocial" value={form.razonSocial}
-          onChange={handleChange('razonSocial')} placeholder="Mi Negocio S.R.L." />
+        <p className="text-sm font-medium text-gray-600 mb-3">
+          Datos del comercio <span className="text-gray-400 font-normal">(opcional)</span>
+        </p>
+        <Input
+          label="Nombre del comercio"
+          id="razonSocial"
+          value={form.razonSocial}
+          onChange={handleChange('razonSocial')}
+          placeholder="Mi Negocio S.R.L."
+        />
       </div>
 
       <Button type="submit" disabled={loading} className="w-full">

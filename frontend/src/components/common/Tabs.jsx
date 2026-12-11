@@ -16,9 +16,7 @@ function Tabs({ tabs, activeTab, onChange, counters }) {
             key={tab.key}
             onClick={() => onChange(tab.key)}
             className={`px-6 py-2.5 rounded-md text-sm font-medium transition-colors ${
-              activeTab === tab.key
-                ? 'bg-white text-primary-700 shadow-sm'
-                : 'text-gray-500 hover:text-gray-700'
+              activeTab === tab.key ? 'bg-white text-primary-700 shadow-sm' : 'text-gray-500 hover:text-gray-700'
             }`}
           >
             {tab.label}

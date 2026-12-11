@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
+import {
+  PieChart,
+  Pie,
+  Cell,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import api from '../../api/axiosConfig';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -34,11 +45,13 @@ function ReportesPage() {
   if (loading) return <p className="text-gray-500 p-4">Cargando reportes...</p>;
 
   // Datos para el donut
-  const donutData = reporte ? [
-    { name: 'Cobrado', value: parseFloat(reporte.montoPagadas) || 0 },
-    { name: 'Pendiente', value: parseFloat(reporte.montoPendientes) || 0 },
-    { name: 'Vencido', value: parseFloat(reporte.montoVencidas) || 0 },
-  ].filter(d => d.value > 0) : [];
+  const donutData = reporte
+    ? [
+        { name: 'Cobrado', value: parseFloat(reporte.montoPagadas) || 0 },
+        { name: 'Pendiente', value: parseFloat(reporte.montoPendientes) || 0 },
+        { name: 'Vencido', value: parseFloat(reporte.montoVencidas) || 0 },
+      ].filter((d) => d.value > 0)
+    : [];
 
   // Ganancia del mes actual
   const mesActual = ganancias.length > 0 ? ganancias[ganancias.length - 1] : null;
@@ -84,7 +97,9 @@ function ReportesPage() {
               {donutData.map((entry, index) => (
                 <div key={entry.name} className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS_DONUT[index] }}></div>
-                  <span className="text-xs text-gray-600">{entry.name}: {formatCurrency(entry.value)}</span>
+                  <span className="text-xs text-gray-600">
+                    {entry.name}: {formatCurrency(entry.value)}
+                  </span>
                 </div>
               ))}
             </div>
@@ -136,15 +151,11 @@ function ReportesPage() {
       <div className="grid grid-cols-2 gap-4 mb-6">
         <div className="bg-gradient-to-br from-primary-600 to-primary-700 rounded-xl p-5 text-white">
           <p className="text-xs uppercase tracking-wide text-primary-200">Ganancia neta del mes</p>
-          <p className="text-2xl font-bold mt-1">
-            {mesActual ? formatCurrency(mesActual.neto) : '$0'}
-          </p>
+          <p className="text-2xl font-bold mt-1">{mesActual ? formatCurrency(mesActual.neto) : '$0'}</p>
         </div>
         <div className="bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl p-5 text-white">
           <p className="text-xs uppercase tracking-wide text-primary-200">Ganancia neta total</p>
-          <p className="text-2xl font-bold mt-1">
-            {formatCurrency(gananciaTotalNeta)}
-          </p>
+          <p className="text-2xl font-bold mt-1">{formatCurrency(gananciaTotalNeta)}</p>
         </div>
       </div>
 
@@ -162,7 +173,7 @@ function ReportesPage() {
           </div>
         </div>
 
-        {ganancias.every(g => parseFloat(g.bruto) === 0) ? (
+        {ganancias.every((g) => parseFloat(g.bruto) === 0) ? (
           <p className="text-gray-400 text-center py-12">Todavía no hay cobros registrados</p>
         ) : (
           <ResponsiveContainer width="100%" height={250}>
@@ -178,10 +189,13 @@ function ReportesPage() {
                 tick={{ fontSize: 13, fill: '#6b7280' }}
                 axisLine={false}
                 tickLine={false}
-                tickFormatter={(v) => v > 0 ? `$${(v/1000).toFixed(0)}k` : '$0'}
+                tickFormatter={(v) => (v > 0 ? `$${(v / 1000).toFixed(0)}k` : '$0')}
               />
               <Tooltip
-                formatter={(value, name) => [formatCurrency(value), name === 'bruto' ? 'Ingreso bruto' : 'Ingreso neto']}
+                formatter={(value, name) => [
+                  formatCurrency(value),
+                  name === 'bruto' ? 'Ingreso bruto' : 'Ingreso neto',
+                ]}
                 contentStyle={{ borderRadius: '8px', border: '1px solid #e5e7eb', fontSize: '14px', color: '#1f2937' }}
                 labelStyle={{ color: '#1f2937', fontWeight: 600 }}
                 itemStyle={{ color: '#374151' }}

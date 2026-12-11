@@ -30,32 +30,42 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
-          {[...cuotas].sort((a, b) => a.numeroCuota - b.numeroCuota).map((cuota) => (
-            <tr key={cuota.id}>
-              <td className="px-4 py-3 text-sm">{cuota.numeroCuota}</td>
-              <td className="px-4 py-3 text-sm font-medium">{formatCurrency(cuota.monto)}</td>
-              <td className="px-4 py-3 text-sm">{formatDate(cuota.fechaVencimiento)}</td>
-              <td className="px-4 py-3 text-sm">
-                {cuota.fechaPago ? formatDate(cuota.fechaPago) : '-'}
-                {pagosVigentes[cuota.id] && (
-                  <span className="block text-xs text-gray-500">{etiquetaMedioPago(pagosVigentes[cuota.id].medioPago)}</span>
-                )}
-              </td>
-              <td className="px-4 py-3"><StatusBadge status={cuota.estado} /></td>
-              <td className="px-4 py-3">
-                {(cuota.estado === 'PENDIENTE' || cuota.estado === 'EN_MORA') && onPagar && (
-                  <Button variant="primary" onClick={() => onPagar(cuota)} className="text-xs px-2 py-1">
-                    Pagar
-                  </Button>
-                )}
-                {cuota.estado === 'PAGADA' && pagosVigentes[cuota.id] && onAnular && (
-                  <Button variant="secondary" onClick={() => onAnular(pagosVigentes[cuota.id])} className="text-xs px-2 py-1">
-                    Anular
-                  </Button>
-                )}
-              </td>
-            </tr>
-          ))}
+          {[...cuotas]
+            .sort((a, b) => a.numeroCuota - b.numeroCuota)
+            .map((cuota) => (
+              <tr key={cuota.id}>
+                <td className="px-4 py-3 text-sm">{cuota.numeroCuota}</td>
+                <td className="px-4 py-3 text-sm font-medium">{formatCurrency(cuota.monto)}</td>
+                <td className="px-4 py-3 text-sm">{formatDate(cuota.fechaVencimiento)}</td>
+                <td className="px-4 py-3 text-sm">
+                  {cuota.fechaPago ? formatDate(cuota.fechaPago) : '-'}
+                  {pagosVigentes[cuota.id] && (
+                    <span className="block text-xs text-gray-500">
+                      {etiquetaMedioPago(pagosVigentes[cuota.id].medioPago)}
+                    </span>
+                  )}
+                </td>
+                <td className="px-4 py-3">
+                  <StatusBadge status={cuota.estado} />
+                </td>
+                <td className="px-4 py-3">
+                  {(cuota.estado === 'PENDIENTE' || cuota.estado === 'EN_MORA') && onPagar && (
+                    <Button variant="primary" onClick={() => onPagar(cuota)} className="text-xs px-2 py-1">
+                      Pagar
+                    </Button>
+                  )}
+                  {cuota.estado === 'PAGADA' && pagosVigentes[cuota.id] && onAnular && (
+                    <Button
+                      variant="secondary"
+                      onClick={() => onAnular(pagosVigentes[cuota.id])}
+                      className="text-xs px-2 py-1"
+                    >
+                      Anular
+                    </Button>
+                  )}
+                </td>
+              </tr>
+            ))}
         </tbody>
       </table>
     </div>
