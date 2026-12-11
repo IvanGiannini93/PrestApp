@@ -1,4 +1,4 @@
-package com.prestapp.web.exception;
+package com.prestapp.application.exception;
 
 /**
  * Código de recuperación de contraseña rechazado (inválido, vencido, ya usado o con intentos agotados).

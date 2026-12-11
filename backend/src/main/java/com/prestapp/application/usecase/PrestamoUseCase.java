@@ -14,7 +14,7 @@ import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.CuotaRepository;
 import com.prestapp.domain.repository.PrestamoRepository;
 import com.prestapp.domain.service.CuotaCalculatorService;
-import com.prestapp.web.exception.ResourceNotFoundException;
+import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -160,7 +160,7 @@ public class PrestamoUseCase {
      * @param id identificador del préstamo a cancelar
      * @return DTO con el préstamo actualizado
      * @throws ResourceNotFoundException si el préstamo no existe
-     * @throws com.prestapp.web.exception.BusinessException si el préstamo no se puede cancelar
+     * @throws com.prestapp.application.exception.BusinessException si el préstamo no se puede cancelar
      */
     @Transactional
     public PrestamoResponse cancelar(Long id) {
@@ -168,10 +168,10 @@ public class PrestamoUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Préstamo", id));
 
         if (prestamo.getEstado() == EstadoPrestamo.COMPLETADO) {
-            throw new com.prestapp.web.exception.BusinessException("No se puede cancelar un préstamo completado");
+            throw new com.prestapp.application.exception.BusinessException("No se puede cancelar un préstamo completado");
         }
         if (prestamo.getEstado() == EstadoPrestamo.CANCELADO) {
-            throw new com.prestapp.web.exception.BusinessException("El préstamo ya está cancelado");
+            throw new com.prestapp.application.exception.BusinessException("El préstamo ya está cancelado");
         }
 
         // Cancelar cuotas no pagadas

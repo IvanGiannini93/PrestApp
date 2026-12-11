@@ -4,7 +4,7 @@ import com.prestapp.IntegrationTest;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.UsuarioRepository;
-import com.prestapp.web.exception.AuthenticationFailedException;
+import com.prestapp.application.exception.AuthenticationFailedException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;

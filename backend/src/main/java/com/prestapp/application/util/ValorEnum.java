@@ -1,6 +1,6 @@
 package com.prestapp.application.util;
 
-import com.prestapp.web.exception.BusinessException;
+import com.prestapp.application.exception.BusinessException;
 
 import java.util.Arrays;
 import java.util.Locale;

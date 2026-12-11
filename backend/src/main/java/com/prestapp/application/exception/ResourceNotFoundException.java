@@ -1,4 +1,4 @@
-package com.prestapp.web.exception;
+package com.prestapp.application.exception;
 
 /**
  * Excepción lanzada cuando un recurso solicitado no existe.
