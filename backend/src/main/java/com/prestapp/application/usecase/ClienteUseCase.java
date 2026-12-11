@@ -9,7 +9,7 @@ import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.application.service.GeneradorContrasenas;
-import com.prestapp.infrastructure.external.EmailService;
+import com.prestapp.application.port.EnvioMail;
 import com.prestapp.application.exception.DuplicateResourceException;
 import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +41,7 @@ public class ClienteUseCase {
     private final ClienteMapper clienteMapper;
     private final PasswordEncoder passwordEncoder;
     private final GeneradorContrasenas generadorContrasenas;
-    private final EmailService emailService;
+    private final EnvioMail envioMail;
 
     /**
      * Registra un nuevo cliente en el sistema.
@@ -177,7 +177,7 @@ public class ClienteUseCase {
      * no se manda una contraseña que no quedó guardada. Si falla, queda en el log y se puede reenviar.
      */
     private void enviarCredenciales(String email, String password) {
-        emailService.enviarDespuesDelCommit(email,
+        envioMail.enviarDespuesDelCommit(email,
                 "PrestApp - Tu acceso",
                 "Ya podés consultar tus préstamos en PrestApp.\n\n"
                         + "Usuario: " + email + "\n"

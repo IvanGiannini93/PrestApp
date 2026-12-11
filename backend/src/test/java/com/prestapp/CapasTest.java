@@ -12,7 +12,7 @@ import java.util.stream.Stream;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Dependencias entre capas: {@code domain} no usa ninguna otra; {@code application} no usa {@code web}.
+ * Dependencias entre capas: {@code domain} no usa ninguna otra; {@code application} no usa {@code web} ni {@code infrastructure}.
  * Revisa el código fuente (imports y nombres completos).
  */
 class CapasTest {
@@ -26,8 +26,10 @@ class CapasTest {
     }
 
     @Test
-    void applicationNoDependeDeWeb() throws IOException {
-        assertThat(archivosQueUsan("application", Pattern.compile("com\\.prestapp\\.web\\b"))).isEmpty();
+    void applicationNoDependeDeWebNiDeInfrastructure() throws IOException {
+        // Lo que application necesita de afuera (mail, tokens) lo pide con interfaces de application/port.
+        assertThat(archivosQueUsan("application", Pattern.compile("com\\.prestapp\\.(web|infrastructure)\\b")))
+                .isEmpty();
     }
 
     private static List<String> archivosQueUsan(String capa, Pattern dependencia) throws IOException {

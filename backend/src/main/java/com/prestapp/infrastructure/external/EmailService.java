@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.external;
 
+import com.prestapp.application.port.EnvioMail;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -23,7 +24,7 @@ import org.springframework.util.StringUtils;
  */
 @Service
 @Slf4j
-public class EmailService {
+public class EmailService implements EnvioMail {
 
     private final JavaMailSender mailSender;
     private final TaskExecutor mailExecutor;
@@ -93,6 +94,7 @@ public class EmailService {
      * @param subject asunto del email
      * @param body    cuerpo del mensaje
      */
+    @Override
     public void enviarDespuesDelCommit(String to, String subject, String body) {
         Runnable programar = () -> mailExecutor.execute(() -> sendEmail(to, subject, body));
         if (TransactionSynchronizationManager.isSynchronizationActive()) {

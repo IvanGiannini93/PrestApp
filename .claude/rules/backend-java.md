@@ -6,9 +6,10 @@ paths: ["**/*.java"]
 
 ## Capas (paquete `com.prestapp`)
 - `domain/` (modelo JPA, enums, interfaces `*Repository`, servicios de dominio puros como `CuotaCalculatorService`) no importa nada de las otras capas.
-  `CapasTest` lo verifica, junto con que `application` no importe `web`.
-- `application/` (DTOs `dto/request` y `dto/response`, `mapper/`, `usecase/*UseCase`, `exception/`) depende de `domain`, nunca de `web`.
-  (Hoy `AuthUseCase` y `ClienteUseCase` usan `infrastructure` para JWT y mail.)
+  `CapasTest` lo verifica, junto con que `application` no importe `web` ni `infrastructure`.
+- `application/` (DTOs `dto/request` y `dto/response`, `mapper/`, `usecase/*UseCase`, `exception/`) depende de `domain`, nunca de `web`
+  ni de `infrastructure`: lo que necesita de afuera lo pide con una interfaz en `application/port` (`EnvioMail`, `EmisorTokens`;
+  también `application/security/CurrentUser`) que implementa `infrastructure`.
 - `infrastructure/persistence/Jpa*Repository` es una interfaz que extiende `JpaRepository<E, Long>` **y** el repo de dominio.
   Una query nueva se declara en la interfaz de `domain/repository` y, si hace falta `@Query`, se sobreescribe en la `Jpa*`.
 - `web/controller`: controllers delgados que llaman a un `*UseCase` y nada más. Rutas bajo `/api/v1/...`.
