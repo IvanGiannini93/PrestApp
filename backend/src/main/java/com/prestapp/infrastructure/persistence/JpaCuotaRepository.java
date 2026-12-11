@@ -4,6 +4,7 @@ import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.repository.CuotaRepository;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
@@ -41,6 +42,8 @@ public interface JpaCuotaRepository extends JpaRepository<Cuota, Long>, CuotaRep
      * {@inheritDoc}
      */
     @Override
+    // El job de recordatorios lee préstamo y cliente de cada cuota: se traen en la misma consulta (sin N+1).
+    @EntityGraph(attributePaths = {"prestamo", "prestamo.cliente"})
     List<Cuota> findByFechaVencimientoAndEstado(LocalDate fechaVencimiento, EstadoCuota estado);
 
     /**

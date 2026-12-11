@@ -12,12 +12,16 @@ spring:
     driver-class-name: org.postgresql.Driver
 
   jpa:
+    # Sin sesión abierta en la vista: todo acceso a relaciones LAZY va dentro de un use case @Transactional.
+    open-in-view: false
     hibernate:
       ddl-auto: validate
     show-sql: false
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
+        # Las colecciones LAZY de una página (ej. cuotas de los préstamos) se cargan en una sola consulta, no una por fila.
+        default_batch_fetch_size: 100
         format_sql: true
     jdbc:
        time_zone: America/Argentina/Buenos_Aires

@@ -23,7 +23,9 @@ paths: ["**/*.java"]
   No usar `IllegalArgumentException` como error de negocio (su mensaje no llega al cliente). Texto → enum con
   `ValorEnum.parsear(Tipo.class, valor, "campo")`, nunca `Enum.valueOf` sobre datos del request.
 - Javadoc en clases y métodos públicos (estilo existente, en español).
-- `@Transactional` en los métodos de use case que escriben.
+- `@Transactional` en los métodos de use case que escriben. `open-in-view` está apagado: las relaciones LAZY se leen solo dentro de un use case
+  `@Transactional` (los de lectura, `readOnly = true`). En listados, traer las `@ManyToOne` con `@EntityGraph` / `JOIN FETCH`;
+  las colecciones salen en lote (`default_batch_fetch_size: 100`). Páginas con `Paginacion.de(page, size, máximo)`.
 - Montos con `BigDecimal`, fechas con `LocalDate` en zona `America/Argentina/Buenos_Aires`.
 
 ## Invariantes de negocio (no romper)
