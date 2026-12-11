@@ -14,3 +14,10 @@ import api from './axiosConfig';
 export const login = (username, password) => {
   return api.post('/auth/login', { username, password });
 };
+
+/**
+ * Obtiene el perfil del usuario logueado (`PerfilResponse`: username, rol, createdAt y, si es cliente,
+ * nombre/apellido o razonSocial/responsable, documento, telefono, email).
+ * @returns {Promise} Respuesta con el perfil en `data.data`
+ */
+export const getPerfil = () => api.get('/auth/perfil');

@@ -6,13 +6,12 @@ import com.prestapp.application.dto.request.RecuperarPasswordRequest;
 import com.prestapp.application.dto.request.ResetPasswordRequest;
 import com.prestapp.application.dto.response.ApiResponse;
 import com.prestapp.application.dto.response.LoginResponse;
+import com.prestapp.application.dto.response.PerfilResponse;
 import com.prestapp.application.usecase.AuthUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
-
-import java.util.Map;
 
 /**
  * Controlador REST de autenticación.
@@ -37,13 +36,8 @@ public class AuthController {
      * @return respuesta con token JWT, rol y username
      */
     @PostMapping("/login")
-    public ResponseEntity<Map<String, Object>> login(@Valid @RequestBody LoginRequest request) {
-        LoginResponse loginResponse = authUseCase.login(request);
-
-        return ResponseEntity.ok(Map.of(
-                "data", loginResponse,
-                "message", "Login exitoso"
-        ));
+    public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(authUseCase.login(request), "Login exitoso"));
     }
 
     /**
@@ -65,8 +59,8 @@ public class AuthController {
      * @return datos del perfil
      */
     @GetMapping("/perfil")
-    public ResponseEntity<ApiResponse<Map<String, Object>>> perfil() {
-        Map<String, Object> perfil = authUseCase.obtenerPerfil();
+    public ResponseEntity<ApiResponse<PerfilResponse>> perfil() {
+        PerfilResponse perfil = authUseCase.obtenerPerfil();
         return ResponseEntity.ok(ApiResponse.success(perfil, "Perfil obtenido"));
     }
 
