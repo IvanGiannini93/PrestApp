@@ -1,6 +1,8 @@
 package com.prestapp.web.controller;
 
 import com.prestapp.application.dto.response.ApiResponse;
+import com.prestapp.application.dto.response.CobroSemanalResponse;
+import com.prestapp.application.dto.response.GananciaMensualResponse;
 import com.prestapp.application.dto.response.ProximaCuotaResponse;
 import com.prestapp.application.dto.response.ReporteCobranzaResponse;
 import com.prestapp.application.usecase.ReporteUseCase;
@@ -73,9 +75,9 @@ public class ReporteController {
      * @return lista de cobros semanales con cobrado, esperado y acumulado
      */
     @GetMapping("/cobros-semanal")
-    public ResponseEntity<ApiResponse<List<com.prestapp.application.dto.response.CobroSemanalResponse>>> cobrosSemanal(
+    public ResponseEntity<ApiResponse<List<CobroSemanalResponse>>> cobrosSemanal(
             @RequestParam(defaultValue = "12") int weeks) {
-        List<com.prestapp.application.dto.response.CobroSemanalResponse> response = reporteUseCase.cobrosSemanal(weeks);
+        List<CobroSemanalResponse> response = reporteUseCase.cobrosSemanal(weeks);
         return ResponseEntity.ok(ApiResponse.success(response, "Cobros semanales obtenidos"));
     }
 
@@ -83,8 +85,8 @@ public class ReporteController {
      * Obtiene ganancias mensuales (bruto y neto) de los últimos 6 meses.
      */
     @GetMapping("/ganancias-mensuales")
-    public ResponseEntity<ApiResponse<List<com.prestapp.application.dto.response.GananciaMensualResponse>>> gananciasMensuales() {
-        List<com.prestapp.application.dto.response.GananciaMensualResponse> response = reporteUseCase.gananciasMensuales();
+    public ResponseEntity<ApiResponse<List<GananciaMensualResponse>>> gananciasMensuales() {
+        List<GananciaMensualResponse> response = reporteUseCase.gananciasMensuales();
         return ResponseEntity.ok(ApiResponse.success(response, "Ganancias mensuales obtenidas"));
     }
 }

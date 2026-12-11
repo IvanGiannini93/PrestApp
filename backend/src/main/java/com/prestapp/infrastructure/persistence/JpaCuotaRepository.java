@@ -4,6 +4,7 @@ import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.repository.CuotaRepository;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -59,8 +60,14 @@ public interface JpaCuotaRepository extends JpaRepository<Cuota, Long>, CuotaRep
      * </p>
      */
     @Override
-    @Query("SELECT c FROM Cuota c WHERE c.prestamo.estado IN (com.prestapp.domain.model.enums.EstadoPrestamo.ACTIVO, com.prestapp.domain.model.enums.EstadoPrestamo.EN_MORA)")
-    List<Cuota> findAllByPrestamoEstadoActivo();
+    @Query("""
+            SELECT c FROM Cuota c JOIN FETCH c.prestamo p JOIN FETCH p.cliente
+            WHERE p.estado IN (com.prestapp.domain.model.enums.EstadoPrestamo.ACTIVO, com.prestapp.domain.model.enums.EstadoPrestamo.EN_MORA)
+              AND c.estado <> com.prestapp.domain.model.enums.EstadoCuota.PAGADA
+              AND c.fechaVencimiento >= :desde
+            ORDER BY c.fechaVencimiento, c.id
+            """)
+    List<Cuota> findProximasAVencer(@Param("desde") LocalDate desde, Pageable pageable);
 
     /**
      * {@inheritDoc}

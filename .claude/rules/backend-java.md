@@ -26,6 +26,8 @@ paths: ["**/*.java"]
 - `@Transactional` en los métodos de use case que escriben. `open-in-view` está apagado: las relaciones LAZY se leen solo dentro de un use case
   `@Transactional` (los de lectura, `readOnly = true`). En listados, traer las `@ManyToOne` con `@EntityGraph` / `JOIN FETCH`;
   las colecciones salen en lote (`default_batch_fetch_size: 100`). Páginas con `Paginacion.de(page, size, máximo)`.
+- Reportes: los totales se calculan en la base (`ReporteRepository`, SQL con `SUM` / `COUNT ... GROUP BY` en `JdbcReporteRepository`).
+  No cargar listas de entidades para sumarlas o contarlas en Java.
 - Montos con `BigDecimal`, fechas con `LocalDate` en zona `America/Argentina/Buenos_Aires`.
 
 ## Invariantes de negocio (no romper)

@@ -3,6 +3,8 @@ package com.prestapp.domain.repository;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.enums.EstadoCuota;
 
+import org.springframework.data.domain.Pageable;
+
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -77,11 +79,13 @@ public interface CuotaRepository {
     List<Cuota> findByFechaVencimientoBeforeAndEstado(LocalDate fecha, EstadoCuota estado);
 
     /**
-     * Obtiene todas las cuotas de los préstamos activos.
+     * Próximas cuotas impagas de préstamos vigentes (activos o en mora), con préstamo y cliente cargados.
      *
-     * @return lista de todas las cuotas de préstamos activos
+     * @param desde    primera fecha de vencimiento incluida
+     * @param pageable cantidad máxima (orden: fecha de vencimiento, después id)
+     * @return cuotas ordenadas por vencimiento
      */
-    List<Cuota> findAllByPrestamoEstadoActivo();
+    List<Cuota> findProximasAVencer(LocalDate desde, Pageable pageable);
 
     /**
      * Busca una cuota bloqueando su fila hasta el fin de la transacción (SELECT ... FOR UPDATE).
@@ -99,13 +103,4 @@ public interface CuotaRepository {
      */
     Optional<Long> findPrestamoIdByCuotaId(Long cuotaId);
 
-    /**
-     * Cuotas que vencen entre dos fechas, de préstamos en cualquier estado, salvo las de un estado dado.
-     *
-     * @param desde  primera fecha de vencimiento (inclusive)
-     * @param hasta  última fecha de vencimiento (inclusive)
-     * @param estado estado a excluir
-     * @return cuotas del período
-     */
-    List<Cuota> findByFechaVencimientoBetweenAndEstadoNot(LocalDate desde, LocalDate hasta, EstadoCuota estado);
 }
