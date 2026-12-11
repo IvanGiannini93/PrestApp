@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Service;
+import org.springframework.util.StringUtils;
 
 /**
  * Servicio de envío de emails.
@@ -24,7 +25,7 @@ public class EmailService {
 
     private final JavaMailSender mailSender;
 
-    /** Remitente (`app.mail.from`, variable MAIL_FROM; por defecto, la cuenta SMTP). */
+    /** Remitente (`app.mail.from`, variable MAIL_FROM; por defecto, la cuenta SMTP). Vacío: lo pone el servidor SMTP. */
     @Value("${app.mail.from}")
     private String remitente;
 
@@ -42,7 +43,9 @@ public class EmailService {
             message.setTo(to);
             message.setSubject(subject);
             message.setText(body);
-            message.setFrom(remitente);
+            if (StringUtils.hasText(remitente)) {
+                message.setFrom(remitente);
+            }
 
             mailSender.send(message);
             log.info("Email enviado exitosamente a: {}", to);

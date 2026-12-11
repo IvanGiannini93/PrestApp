@@ -10,6 +10,7 @@ No hay Maven wrapper (`mvnw.cmd` no existe): usar `mvn` (3.9 en el PATH).
 ```bash
 # Entorno
 docker compose up -d                         # sin verificar — Postgres 15 en localhost:5432 (user/pass/db: prestapp)
+docker compose -f docker-compose.prod.yml up -d --build   # producción: db + backend + nginx (ver DEPLOY.md)
 cd backend && mvn spring-boot:run -Dspring-boot.run.profiles=local   # API en :8080 (arranca en ~25 s)
 cd frontend && npm install && npm run dev    # http://localhost:5173 (proxy /api -> :8080)
 
