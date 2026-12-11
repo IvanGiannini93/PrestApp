@@ -7,7 +7,6 @@ import com.prestapp.application.usecase.ClienteUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -48,14 +47,14 @@ public class ClienteController {
      * Lista clientes con paginación.
      *
      * @param page número de página (default 0)
-     * @param size tamaño de página (default 10)
+     * @param size tamaño de página (default 10, máximo 1000)
      * @return página de clientes
      */
     @GetMapping
     public ResponseEntity<ApiResponse<Page<ClienteResponse>>> listar(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size) {
-        Page<ClienteResponse> clientes = clienteUseCase.listarPaginado(PageRequest.of(page, size));
+        Page<ClienteResponse> clientes = clienteUseCase.listarPaginado(Paginacion.de(page, size, Paginacion.MAXIMO_CLIENTES));
         return ResponseEntity.ok(ApiResponse.success(clientes, "Clientes obtenidos exitosamente"));
     }
 

@@ -7,7 +7,6 @@ import com.prestapp.application.usecase.PrestamoUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -48,7 +47,7 @@ public class PrestamoController {
      * Lista préstamos con paginación, filtrados por estado.
      *
      * @param page   número de página (default 0)
-     * @param size   tamaño de página (default 20)
+     * @param size   tamaño de página (default 20, máximo 100)
      * @param estado estado a filtrar (default ACTIVO). Usar "TODOS" para todos.
      * @return página de préstamos
      */
@@ -61,7 +60,7 @@ public class PrestamoController {
             @RequestParam(required = false) String apellido,
             @RequestParam(required = false) String documento) {
         Page<PrestamoResponse> prestamos = prestamoUseCase.buscar(
-                estado, nombre, apellido, documento, PageRequest.of(page, size));
+                estado, nombre, apellido, documento, Paginacion.de(page, size, Paginacion.MAXIMO_PRESTAMOS));
         return ResponseEntity.ok(ApiResponse.success(prestamos, "Préstamos obtenidos exitosamente"));
     }
 
