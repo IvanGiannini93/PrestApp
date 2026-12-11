@@ -180,7 +180,9 @@ public class AuthUseCase {
 
         String email = obtenerEmailUsuario(usuario);
         if (email != null) {
-            emailService.sendEmail(email,
+            // Sale en segundo plano y después del commit: la respuesta no depende del SMTP
+            // (tampoco su demora, que permitiría distinguir usuarios existentes).
+            emailService.enviarDespuesDelCommit(email,
                     "PrestApp - Recuperación de contraseña",
                     "Tu código de recuperación es: " + codigo
                             + "\n\nEste código expira en " + MINUTOS_VALIDEZ_CODIGO + " minutos y sirve una sola vez."

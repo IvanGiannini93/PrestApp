@@ -154,11 +154,12 @@ public class ClienteUseCase {
      * Sirve cuando el mail inicial no llegó o el cliente perdió el acceso.
      *
      * @param clienteId id del cliente
-     * @return true si el mail se envió
+     * El mail sale en segundo plano, después de confirmar la transacción.
+     *
      * @throws ResourceNotFoundException si el cliente o su usuario no existen
      */
     @Transactional
-    public boolean reenviarAcceso(Long clienteId) {
+    public void reenviarAcceso(Long clienteId) {
         Cliente cliente = clienteRepository.findById(clienteId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente", clienteId));
         Usuario usuario = usuarioRepository.findByUsername(cliente.getEmail())
@@ -168,19 +169,19 @@ public class ClienteUseCase {
         usuario.cambiarPassword(passwordEncoder.encode(password));
         usuario.setDebeCambiarPassword(true);
         usuarioRepository.save(usuario);
-        return enviarCredenciales(usuario.getUsername(), password);
+        enviarCredenciales(usuario.getUsername(), password);
     }
 
-    private boolean enviarCredenciales(String email, String password) {
-        boolean enviado = emailService.sendEmail(email,
+    /**
+     * Programa el mail con usuario y contraseña temporal. Sale después del commit: si el alta hace rollback,
+     * no se manda una contraseña que no quedó guardada. Si falla, queda en el log y se puede reenviar.
+     */
+    private void enviarCredenciales(String email, String password) {
+        emailService.enviarDespuesDelCommit(email,
                 "PrestApp - Tu acceso",
                 "Ya podés consultar tus préstamos en PrestApp.\n\n"
                         + "Usuario: " + email + "\n"
                         + "Contraseña temporal: " + password + "\n\n"
                         + "Al ingresar por primera vez te vamos a pedir que la cambies.");
-        if (!enviado) {
-            log.warn("No se pudo enviar el mail de acceso a {}", email);
-        }
-        return enviado;
     }
 }

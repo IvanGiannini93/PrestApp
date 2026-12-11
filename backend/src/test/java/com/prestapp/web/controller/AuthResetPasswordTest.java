@@ -56,7 +56,6 @@ class AuthResetPasswordTest {
     @BeforeEach
     void setUp() {
         clearInvocations(emailService);
-        when(emailService.sendEmail(anyString(), anyString(), anyString())).thenReturn(true);
         username = nuevoUsuario();
     }
 
@@ -136,7 +135,7 @@ class AuthResetPasswordTest {
                 .andExpect(status().isOk());
 
         ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
-        verify(emailService).sendEmail(eq(user), anyString(), cuerpo.capture());
+        verify(emailService).enviarDespuesDelCommit(eq(user), anyString(), cuerpo.capture());
         Matcher m = CODIGO.matcher(cuerpo.getValue());
         assertThat(m.find()).as("el mail trae el código").isTrue();
         return m.group(1);
