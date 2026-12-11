@@ -38,3 +38,5 @@ paths: ["**/*.java"]
   Al pagar o anular se bloquea primero el préstamo y después la cuota (`findByIdParaActualizar`), siempre en ese orden.
 - Portal cliente: todo se filtra por el `clienteId` del JWT (`JwtAuthenticatedUser`). Nunca recibir el clienteId por parámetro.
 - Login: 5 intentos fallidos bloquean 15 min (`app.security.*`). JWT admin 60 min, cliente 30 min.
+- Mails: los de un request (acceso, recuperación) con `EmailService.enviarDespuesDelCommit` (asincrónico, solo si la transacción confirma);
+  `sendEmail` (sincrónico, con reintentos) solo en jobs. Todo `@Scheduled` nuevo lleva `@SchedulerLock` (ShedLock, tabla `shedlock`).

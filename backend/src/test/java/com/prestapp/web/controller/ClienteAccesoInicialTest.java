@@ -63,7 +63,6 @@ class ClienteAccesoInicialTest {
 
     @BeforeEach
     void setUp() {
-        when(emailService.sendEmail(anyString(), anyString(), anyString())).thenReturn(true);
         email = "c" + UUID.randomUUID().toString().substring(0, 8) + "@test.com";
     }
 
@@ -112,8 +111,7 @@ class ClienteAccesoInicialTest {
         mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
                         .post("/api/v1/clientes/{id}/reenviar-acceso", clienteId)
                         .header("Authorization", tokens.admin()))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.data").value(true));
+                .andExpect(status().isOk());
         String segunda = contrasenaEnviada();
 
         Usuario actualizado = usuarioRepository.findByUsername(email).orElseThrow();
@@ -131,7 +129,7 @@ class ClienteAccesoInicialTest {
 
     private String contrasenaEnviada() {
         ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
-        verify(emailService).sendEmail(eq(email), anyString(), cuerpo.capture());
+        verify(emailService).enviarDespuesDelCommit(eq(email), anyString(), cuerpo.capture());
         Matcher m = CONTRASENA.matcher(cuerpo.getValue());
         assertThat(m.find()).as("el mail trae la contraseña temporal").isTrue();
         return m.group(1);

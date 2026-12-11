@@ -8,6 +8,7 @@ import com.prestapp.application.service.RecordatorioMail;
 import com.prestapp.application.usecase.MoraUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import net.javacrumbs.shedlock.spring.annotation.SchedulerLock;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -50,6 +51,7 @@ public class NotificationScheduler {
      * </p>
      */
     @Scheduled(cron = "0 1 0 * * *")
+    @SchedulerLock(name = "detectarMora", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
     public void detectarMora() {
         log.info("Iniciando job de detección de mora...");
         moraUseCase.actualizarMora(LocalDate.now(ZONA));
@@ -64,6 +66,7 @@ public class NotificationScheduler {
      * </p>
      */
     @Scheduled(cron = "0 0 8 * * *")
+    @SchedulerLock(name = "enviarRecordatorios", lockAtLeastFor = "PT5M", lockAtMostFor = "PT1H")
     @Transactional(readOnly = true)
     public void enviarRecordatorios() {
         log.info("Iniciando job de recordatorios de vencimiento...");

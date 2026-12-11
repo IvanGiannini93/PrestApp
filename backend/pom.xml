@@ -18,6 +18,7 @@
     <description>Sistema de gestión de préstamos - Backend API</description>
 
     <properties>
+        <shedlock.version>5.16.0</shedlock.version>
         <java.version>21</java.version>
         <jjwt.version>0.12.5</jjwt.version>
         <!-- La 1.19.x que trae Boot 3.3.0 usa la API 1.32 de Docker, que Docker Desktop actual rechaza (400). -->
@@ -49,6 +50,16 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-spring</artifactId>
+            <version>${shedlock.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.javacrumbs.shedlock</groupId>
+            <artifactId>shedlock-provider-jdbc-template</artifactId>
+            <version>${shedlock.version}</version>
         </dependency>
 
         <!-- Database -->

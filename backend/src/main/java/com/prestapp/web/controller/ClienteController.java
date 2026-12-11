@@ -75,14 +75,12 @@ public class ClienteController {
      * Genera una contraseña temporal nueva para el cliente y se la envía por mail.
      *
      * @param id identificador del cliente
-     * @return si el mail se pudo enviar
+     * @return confirmación (el mail sale en segundo plano)
      */
     @PostMapping("/{id}/reenviar-acceso")
-    public ResponseEntity<ApiResponse<Boolean>> reenviarAcceso(@PathVariable Long id) {
-        boolean enviado = clienteUseCase.reenviarAcceso(id);
-        String mensaje = enviado
-                ? "Se envió una contraseña temporal nueva al mail del cliente"
-                : "Se generó una contraseña temporal nueva, pero no se pudo enviar el mail";
-        return ResponseEntity.ok(ApiResponse.success(enviado, mensaje));
+    public ResponseEntity<ApiResponse<Void>> reenviarAcceso(@PathVariable Long id) {
+        clienteUseCase.reenviarAcceso(id);
+        return ResponseEntity.ok(ApiResponse.success(null,
+                "Se generó una contraseña temporal nueva y se está enviando al mail del cliente"));
     }
 }
