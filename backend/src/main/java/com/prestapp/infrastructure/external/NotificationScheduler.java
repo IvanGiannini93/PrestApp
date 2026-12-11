@@ -4,6 +4,7 @@ import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.repository.CuotaRepository;
+import com.prestapp.application.service.RecordatorioMail;
 import com.prestapp.application.usecase.MoraUseCase;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -38,6 +39,7 @@ public class NotificationScheduler {
     private final CuotaRepository cuotaRepository;
     private final MoraUseCase moraUseCase;
     private final EmailService emailService;
+    private final RecordatorioMail recordatorioMail;
 
     /**
      * Job de detección de mora.
@@ -89,10 +91,7 @@ public class NotificationScheduler {
                 continue;
             }
 
-            String subject = "PrestApp - Recordatorio de pago";
-            String body = buildReminderBody(cuota, prestamo);
-
-            boolean sent = emailService.sendEmail(email, subject, body);
+            boolean sent = emailService.sendEmail(email, recordatorioMail.asunto(), recordatorioMail.cuerpo(cuota));
             if (sent) {
                 enviados++;
             } else {
@@ -105,28 +104,4 @@ public class NotificationScheduler {
         log.info("Job de recordatorios completado: {} enviados, {} fallidos", enviados, fallidos);
     }
 
-    /**
-     * Construye el cuerpo del email de recordatorio.
-     *
-     * @param cuota    cuota próxima a vencer
-     * @param prestamo préstamo asociado
-     * @return texto del email
-     */
-    private String buildReminderBody(Cuota cuota, Prestamo prestamo) {
-        return String.format(
-                "Estimado/a %s,\n\n" +
-                "Le recordamos que tiene un pago próximo a vencer:\n\n" +
-                "- Cuota #%d\n" +
-                "- Monto: $%s\n" +
-                "- Fecha de vencimiento: %s\n" +
-                "- Saldo restante del préstamo: $%s\n\n" +
-                "Por favor, realice su pago a tiempo para evitar recargos.\n\n" +
-                "Saludos,\nEquipo PrestApp",
-                prestamo.getCliente().getResponsable(),
-                cuota.getNumeroCuota(),
-                cuota.getMonto().toString(),
-                cuota.getFechaVencimiento().toString(),
-                prestamo.getSaldoRestante().toString()
-        );
-    }
 }
