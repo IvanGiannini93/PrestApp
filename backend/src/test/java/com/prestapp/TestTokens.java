@@ -49,6 +49,7 @@ public class TestTokens {
     private Usuario usuario(String username, Rol rol, Long clienteId) {
         return usuarioRepository.findByUsername(username).orElseGet(() -> usuarioRepository.save(
                 Usuario.builder()
+                        .prestamistaId(TestDatos.PRESTAMISTA_INICIAL)
                         .username(username)
                         .password("sin-login")
                         .rol(rol)

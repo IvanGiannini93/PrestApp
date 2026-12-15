@@ -14,7 +14,9 @@ import java.time.LocalDateTime;
  * </p>
  */
 @Entity
-@Table(name = "usuarios")
+@Table(name = "usuarios",
+        uniqueConstraints = @UniqueConstraint(name = "uk_usuarios_prestamista_username",
+                columnNames = {"prestamista_id", "username"}))
 @Getter
 @Setter
 @NoArgsConstructor
@@ -27,8 +29,12 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Nombre de usuario para autenticación. */
-    @Column(nullable = false, unique = true, length = 100)
+    /** Prestamista al que pertenece el usuario; vacío solo para el rol SUPERADMIN (plataforma). */
+    @Column(name = "prestamista_id")
+    private Long prestamistaId;
+
+    /** Nombre de usuario para autenticación (único por prestamista). */
+    @Column(nullable = false, length = 100)
     private String username;
 
     /** Contraseña encriptada con BCrypt. */

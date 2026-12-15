@@ -46,18 +46,20 @@ public interface ClienteRepository {
     Cliente save(Cliente cliente);
 
     /**
-     * Verifica si existe un cliente con el documento dado.
+     * Verifica si el prestamista ya tiene un cliente con el documento dado.
      *
-     * @param documento número de documento
+     * @param prestamistaId prestamista dueño
+     * @param documento     número de documento
      * @return true si existe, false en caso contrario
      */
-    boolean existsByDocumento(String documento);
+    boolean existsByPrestamistaIdAndDocumento(Long prestamistaId, String documento);
 
     /**
-     * Verifica si existe un cliente con el email dado.
+     * Verifica si el prestamista ya tiene un cliente con el email dado.
      *
-     * @param email correo electrónico
+     * @param prestamistaId prestamista dueño
+     * @param email         correo electrónico
      * @return true si existe, false en caso contrario
      */
-    boolean existsByEmail(String email);
+    boolean existsByPrestamistaIdAndEmail(Long prestamistaId, String email);
 }
