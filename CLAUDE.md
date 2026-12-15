@@ -62,4 +62,6 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 ## Git
 
 - Una rama `PA-XXX` por ticket (siguiente número libre), commits `feat(PA-XXX): ...` / `fix(PA-XXX): ...` en español.
-- Cada ticket es un issue de GitHub (milestone "Salida a producción"); el PR lleva `Closes #N`. El merge lo hace una persona.
+- Cada ticket es un issue de GitHub (con su milestone); el PR lleva `Closes #N`. El merge lo hace una persona.
+- Cada PR lo revisa Claude (`.github/workflows/claude-review.yml`): comenta en línea y aprueba si no hay problemas bloqueantes.
+  Nunca aprueba cambios en `.github/workflows/` ni en `.claude/`. Usa el secreto `CLAUDE_CODE_OAUTH_TOKEN` (suscripción Pro).
