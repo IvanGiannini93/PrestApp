@@ -54,3 +54,15 @@ ALTER TABLE usuarios DROP CONSTRAINT IF EXISTS usuarios_username_key;
 ALTER TABLE clientes ADD CONSTRAINT uk_clientes_prestamista_documento UNIQUE (prestamista_id, documento);
 ALTER TABLE clientes ADD CONSTRAINT uk_clientes_prestamista_email     UNIQUE (prestamista_id, email);
 ALTER TABLE usuarios ADD CONSTRAINT uk_usuarios_prestamista_username  UNIQUE (prestamista_id, username);
+
+-- Si en alguna base las restricciones globales tuvieran otro nombre, el DROP ... IF EXISTS no las saca:
+-- mejor fallar acá que dejar la unicidad global activa sin avisar.
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM pg_constraint
+               WHERE contype = 'u'
+                 AND ((conrelid = 'usuarios'::regclass AND pg_get_constraintdef(oid) = 'UNIQUE (username)')
+                   OR (conrelid = 'clientes'::regclass AND pg_get_constraintdef(oid) IN ('UNIQUE (documento)', 'UNIQUE (email)')))) THEN
+        RAISE EXCEPTION 'V20: quedó una restricción UNIQUE global en usuarios.username o clientes.documento/email; borrala a mano y volvé a migrar';
+    END IF;
+END $$;
