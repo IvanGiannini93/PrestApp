@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.external;
 
+import com.prestapp.application.tenant.OperacionDePlataforma;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoCuota;
@@ -50,6 +51,7 @@ public class NotificationScheduler {
      * Actualiza el estado del préstamo correspondiente.
      * </p>
      */
+    @OperacionDePlataforma
     @Scheduled(cron = "0 1 0 * * *")
     @SchedulerLock(name = "detectarMora", lockAtLeastFor = "PT1M", lockAtMostFor = "PT30M")
     public void detectarMora() {
@@ -65,6 +67,7 @@ public class NotificationScheduler {
      * Registra las fallas de envío en los logs.
      * </p>
      */
+    @OperacionDePlataforma
     @Scheduled(cron = "0 0 8 * * *")
     @SchedulerLock(name = "enviarRecordatorios", lockAtLeastFor = "PT5M", lockAtMostFor = "PT1H")
     @Transactional(readOnly = true)

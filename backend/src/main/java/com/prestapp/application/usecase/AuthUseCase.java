@@ -1,5 +1,6 @@
 package com.prestapp.application.usecase;
 
+import com.prestapp.application.tenant.OperacionDePlataforma;
 import com.prestapp.application.dto.request.LoginRequest;
 import com.prestapp.application.dto.response.LoginResponse;
 import com.prestapp.application.dto.response.PerfilResponse;
@@ -70,6 +71,7 @@ public class AuthUseCase {
      * @return respuesta con token JWT y rol del usuario
      * @throws AuthenticationFailedException si las credenciales son inválidas o la cuenta está bloqueada
      */
+    @OperacionDePlataforma
     @Transactional
     public LoginResponse login(LoginRequest request) {
         Usuario usuario = usuarioRepository.findByUsername(request.getUsername()).orElse(null);
@@ -172,6 +174,7 @@ public class AuthUseCase {
      *
      * @param username nombre de usuario que solicita la recuperación
      */
+    @OperacionDePlataforma
     @Transactional
     public void solicitarRecuperacion(String username) {
         Usuario usuario = usuarioRepository.findByUsername(username).orElse(null);
@@ -210,6 +213,7 @@ public class AuthUseCase {
      * @param newPassword nueva contraseña
      * @throws InvalidResetCodeException si el código es inválido, venció o se agotaron los intentos
      */
+    @OperacionDePlataforma
     @Transactional(noRollbackFor = InvalidResetCodeException.class)
     public void resetearPassword(String username, String codigo, String newPassword) {
         Usuario usuario = usuarioRepository.findByUsername(username)

@@ -3,9 +3,9 @@ package com.prestapp.infrastructure.persistence;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.repository.PrestamoRepository;
+import jakarta.persistence.LockModeType;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import jakarta.persistence.LockModeType;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
@@ -93,4 +93,12 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT p FROM Prestamo p WHERE p.id = :id")
     Optional<Prestamo> findByIdParaActualizar(@Param("id") Long id);
+
+    /**
+     * Por id, con consulta y no con {@code EntityManager.find}: la búsqueda por id de Hibernate no aplica el
+     * filtro por prestamista ({@code @TenantId}), las consultas sí.
+     */
+    @Override
+    @Query("SELECT p FROM Prestamo p WHERE p.id = :id")
+    Optional<Prestamo> findById(@Param("id") Long id);
 }

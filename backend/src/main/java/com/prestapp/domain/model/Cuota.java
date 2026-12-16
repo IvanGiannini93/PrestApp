@@ -2,6 +2,7 @@ package com.prestapp.domain.model;
 
 import com.prestapp.domain.model.enums.EstadoCuota;
 import jakarta.persistence.*;
+import org.hibernate.annotations.TenantId;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -23,7 +24,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Cuota {
+public class Cuota implements PerteneceAPrestamista {
 
     /** Identificador único de la cuota. */
     @Id
@@ -31,6 +32,7 @@ public class Cuota {
     private Long id;
 
     /** Prestamista dueño del registro (multi-tenant). */
+    @TenantId
     @Column(name = "prestamista_id", nullable = false)
     private Long prestamistaId;
 

@@ -4,6 +4,7 @@ import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.model.enums.FrecuenciaPago;
 import jakarta.persistence.*;
+import org.hibernate.annotations.TenantId;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -27,7 +28,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Prestamo {
+public class Prestamo implements PerteneceAPrestamista {
 
     /** Identificador único del préstamo. */
     @Id
@@ -35,6 +36,7 @@ public class Prestamo {
     private Long id;
 
     /** Prestamista dueño del registro (multi-tenant). */
+    @TenantId
     @Column(name = "prestamista_id", nullable = false)
     private Long prestamistaId;
 

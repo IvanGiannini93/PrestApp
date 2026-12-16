@@ -4,6 +4,7 @@ import com.prestapp.domain.model.enums.EstadoPrestamista;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
+import com.prestapp.infrastructure.tenant.ContextoPrestamista;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
@@ -62,8 +63,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = extractToken(request);
 
-        if (token != null && jwtTokenProvider.validateToken(token) && credencialesVigentes(token)
-                && prestamistaActivo(request, jwtTokenProvider.getPrestamistaId(token))) {
+        if (token != null && jwtTokenProvider.validateToken(token) && tokenVigente(request, token)) {
             String username = jwtTokenProvider.getUsername(token);
             Rol rol = jwtTokenProvider.getRol(token);
             Long prestamistaId = jwtTokenProvider.getPrestamistaId(token);
@@ -88,14 +88,21 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     /**
-     * El token sigue valiendo solo si trae prestamista, el usuario existe dentro de ese prestamista y no cambió
-     * su contraseña después de emitirlo.
+     * El token vale si trae prestamista, ese prestamista está activo y el usuario existe en él sin haber cambiado
+     * la contraseña después de emitirlo. Todavía no hay usuario en el contexto de seguridad: la lectura se hace
+     * con el prestamista del token.
      */
-    private boolean credencialesVigentes(String token) {
+    private boolean tokenVigente(HttpServletRequest request, String token) {
         Long prestamistaId = jwtTokenProvider.getPrestamistaId(token);
         if (prestamistaId == null) {
             return false;
         }
+        try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.de(prestamistaId)) {
+            return credencialesVigentes(prestamistaId, token) && prestamistaActivo(request, prestamistaId);
+        }
+    }
+
+    private boolean credencialesVigentes(Long prestamistaId, String token) {
         return usuarioRepository.findByPrestamistaIdAndUsername(prestamistaId, jwtTokenProvider.getUsername(token))
                 .map(usuario -> usuario.getCredencialesVersion() == jwtTokenProvider.getCredencialesVersion(token))
                 .orElse(false);
