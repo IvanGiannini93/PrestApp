@@ -26,10 +26,11 @@ class SecurityContextCurrentUserTest {
 
     @Test
     void devuelveLosDatosDelUsuarioAutenticado() {
-        autenticar(new JwtAuthenticatedUser("cliente@test.com", Rol.CLIENTE, 42L));
+        autenticar(new JwtAuthenticatedUser("cliente@test.com", Rol.CLIENTE, 7L, 42L));
 
         assertThat(currentUser.username()).isEqualTo("cliente@test.com");
         assertThat(currentUser.rol()).isEqualTo(Rol.CLIENTE);
+        assertThat(currentUser.prestamistaId()).isEqualTo(7L);
         assertThat(currentUser.clienteId()).isEqualTo(42L);
     }
 

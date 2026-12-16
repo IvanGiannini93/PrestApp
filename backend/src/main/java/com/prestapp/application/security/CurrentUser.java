@@ -21,6 +21,12 @@ public interface CurrentUser {
     Rol rol();
 
     /**
+     * @return prestamista del usuario, firmado en el token; todos sus datos se leen y escriben dentro de ese
+     *         prestamista (null solo para un usuario de la plataforma, SUPERADMIN)
+     */
+    Long prestamistaId();
+
+    /**
      * @return cliente asociado al usuario (null para el admin)
      */
     Long clienteId();

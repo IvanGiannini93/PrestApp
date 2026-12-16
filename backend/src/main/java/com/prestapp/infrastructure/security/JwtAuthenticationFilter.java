@@ -1,6 +1,8 @@
 package com.prestapp.infrastructure.security;
 
+import com.prestapp.domain.model.enums.EstadoPrestamista;
 import com.prestapp.domain.model.enums.Rol;
+import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -36,7 +38,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     static final String AUTHORITY_CAMBIO_PASSWORD_PENDIENTE = "CAMBIO_PASSWORD_PENDIENTE";
 
     private final JwtTokenProvider jwtTokenProvider;
+    /** Atributo del request con el mensaje del 401, cuando hay uno más preciso que el genérico. */
+    static final String ATRIBUTO_MOTIVO_401 = "prestapp.motivo401";
+    static final String MENSAJE_PRESTAMISTA_SUSPENDIDO =
+            "El acceso a este prestamista está suspendido. Comunicate con el administrador.";
+
     private final UsuarioRepository usuarioRepository;
+    private final PrestamistaRepository prestamistaRepository;
 
     /**
      * Filtra cada request para validar el token JWT.
@@ -54,9 +62,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
         String token = extractToken(request);
 
-        if (token != null && jwtTokenProvider.validateToken(token) && credencialesVigentes(token)) {
+        if (token != null && jwtTokenProvider.validateToken(token) && credencialesVigentes(token)
+                && prestamistaActivo(request, jwtTokenProvider.getPrestamistaId(token))) {
             String username = jwtTokenProvider.getUsername(token);
             Rol rol = jwtTokenProvider.getRol(token);
+            Long prestamistaId = jwtTokenProvider.getPrestamistaId(token);
             Long clienteId = jwtTokenProvider.getClienteId(token);
 
             // Con el cambio de contraseña pendiente, el token no lleva el rol: solo sirve para endpoints
@@ -66,7 +76,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     : "ROLE_" + rol.name();
             List<SimpleGrantedAuthority> authorities = List.of(new SimpleGrantedAuthority(authority));
 
-            JwtAuthenticatedUser principal = new JwtAuthenticatedUser(username, rol, clienteId);
+            JwtAuthenticatedUser principal = new JwtAuthenticatedUser(username, rol, prestamistaId, clienteId);
 
             UsernamePasswordAuthenticationToken authentication =
                     new UsernamePasswordAuthenticationToken(principal, null, authorities);
@@ -78,12 +88,31 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     /**
-     * El token sigue valiendo solo si el usuario existe y no cambió su contraseña después de emitirlo.
+     * El token sigue valiendo solo si trae prestamista, el usuario existe dentro de ese prestamista y no cambió
+     * su contraseña después de emitirlo.
      */
     private boolean credencialesVigentes(String token) {
-        return usuarioRepository.findByUsername(jwtTokenProvider.getUsername(token))
+        Long prestamistaId = jwtTokenProvider.getPrestamistaId(token);
+        if (prestamistaId == null) {
+            return false;
+        }
+        return usuarioRepository.findByPrestamistaIdAndUsername(prestamistaId, jwtTokenProvider.getUsername(token))
                 .map(usuario -> usuario.getCredencialesVersion() == jwtTokenProvider.getCredencialesVersion(token))
                 .orElse(false);
+    }
+
+    /**
+     * Un prestamista suspendido no opera: el token de cualquiera de sus usuarios deja de valer, y la respuesta
+     * 401 lo explica.
+     */
+    private boolean prestamistaActivo(HttpServletRequest request, Long prestamistaId) {
+        boolean activo = prestamistaRepository.findById(prestamistaId)
+                .map(prestamista -> prestamista.getEstado() == EstadoPrestamista.ACTIVO)
+                .orElse(false);
+        if (!activo) {
+            request.setAttribute(ATRIBUTO_MOTIVO_401, MENSAJE_PRESTAMISTA_SUSPENDIDO);
+        }
+        return activo;
     }
 
     /**

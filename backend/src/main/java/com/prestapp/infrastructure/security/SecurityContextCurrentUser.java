@@ -33,6 +33,14 @@ public class SecurityContextCurrentUser implements CurrentUser {
      * {@inheritDoc}
      */
     @Override
+    public Long prestamistaId() {
+        return usuario().getPrestamistaId();
+    }
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
     public Long clienteId() {
         return usuario().getClienteId();
     }

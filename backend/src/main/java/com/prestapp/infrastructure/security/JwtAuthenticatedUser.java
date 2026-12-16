@@ -24,6 +24,9 @@ public class JwtAuthenticatedUser {
     /** Rol del usuario. */
     private final Rol rol;
 
+    /** Prestamista del usuario (claim {@code pid} del token). */
+    private final Long prestamistaId;
+
     /** ID del cliente asociado (null para admin). */
     private final Long clienteId;
 }

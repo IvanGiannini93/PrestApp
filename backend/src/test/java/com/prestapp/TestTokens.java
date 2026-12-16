@@ -1,5 +1,7 @@
 package com.prestapp;
 
+import static com.prestapp.TestDatos.PRESTAMISTA_INICIAL;
+
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.UsuarioRepository;
@@ -47,9 +49,9 @@ public class TestTokens {
     }
 
     private Usuario usuario(String username, Rol rol, Long clienteId) {
-        return usuarioRepository.findByUsername(username).orElseGet(() -> usuarioRepository.save(
+        return usuarioRepository.findByPrestamistaIdAndUsername(PRESTAMISTA_INICIAL, username).orElseGet(() -> usuarioRepository.save(
                 Usuario.builder()
-                        .prestamistaId(TestDatos.PRESTAMISTA_INICIAL)
+                        .prestamistaId(PRESTAMISTA_INICIAL)
                         .username(username)
                         .password("sin-login")
                         .rol(rol)
@@ -59,6 +61,6 @@ public class TestTokens {
 
     private String bearer(Usuario usuario) {
         return "Bearer " + jwtTokenProvider.generateToken(usuario.getUsername(), usuario.getRol(),
-                usuario.getClienteId(), false, usuario.getCredencialesVersion());
+                usuario.getPrestamistaId(), usuario.getClienteId(), false, usuario.getCredencialesVersion());
     }
 }

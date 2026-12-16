@@ -101,6 +101,7 @@ public class AuthUseCase {
         String token = emisorTokens.emitir(
                 usuario.getUsername(),
                 usuario.getRol(),
+                usuario.getPrestamistaId(),
                 usuario.getClienteId(),
                 debeCambiar,
                 usuario.getCredencialesVersion()
@@ -145,7 +146,7 @@ public class AuthUseCase {
     @Transactional
     public LoginResponse cambiarPassword(com.prestapp.application.dto.request.CambiarPasswordRequest request) {
         String username = currentUser.username();
-        Usuario usuario = usuarioRepository.findByUsername(username)
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(currentUser.prestamistaId(), username)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), usuario.getPassword())) {
@@ -273,7 +274,7 @@ public class AuthUseCase {
      */
     @Transactional(readOnly = true)
     public PerfilResponse obtenerPerfil() {
-        Usuario usuario = usuarioRepository.findByUsername(currentUser.username())
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(currentUser.prestamistaId(), currentUser.username())
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
 
         Cliente cliente = usuario.getClienteId() != null
