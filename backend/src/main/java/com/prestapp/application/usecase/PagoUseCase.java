@@ -80,6 +80,7 @@ public class PagoUseCase {
         prestamo.recalcularEstadoYSaldo();
 
         Pago pago = pagoRepository.save(Pago.builder()
+                .prestamistaId(cuota.getPrestamistaId())
                 .cuota(cuota)
                 .monto(cuota.getMonto())
                 .fechaPago(hoy)

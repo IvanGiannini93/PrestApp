@@ -67,6 +67,7 @@ public class CuotaCalculatorService {
             LocalDate fechaVencimiento = fechaCobro.plusDays(prestamo.getDiasGracia());
 
             Cuota cuota = Cuota.builder()
+                    .prestamistaId(prestamo.getPrestamistaId())
                     .prestamo(prestamo)
                     .numeroCuota(i)
                     .monto(montoActual)

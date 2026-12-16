@@ -10,7 +10,9 @@ import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.application.service.GeneradorContrasenas;
 import com.prestapp.application.port.EnvioMail;
+import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.exception.DuplicateResourceException;
+import com.prestapp.application.security.CurrentUser;
 import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -42,6 +44,7 @@ public class ClienteUseCase {
     private final PasswordEncoder passwordEncoder;
     private final GeneradorContrasenas generadorContrasenas;
     private final EnvioMail envioMail;
+    private final CurrentUser currentUser;
 
     /**
      * Registra un nuevo cliente en el sistema.
@@ -59,19 +62,22 @@ public class ClienteUseCase {
      */
     @Transactional
     public ClienteResponse registrar(ClienteRequest request) {
-        if (clienteRepository.existsByDocumento(request.getDocumento())) {
+        Long prestamistaId = prestamistaActual();
+
+        if (clienteRepository.existsByPrestamistaIdAndDocumento(prestamistaId, request.getDocumento())) {
             throw new DuplicateResourceException(
                     "Ya existe un cliente con el documento '" + request.getDocumento() + "'"
             );
         }
 
-        if (clienteRepository.existsByEmail(request.getEmail())) {
+        if (clienteRepository.existsByPrestamistaIdAndEmail(prestamistaId, request.getEmail())) {
             throw new DuplicateResourceException(
                     "Ya existe un cliente con el email '" + request.getEmail() + "'"
             );
         }
 
         Cliente cliente = clienteMapper.toEntity(request);
+        cliente.setPrestamistaId(prestamistaId);
         Cliente saved = clienteRepository.save(cliente);
 
         // Crear usuario para el cliente
@@ -131,12 +137,13 @@ public class ClienteUseCase {
         String username = cliente.getEmail();
         String password = generadorContrasenas.generar();
 
-        if (usuarioRepository.existsByUsername(username)) {
+        if (usuarioRepository.existsByPrestamistaIdAndUsername(cliente.getPrestamistaId(), username)) {
             log.warn("Ya existe un usuario con username '{}', no se crea duplicado", username);
             return;
         }
 
         Usuario usuario = Usuario.builder()
+                .prestamistaId(cliente.getPrestamistaId())
                 .username(username)
                 .password(passwordEncoder.encode(password))
                 .rol(Rol.CLIENTE)
@@ -162,7 +169,7 @@ public class ClienteUseCase {
     public void reenviarAcceso(Long clienteId) {
         Cliente cliente = clienteRepository.findById(clienteId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cliente", clienteId));
-        Usuario usuario = usuarioRepository.findByUsername(cliente.getEmail())
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(cliente.getPrestamistaId(), cliente.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario del cliente", clienteId));
 
         String password = generadorContrasenas.generar();
@@ -170,6 +177,16 @@ public class ClienteUseCase {
         usuario.setDebeCambiarPassword(true);
         usuarioRepository.save(usuario);
         enviarCredenciales(usuario.getUsername(), password);
+    }
+
+    /**
+     * Prestamista del usuario que hace el request: los clientes nuevos quedan a su nombre.
+     * Provisorio: cuando el token lleve el prestamista, sale de {@code CurrentUser} sin ir a la base.
+     */
+    private Long prestamistaActual() {
+        return usuarioRepository.findByUsername(currentUser.username())
+                .map(Usuario::getPrestamistaId)
+                .orElseThrow(() -> new BusinessException("El usuario actual no pertenece a ningún prestamista"));
     }
 
     /**

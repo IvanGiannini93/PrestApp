@@ -62,6 +62,7 @@ public class PrestamoUseCase {
         FrecuenciaPago frecuencia = ValorEnum.parsear(FrecuenciaPago.class, request.getFrecuencia(), "frecuencia");
 
         Prestamo prestamo = Prestamo.builder()
+                .prestamistaId(cliente.getPrestamistaId())
                 .cliente(cliente)
                 .monto(request.getMonto())
                 .tasaInteres(request.getTasaInteres())

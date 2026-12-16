@@ -34,6 +34,10 @@ public class Prestamo {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Prestamista dueño del registro (multi-tenant). */
+    @Column(name = "prestamista_id", nullable = false)
+    private Long prestamistaId;
+
     /** Cliente al que pertenece el préstamo. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cliente_id", nullable = false)

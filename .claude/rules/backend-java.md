@@ -35,6 +35,11 @@ paths: ["**/*.java"]
 - Reglas de préstamo (montos, tasas, plazos, días de gracia) en `app.prestamos.*` (`ReglasPrestamo`), validadas por
   `@ReglasPrestamoValidas` en `PrestamoRequest`: no fijar esos límites con anotaciones ni constantes.
 
+## Multi-tenant
+- Toda fila de `clientes`, `prestamos`, `cuotas`, `pagos` y `usuarios` tiene `prestamistaId` (tabla `prestamistas`, V20).
+  Al crear, se copia del padre (cliente → préstamo → cuotas → pago; cliente → su usuario); nunca sale del request.
+- La unicidad es por prestamista (documento, email, username): buscar y validar con `...ByPrestamistaIdAnd...`.
+
 ## Invariantes de negocio (no romper)
 - Suma de cuotas = monto total (capital × (1 + tasa/100)). Las cuotas se redondean hacia abajo a 2 decimales y **el residuo va a la última**.
 - Fechas de cuotas: `FrecuenciaPago.fechaCuota(fechaInicio, i)` + días de gracia, con i = 1..n (la cuota 1 cae en `fechaInicio`).

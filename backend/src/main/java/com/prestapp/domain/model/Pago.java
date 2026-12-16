@@ -29,6 +29,10 @@ public class Pago {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Prestamista dueño del registro (multi-tenant). */
+    @Column(name = "prestamista_id", nullable = false)
+    private Long prestamistaId;
+
     /** Cuota pagada. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "cuota_id", nullable = false)

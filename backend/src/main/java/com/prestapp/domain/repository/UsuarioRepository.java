@@ -30,12 +30,22 @@ public interface UsuarioRepository {
     Usuario save(Usuario usuario);
 
     /**
-     * Verifica si existe un usuario con el nombre de usuario dado.
+     * Busca un usuario de un prestamista por su nombre de usuario (único dentro del prestamista).
      *
-     * @param username nombre de usuario a verificar
+     * @param prestamistaId prestamista del usuario
+     * @param username      nombre de usuario
+     * @return el usuario, si existe
+     */
+    Optional<Usuario> findByPrestamistaIdAndUsername(Long prestamistaId, String username);
+
+    /**
+     * Verifica si el prestamista ya tiene un usuario con el nombre de usuario dado.
+     *
+     * @param prestamistaId prestamista del usuario
+     * @param username      nombre de usuario a verificar
      * @return true si existe, false en caso contrario
      */
-    boolean existsByUsername(String username);
+    boolean existsByPrestamistaIdAndUsername(Long prestamistaId, String username);
 
     /**
      * Busca un usuario por su ID.

@@ -20,5 +20,5 @@ public interface JpaUsuarioRepository extends JpaRepository<Usuario, Long>, Usua
      * {@inheritDoc}
      */
     @Override
-    boolean existsByUsername(String username);
+    boolean existsByPrestamistaIdAndUsername(Long prestamistaId, String username);
 }

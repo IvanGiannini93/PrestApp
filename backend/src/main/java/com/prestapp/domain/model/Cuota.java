@@ -30,6 +30,10 @@ public class Cuota {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    /** Prestamista dueño del registro (multi-tenant). */
+    @Column(name = "prestamista_id", nullable = false)
+    private Long prestamistaId;
+
     /** Préstamo al que pertenece la cuota. */
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "prestamo_id", nullable = false)

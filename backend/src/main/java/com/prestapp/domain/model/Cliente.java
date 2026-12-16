@@ -17,8 +17,8 @@ import java.util.List;
 @Entity
 @Table(name = "clientes",
         uniqueConstraints = {
-                @UniqueConstraint(name = "uk_clientes_documento", columnNames = {"documento"}),
-                @UniqueConstraint(name = "uk_clientes_email", columnNames = {"email"})
+                @UniqueConstraint(name = "uk_clientes_prestamista_documento", columnNames = {"prestamista_id", "documento"}),
+                @UniqueConstraint(name = "uk_clientes_prestamista_email", columnNames = {"prestamista_id", "email"})
         })
 @Getter
 @Setter
@@ -32,8 +32,12 @@ public class Cliente {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** Número de documento (DNI/CUIT) - identificador único del cliente. */
-    @Column(nullable = false, unique = true, length = 20)
+    /** Prestamista dueño del registro (multi-tenant). */
+    @Column(name = "prestamista_id", nullable = false)
+    private Long prestamistaId;
+
+    /** Número de documento (DNI/CUIT) - único por prestamista. */
+    @Column(nullable = false, length = 20)
     private String documento;
 
     /** Nombre del cliente. */
@@ -56,8 +60,8 @@ public class Cliente {
     @Column(nullable = false, length = 20)
     private String telefono;
 
-    /** Correo electrónico de contacto (único). */
-    @Column(nullable = false, unique = true, length = 100)
+    /** Correo electrónico de contacto (único por prestamista). */
+    @Column(nullable = false, length = 100)
     private String email;
 
     /** Préstamos asociados al cliente. */

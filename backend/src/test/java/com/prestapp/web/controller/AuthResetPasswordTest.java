@@ -120,6 +120,7 @@ class AuthResetPasswordTest {
     private String nuevoUsuario() {
         String user = "reset-" + UUID.randomUUID().toString().substring(0, 8) + "@test.com";
         usuarioRepository.save(Usuario.builder()
+                .prestamistaId(com.prestapp.TestDatos.PRESTAMISTA_INICIAL)
                 .username(user)
                 .password(passwordEncoder.encode("clave-original"))
                 .rol(Rol.CLIENTE)

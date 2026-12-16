@@ -1,8 +1,10 @@
 package com.prestapp.infrastructure.config;
 
 import com.prestapp.application.usecase.MoraUseCase;
+import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
+import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,6 +26,7 @@ import java.time.Clock;
 public class AdminInitializer implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
+    private final PrestamistaRepository prestamistaRepository;
     private final MoraUseCase moraUseCase;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
@@ -81,6 +84,10 @@ public class AdminInitializer implements CommandLineRunner {
                         return;
                     }
                     Usuario admin = Usuario.builder()
+                            .prestamistaId(prestamistaRepository.findBySlug(Prestamista.SLUG_INICIAL)
+                                    .orElseThrow(() -> new IllegalStateException(
+                                            "No existe el prestamista inicial (lo crea la migración V20)"))
+                                    .getId())
                             .username(ADMIN_USERNAME)
                             .password(passwordEncoder.encode(contrasenaInicialAdmin))
                             .rol(Rol.ADMIN)

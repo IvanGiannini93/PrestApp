@@ -22,6 +22,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @Component
 public class TestDatos {
 
+    /** Prestamista que crea la migración V20 (el primero, id 1): el de los admins de los tests. */
+    public static final long PRESTAMISTA_INICIAL = 1L;
+
     @Autowired
     private MockMvc mockMvc;
 

@@ -44,6 +44,7 @@ class AuthLoginTest {
     void crearUsuario() {
         username = "login-" + UUID.randomUUID().toString().substring(0, 8);
         usuarioRepository.save(Usuario.builder()
+                .prestamistaId(com.prestapp.TestDatos.PRESTAMISTA_INICIAL)
                 .username(username)
                 .password(passwordEncoder.encode(PASSWORD))
                 .rol(Rol.ADMIN)
