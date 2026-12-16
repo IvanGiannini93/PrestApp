@@ -180,13 +180,14 @@ public class ClienteUseCase {
     }
 
     /**
-     * Prestamista del usuario que hace el request: los clientes nuevos quedan a su nombre.
-     * Provisorio: cuando el token lleve el prestamista, sale de {@code CurrentUser} sin ir a la base.
+     * Prestamista del usuario que hace el request (firmado en su token): los clientes nuevos quedan a su nombre.
      */
     private Long prestamistaActual() {
-        return usuarioRepository.findByUsername(currentUser.username())
-                .map(Usuario::getPrestamistaId)
-                .orElseThrow(() -> new BusinessException("El usuario actual no pertenece a ningún prestamista"));
+        Long prestamistaId = currentUser.prestamistaId();
+        if (prestamistaId == null) {
+            throw new BusinessException("El usuario actual no pertenece a ningún prestamista");
+        }
+        return prestamistaId;
     }
 
     /**

@@ -32,7 +32,10 @@ public class ApiSecurityErrorHandler implements AuthenticationEntryPoint, Access
     @Override
     public void commence(HttpServletRequest request, HttpServletResponse response,
                          AuthenticationException authException) throws IOException {
-        escribir(response, HttpStatus.UNAUTHORIZED, "La sesión no es válida o venció. Iniciá sesión de nuevo.");
+        Object motivo = request.getAttribute(JwtAuthenticationFilter.ATRIBUTO_MOTIVO_401);
+        escribir(response, HttpStatus.UNAUTHORIZED, motivo instanceof String mensaje
+                ? mensaje
+                : "La sesión no es válida o venció. Iniciá sesión de nuevo.");
     }
 
     @Override

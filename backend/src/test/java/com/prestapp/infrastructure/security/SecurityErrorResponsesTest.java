@@ -37,7 +37,7 @@ class SecurityErrorResponsesTest {
     @Test
     void conTokenVencidoResponde401() throws Exception {
         JwtTokenProvider vencido = new JwtTokenProvider(secret, -60_000, -60_000);
-        String token = vencido.generateToken("admin-tests", Rol.ADMIN, null);
+        String token = vencido.generateToken("admin-tests", Rol.ADMIN, com.prestapp.TestDatos.PRESTAMISTA_INICIAL, null, false, 0);
 
         mockMvc.perform(get("/api/v1/clientes").header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());
@@ -46,7 +46,7 @@ class SecurityErrorResponsesTest {
     @Test
     void conTokenFirmadoConOtraClaveResponde401() throws Exception {
         JwtTokenProvider otraClave = new JwtTokenProvider("otra-clave-de-al-menos-treinta-y-dos-bytes!!", 60_000, 60_000);
-        String token = otraClave.generateToken("admin-tests", Rol.ADMIN, null);
+        String token = otraClave.generateToken("admin-tests", Rol.ADMIN, com.prestapp.TestDatos.PRESTAMISTA_INICIAL, null, false, 0);
 
         mockMvc.perform(get("/api/v1/clientes").header("Authorization", "Bearer " + token))
                 .andExpect(status().isUnauthorized());

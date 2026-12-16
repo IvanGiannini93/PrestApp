@@ -29,6 +29,7 @@ public class JwtTokenProvider implements EmisorTokens {
 
     private static final String CLAIM_DEBE_CAMBIAR_PASSWORD = "pwdChange";
     private static final String CLAIM_CREDENCIALES_VERSION = "cv";
+    private static final String CLAIM_PRESTAMISTA = "pid";
 
     private final SecretKey secretKey;
     private final long adminExpirationMs;
@@ -57,38 +58,27 @@ public class JwtTokenProvider implements EmisorTokens {
     }
 
     /**
-     * Genera un token JWT para el usuario autenticado.
-     *
-     * @param username  nombre de usuario
-     * @param rol       rol del usuario
-     * @param clienteId ID del cliente (null para admin)
-     * @return token JWT firmado
-     */
-    public String generateToken(String username, Rol rol, Long clienteId) {
-        return generateToken(username, rol, clienteId, false, 0);
-    }
-
-    /**
      * {@inheritDoc}
      */
     @Override
-    public String emitir(String username, Rol rol, Long clienteId, boolean debeCambiarPassword,
+    public String emitir(String username, Rol rol, Long prestamistaId, Long clienteId, boolean debeCambiarPassword,
                          int credencialesVersion) {
-        return generateToken(username, rol, clienteId, debeCambiarPassword, credencialesVersion);
+        return generateToken(username, rol, prestamistaId, clienteId, debeCambiarPassword, credencialesVersion);
     }
 
     /**
-     * Genera un token JWT con la versión de credenciales del usuario.
+     * Genera un token JWT con el prestamista y la versión de credenciales del usuario.
      *
      * @param username             nombre de usuario
      * @param rol                  rol del usuario
+     * @param prestamistaId        prestamista del usuario (claim {@code pid})
      * @param clienteId            ID del cliente (null para admin)
      * @param debeCambiarPassword  si es true, el token solo sirve para cambiar la contraseña
      * @param credencialesVersion  versión de credenciales del usuario al emitir el token
      * @return token JWT firmado
      */
-    public String generateToken(String username, Rol rol, Long clienteId, boolean debeCambiarPassword,
-                                int credencialesVersion) {
+    public String generateToken(String username, Rol rol, Long prestamistaId, Long clienteId,
+                                boolean debeCambiarPassword, int credencialesVersion) {
         long expirationMs = (rol == Rol.ADMIN) ? adminExpirationMs : clientExpirationMs;
         Date now = new Date();
         Date expiration = new Date(now.getTime() + expirationMs);
@@ -100,6 +90,9 @@ public class JwtTokenProvider implements EmisorTokens {
                 .expiration(expiration)
                 .signWith(secretKey);
 
+        if (prestamistaId != null) {
+            builder.claim(CLAIM_PRESTAMISTA, prestamistaId);
+        }
         if (clienteId != null) {
             builder.claim("clienteId", clienteId);
         }
@@ -151,6 +144,16 @@ public class JwtTokenProvider implements EmisorTokens {
     public Rol getRol(String token) {
         String rolStr = getClaims(token).get("rol", String.class);
         return Rol.valueOf(rolStr);
+    }
+
+    /**
+     * Extrae el prestamista del token.
+     *
+     * @param token token JWT
+     * @return ID del prestamista, o null si el token no lo trae
+     */
+    public Long getPrestamistaId(String token) {
+        return getClaims(token).get(CLAIM_PRESTAMISTA, Long.class);
     }
 
     /**
