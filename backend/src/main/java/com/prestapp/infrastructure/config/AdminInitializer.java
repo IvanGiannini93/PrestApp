@@ -6,6 +6,7 @@ import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
+import com.prestapp.infrastructure.tenant.ContextoPrestamista;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
@@ -48,8 +49,11 @@ public class AdminInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        asegurarAdmin();
-        recalcularEstadosPrestamos();
+        // Al arrancar no hay usuario: el admin y la mora se revisan en todos los prestamistas.
+        try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.plataforma()) {
+            asegurarAdmin();
+            recalcularEstadosPrestamos();
+        }
     }
 
     /**

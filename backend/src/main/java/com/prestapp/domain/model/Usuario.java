@@ -2,6 +2,7 @@ package com.prestapp.domain.model;
 
 import com.prestapp.domain.model.enums.Rol;
 import jakarta.persistence.*;
+import org.hibernate.annotations.TenantId;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -22,7 +23,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Usuario {
+public class Usuario implements PerteneceAPrestamista {
 
     /** Identificador único del usuario. */
     @Id
@@ -30,6 +31,7 @@ public class Usuario {
     private Long id;
 
     /** Prestamista al que pertenece el usuario; vacío solo para el rol SUPERADMIN (plataforma). */
+    @TenantId
     @Column(name = "prestamista_id")
     private Long prestamistaId;
 

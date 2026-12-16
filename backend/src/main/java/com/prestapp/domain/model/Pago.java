@@ -2,6 +2,7 @@ package com.prestapp.domain.model;
 
 import com.prestapp.domain.model.enums.MedioPago;
 import jakarta.persistence.*;
+import org.hibernate.annotations.TenantId;
 import lombok.*;
 
 import java.math.BigDecimal;
@@ -22,7 +23,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Pago {
+public class Pago implements PerteneceAPrestamista {
 
     /** Identificador único del pago. */
     @Id
@@ -30,6 +31,7 @@ public class Pago {
     private Long id;
 
     /** Prestamista dueño del registro (multi-tenant). */
+    @TenantId
     @Column(name = "prestamista_id", nullable = false)
     private Long prestamistaId;
 

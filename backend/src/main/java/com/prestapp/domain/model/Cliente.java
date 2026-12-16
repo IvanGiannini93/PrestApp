@@ -1,6 +1,7 @@
 package com.prestapp.domain.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.TenantId;
 import lombok.*;
 
 import java.time.LocalDateTime;
@@ -25,7 +26,7 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Cliente {
+public class Cliente implements PerteneceAPrestamista {
 
     /** Identificador único del cliente. */
     @Id
@@ -33,6 +34,7 @@ public class Cliente {
     private Long id;
 
     /** Prestamista dueño del registro (multi-tenant). */
+    @TenantId
     @Column(name = "prestamista_id", nullable = false)
     private Long prestamistaId;
 

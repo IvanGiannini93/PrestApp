@@ -83,4 +83,12 @@ public interface JpaCuotaRepository extends JpaRepository<Cuota, Long>, CuotaRep
     @Override
     @Query("SELECT c.prestamo.id FROM Cuota c WHERE c.id = :cuotaId")
     Optional<Long> findPrestamoIdByCuotaId(@Param("cuotaId") Long cuotaId);
+
+    /**
+     * Por id, con consulta y no con {@code EntityManager.find}: la búsqueda por id de Hibernate no aplica el
+     * filtro por prestamista ({@code @TenantId}), las consultas sí.
+     */
+    @Override
+    @Query("SELECT c FROM Cuota c WHERE c.id = :id")
+    Optional<Cuota> findById(@Param("id") Long id);
 }
