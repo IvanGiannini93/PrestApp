@@ -40,20 +40,34 @@ public class EmailService implements EnvioMail {
     /**
      * @param mailSender      cliente SMTP
      * @param mailExecutor    pool de envíos asincrónicos
-     * @param remitente       remitente ({@code app.mail.from}); vacío: lo pone el servidor SMTP
+     * @param remitente       remitente ({@code app.mail.from}); vacío (ej. {@code MAIL_FROM} definida en blanco por
+     *                        docker compose): {@code PrestApp <cuentaSmtp>}
+     * @param cuentaSmtp      cuenta del servidor SMTP ({@code spring.mail.username}); sin ella y sin remitente, lo pone el servidor
      * @param intentos        intentos por mail, incluido el primero ({@code app.mail.intentos})
      * @param esperaInicialMs espera antes del segundo intento; se duplica en cada reintento ({@code app.mail.espera-inicial-ms})
      */
     public EmailService(JavaMailSender mailSender,
                         @Qualifier("mailExecutor") TaskExecutor mailExecutor,
-                        @Value("${app.mail.from}") String remitente,
+                        @Value("${app.mail.from:}") String remitente,
+                        @Value("${spring.mail.username:}") String cuentaSmtp,
                         @Value("${app.mail.intentos:3}") int intentos,
                         @Value("${app.mail.espera-inicial-ms:2000}") long esperaInicialMs) {
         this.mailSender = mailSender;
         this.mailExecutor = mailExecutor;
-        this.remitente = remitente;
+        this.remitente = remitentePorDefecto(remitente, cuentaSmtp);
         this.intentos = Math.max(1, intentos);
         this.esperaInicialMs = esperaInicialMs;
+    }
+
+    /**
+     * Remitente configurado o, si está en blanco, la cuenta SMTP con el nombre de la plataforma. Un {@code MAIL_FROM}
+     * vacío llega como valor (no como ausente), así que el default de {@code application.yml} no alcanza.
+     */
+    static String remitentePorDefecto(String remitente, String cuentaSmtp) {
+        if (StringUtils.hasText(remitente)) {
+            return remitente.trim();
+        }
+        return StringUtils.hasText(cuentaSmtp) ? "PrestApp <" + cuentaSmtp.trim() + ">" : "";
     }
 
     /**

@@ -29,7 +29,7 @@ class EmailServiceTest {
 
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
     private final EmailService service =
-            new EmailService(mailSender, new SyncTaskExecutor(), "PrestApp <no-reply@test>", 3, 0);
+            new EmailService(mailSender, new SyncTaskExecutor(), "PrestApp <no-reply@test>", "cuenta@test", 3, 0);
 
     @AfterEach
     void limpiarTransaccion() {
@@ -46,6 +46,17 @@ class EmailServiceTest {
         assertThat(direccion.getAddress()).isEqualTo("no-reply@test");
         assertThat(direccion.getPersonal()).isEqualTo("Préstamos \"El Sol\" García");
         assertThat(service.remitente(null)).isEqualTo("PrestApp <no-reply@test>");
+    }
+
+    @Test
+    void conMailFromEnBlancoElRemitenteEsLaCuentaSmtp() throws Exception {
+        EmailService sinFrom = new EmailService(mailSender, new SyncTaskExecutor(), "  ", "cuenta@test", 3, 0);
+
+        InternetAddress direccion = new InternetAddress(sinFrom.remitente("Préstamos García"), true);
+        assertThat(direccion.getAddress()).isEqualTo("cuenta@test");
+        assertThat(direccion.getPersonal()).isEqualTo("Préstamos García");
+        assertThat(sinFrom.remitente(null)).isEqualTo("PrestApp <cuenta@test>");
+        assertThat(EmailService.remitentePorDefecto("", "")).isEmpty();
     }
 
     @Test
