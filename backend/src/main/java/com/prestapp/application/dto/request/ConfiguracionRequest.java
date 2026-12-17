@@ -5,6 +5,7 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
@@ -70,6 +71,7 @@ public class ConfiguracionRequest {
 
     @NotBlank(message = "El nombre visible es obligatorio")
     @Size(max = 100, message = "El nombre visible no puede superar los 100 caracteres")
+    @Pattern(regexp = "[^\\r\\n]*", message = "El nombre visible no puede tener saltos de línea")
     private String nombreVisible;
 
     @NotBlank(message = "La firma de los mails es obligatoria")

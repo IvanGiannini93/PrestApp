@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.Set;
 
 /**
  * Prestamista (tenant) de la plataforma.
@@ -30,6 +31,9 @@ public class Prestamista {
 
     /** Subdominio del panel de la plataforma (SUPERADMIN): ningún prestamista puede tenerlo (V22). */
     public static final String SLUG_PLATAFORMA = "admin";
+
+    /** Slugs que ningún prestamista puede tener (V22): el del panel y subdominios de infraestructura. */
+    public static final Set<String> SLUGS_RESERVADOS = Set.of(SLUG_PLATAFORMA, "www", "api", "app", "mail");
 
     /** Identificador del prestamista. */
     @Id
