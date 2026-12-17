@@ -1,6 +1,9 @@
 package com.prestapp.infrastructure.external;
 
 import com.prestapp.application.port.EnvioMail;
+import com.prestapp.application.port.Mail;
+import jakarta.mail.internet.AddressException;
+import jakarta.mail.internet.InternetAddress;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
@@ -11,6 +14,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
+
+import java.io.UnsupportedEncodingException;
 
 /**
  * Envío de emails con reintentos acotados.
@@ -54,18 +59,18 @@ public class EmailService implements EnvioMail {
     /**
      * Envía un email y espera el resultado, reintentando si falla.
      *
-     * @param to      dirección de destino
-     * @param subject asunto del email
-     * @param body    cuerpo del mensaje
+     * @param mail mail a enviar
      * @return true si se envió en alguno de los intentos
      */
-    public boolean sendEmail(String to, String subject, String body) {
+    public boolean sendEmail(Mail mail) {
+        String to = mail.destino();
         SimpleMailMessage message = new SimpleMailMessage();
         message.setTo(to);
-        message.setSubject(subject);
-        message.setText(body);
-        if (StringUtils.hasText(remitente)) {
-            message.setFrom(remitente);
+        message.setSubject(mail.asunto());
+        message.setText(mail.cuerpo());
+        String from = remitente(mail.remitente());
+        if (StringUtils.hasText(from)) {
+            message.setFrom(from);
         }
 
         long espera = esperaInicialMs;
@@ -90,13 +95,11 @@ public class EmailService implements EnvioMail {
      * Programa el envío de un email en segundo plano. Si hay una transacción en curso, sale cuando confirma
      * (y no sale si hace rollback); si no, sale enseguida.
      *
-     * @param to      dirección de destino
-     * @param subject asunto del email
-     * @param body    cuerpo del mensaje
+     * @param mail mail a enviar
      */
     @Override
-    public void enviarDespuesDelCommit(String to, String subject, String body) {
-        Runnable programar = () -> mailExecutor.execute(() -> sendEmail(to, subject, body));
+    public void enviarDespuesDelCommit(Mail mail) {
+        Runnable programar = () -> mailExecutor.execute(() -> sendEmail(mail));
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override
@@ -106,6 +109,24 @@ public class EmailService implements EnvioMail {
             });
         } else {
             programar.run();
+        }
+    }
+
+    /**
+     * Remitente del mail: la dirección de {@code app.mail.from} con el nombre visible pedido (ej.
+     * {@code "Préstamos García" <cuenta@smtp>}). Sin nombre, o si {@code app.mail.from} no es una dirección, queda
+     * {@code app.mail.from} tal cual.
+     */
+    String remitente(String nombre) {
+        if (!StringUtils.hasText(nombre) || !StringUtils.hasText(remitente)) {
+            return remitente;
+        }
+        try {
+            InternetAddress configurado = new InternetAddress(remitente, false);
+            return new InternetAddress(configurado.getAddress(), nombre.trim(), "UTF-8").toString();
+        } catch (AddressException | UnsupportedEncodingException e) {
+            log.warn("app.mail.from no es una dirección válida: se usa tal cual");
+            return remitente;
         }
     }
 

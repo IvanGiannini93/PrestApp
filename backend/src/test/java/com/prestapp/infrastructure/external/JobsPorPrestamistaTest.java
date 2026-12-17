@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.external;
 
+import com.prestapp.application.port.Mail;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.prestapp.IntegrationTest;
 import com.prestapp.TestDatos;
@@ -25,8 +26,8 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.clearInvocations;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -88,7 +89,7 @@ class JobsPorPrestamistaTest {
         p.setEstado(EstadoPrestamista.SUSPENDIDO);
         prestamistaRepository.save(p);
         clearInvocations(emailService);
-        when(emailService.sendEmail(anyString(), anyString(), anyString())).thenReturn(true);
+        when(emailService.sendEmail(any(Mail.class))).thenReturn(true);
     }
 
     @Test
@@ -112,9 +113,9 @@ class JobsPorPrestamistaTest {
 
         jobs.enviarRecordatorios(todos -> true);
 
-        verify(emailService, times(1)).sendEmail(eq(a.email()), anyString(), anyString());
-        verify(emailService, times(1)).sendEmail(eq(b.email()), anyString(), anyString());
-        verify(emailService, never()).sendEmail(eq(suspendido.email()), anyString(), anyString());
+        verify(emailService, times(1)).sendEmail(argThat(mail -> a.email().equals(mail.destino())));
+        verify(emailService, times(1)).sendEmail(argThat(mail -> b.email().equals(mail.destino())));
+        verify(emailService, never()).sendEmail(argThat(mail -> suspendido.email().equals(mail.destino())));
     }
 
     @Test

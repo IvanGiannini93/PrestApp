@@ -1,5 +1,6 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.application.port.Mail;
 import com.prestapp.TestDatos;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -129,9 +131,11 @@ class ClienteAccesoInicialTest {
     }
 
     private String contrasenaEnviada() {
-        ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
-        verify(emailService).enviarDespuesDelCommit(eq(email), anyString(), cuerpo.capture());
-        Matcher m = CONTRASENA.matcher(cuerpo.getValue());
+        ArgumentCaptor<Mail> mail = ArgumentCaptor.forClass(Mail.class);
+        verify(emailService, atLeastOnce()).enviarDespuesDelCommit(mail.capture());
+        String cuerpo = mail.getAllValues().stream().filter(enviado -> email.equals(enviado.destino()))
+                .reduce((anterior, ultimo) -> ultimo).orElseThrow().cuerpo();
+        Matcher m = CONTRASENA.matcher(cuerpo);
         assertThat(m.find()).as("el mail trae la contraseña temporal").isTrue();
         return m.group(1);
     }

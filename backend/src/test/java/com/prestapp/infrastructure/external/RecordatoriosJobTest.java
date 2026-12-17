@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.external;
 
+import com.prestapp.application.port.Mail;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.prestapp.IntegrationTest;
 import com.prestapp.TestDatos;
@@ -11,9 +12,8 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import java.time.LocalDate;
 import java.time.ZoneId;
 
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.contains;
-import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -44,10 +44,10 @@ class RecordatoriosJobTest {
         jdbcTemplate.update("UPDATE cuotas SET fecha_vencimiento = ? WHERE id = ?", maniana, cuotaId);
         String email = jdbcTemplate.queryForObject("SELECT email FROM clientes WHERE id = ?", String.class,
                 prestamo.get("clienteId").asLong());
-        when(emailService.sendEmail(anyString(), anyString(), anyString())).thenReturn(true);
+        when(emailService.sendEmail(any(Mail.class))).thenReturn(true);
 
         jobs.enviarRecordatorios(todos -> true);
 
-        verify(emailService).sendEmail(eq(email), anyString(), contains("Test"));
+        verify(emailService).sendEmail(argThat(mail -> email.equals(mail.destino()) && mail.cuerpo().contains("Test")));
     }
 }

@@ -44,7 +44,7 @@ public class RecordatoriosDelPrestamista {
                 fallidos++;
                 continue;
             }
-            if (emailService.sendEmail(email, recordatorioMail.asunto(), recordatorioMail.cuerpo(cuota))) {
+            if (emailService.sendEmail(recordatorioMail.mail(cuota))) {
                 enviados++;
             } else {
                 log.error("Falla de envío - Cliente: {}, Cuota: {}, Canal: email",

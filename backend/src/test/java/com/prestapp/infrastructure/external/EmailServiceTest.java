@@ -1,5 +1,7 @@
 package com.prestapp.infrastructure.external;
 
+import com.prestapp.application.port.Mail;
+import jakarta.mail.internet.InternetAddress;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.SyncTaskExecutor;
@@ -23,6 +25,8 @@ import static org.mockito.Mockito.verify;
  */
 class EmailServiceTest {
 
+    private static final Mail MAIL = new Mail(null, "a@test.com", "asunto", "cuerpo");
+
     private final JavaMailSender mailSender = mock(JavaMailSender.class);
     private final EmailService service =
             new EmailService(mailSender, new SyncTaskExecutor(), "PrestApp <no-reply@test>", 3, 0);
@@ -35,11 +39,21 @@ class EmailServiceTest {
     }
 
     @Test
+    void elRemitenteLlevaElNombreDelPrestamistaConLaDireccionDeLaCuentaSmtp() throws Exception {
+        String from = service.remitente("Préstamos \"El Sol\" García");
+
+        InternetAddress direccion = new InternetAddress(from, true);
+        assertThat(direccion.getAddress()).isEqualTo("no-reply@test");
+        assertThat(direccion.getPersonal()).isEqualTo("Préstamos \"El Sol\" García");
+        assertThat(service.remitente(null)).isEqualTo("PrestApp <no-reply@test>");
+    }
+
+    @Test
     void reintentaYSaleEnElTercerIntento() {
         doThrow(new MailSendException("caído")).doThrow(new MailSendException("caído")).doNothing()
                 .when(mailSender).send(any(SimpleMailMessage.class));
 
-        assertThat(service.sendEmail("a@test.com", "asunto", "cuerpo")).isTrue();
+        assertThat(service.sendEmail(MAIL)).isTrue();
         verify(mailSender, times(3)).send(any(SimpleMailMessage.class));
     }
 
@@ -47,7 +61,7 @@ class EmailServiceTest {
     void despuesDeAgotarLosIntentosDevuelveFalseSinLanzar() {
         doThrow(new MailSendException("caído")).when(mailSender).send(any(SimpleMailMessage.class));
 
-        assertThat(service.sendEmail("a@test.com", "asunto", "cuerpo")).isFalse();
+        assertThat(service.sendEmail(MAIL)).isFalse();
         verify(mailSender, times(3)).send(any(SimpleMailMessage.class));
     }
 
@@ -55,7 +69,7 @@ class EmailServiceTest {
     void sinTransaccionSaleEnseguida() {
         doNothing().when(mailSender).send(any(SimpleMailMessage.class));
 
-        service.enviarDespuesDelCommit("a@test.com", "asunto", "cuerpo");
+        service.enviarDespuesDelCommit(MAIL);
 
         verify(mailSender).send(any(SimpleMailMessage.class));
     }
@@ -64,7 +78,7 @@ class EmailServiceTest {
     void conTransaccionSaleRecienDespuesDelCommit() {
         TransactionSynchronizationManager.initSynchronization();
 
-        service.enviarDespuesDelCommit("a@test.com", "asunto", "cuerpo");
+        service.enviarDespuesDelCommit(MAIL);
         verify(mailSender, never()).send(any(SimpleMailMessage.class));
 
         TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
@@ -75,7 +89,7 @@ class EmailServiceTest {
     void siLaTransaccionHaceRollbackNoSale() {
         TransactionSynchronizationManager.initSynchronization();
 
-        service.enviarDespuesDelCommit("a@test.com", "asunto", "cuerpo");
+        service.enviarDespuesDelCommit(MAIL);
         TransactionSynchronizationManager.getSynchronizations()
                 .forEach(s -> s.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
 

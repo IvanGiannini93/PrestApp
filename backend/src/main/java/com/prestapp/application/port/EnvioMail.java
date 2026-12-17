@@ -10,9 +10,7 @@ public interface EnvioMail {
      * Programa un mail que sale en segundo plano cuando confirma la transacción en curso (y no sale si hace
      * rollback); sin transacción, sale enseguida. Nunca lanza: un fallo queda en el log.
      *
-     * @param destino dirección de destino
-     * @param asunto  asunto
-     * @param cuerpo  texto del mail
+     * @param mail mail a enviar (armado con {@code MailsDelPrestamista})
      */
-    void enviarDespuesDelCommit(String destino, String asunto, String cuerpo);
+    void enviarDespuesDelCommit(Mail mail);
 }
