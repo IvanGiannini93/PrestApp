@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import Modal from './Modal';
 import Button from './Button';
 import logo from '../../resources/logos/logo.png';
+import { rutaInicial } from '../../utils/session';
 
 /**
  * Sidebar de navegación lateral.
@@ -20,7 +21,7 @@ function Sidebar() {
     navigate('/login', { replace: true });
   };
 
-  const homeRoute = user?.rol === 'ADMIN' ? '/admin/dashboard' : '/cliente/mi-prestamo';
+  const homeRoute = rutaInicial(user);
 
   const adminLinks = [
     { to: '/admin/dashboard', label: 'Home', icon: '🏠' },
@@ -29,12 +30,17 @@ function Sidebar() {
     { to: '/admin/reportes', label: 'Reportes', icon: '📈' },
   ];
 
+  const plataformaLinks = [{ to: '/plataforma/prestamistas', label: 'Prestamistas', icon: '🏢' }];
+
   const clienteLinks = [
     { to: '/cliente/mi-prestamo', label: 'Home', icon: '🏠' },
     { to: '/cliente/historial', label: 'Historial', icon: '📋' },
   ];
 
-  const links = user?.rol === 'ADMIN' ? adminLinks : clienteLinks;
+  const links = { SUPERADMIN: plataformaLinks, ADMIN: adminLinks }[user?.rol] || clienteLinks;
+  // Prefijo de las rutas de cuenta (perfil y cambio de contraseña) de cada rol.
+  const cuenta = { SUPERADMIN: '/plataforma', ADMIN: '/admin' }[user?.rol] || '/cliente';
+  const subtitulo = { SUPERADMIN: 'Panel Plataforma', ADMIN: 'Panel Administrador' }[user?.rol] || 'Portal Cliente';
 
   const linkClass = ({ isActive }) =>
     `flex items-center gap-3 px-5 py-3.5 text-sm font-medium transition-all border-l-[3px] ${
@@ -62,9 +68,7 @@ function Sidebar() {
             onLoad={() => setLogoLoaded(true)}
           />
         </div>
-        <p className="text-[11px] text-gray-400 uppercase tracking-wider">
-          {user?.rol === 'ADMIN' ? 'Panel Administrador' : 'Portal Cliente'}
-        </p>
+        <p className="text-[11px] text-gray-400 uppercase tracking-wider">{subtitulo}</p>
       </div>
 
       {/* Separador sutil */}
@@ -85,14 +89,11 @@ function Sidebar() {
 
       {/* Opciones de cuenta */}
       <div className="py-3">
-        <NavLink to={user?.rol === 'ADMIN' ? '/admin/perfil' : '/cliente/perfil'} className={accountLinkClass}>
+        <NavLink to={`${cuenta}/perfil`} className={accountLinkClass}>
           <span>👤</span>
           <span>Perfil</span>
         </NavLink>
-        <NavLink
-          to={user?.rol === 'ADMIN' ? '/admin/cambiar-password' : '/cliente/cambiar-password'}
-          className={accountLinkClass}
-        >
+        <NavLink to={`${cuenta}/cambiar-password`} className={accountLinkClass}>
           <span>🔒</span>
           <span>Cambiar contraseña</span>
         </NavLink>

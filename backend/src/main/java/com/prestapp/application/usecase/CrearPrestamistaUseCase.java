@@ -76,9 +76,10 @@ public class CrearPrestamistaUseCase {
                 .rol(Rol.ADMIN)
                 .debeCambiarPassword(true)
                 .build());
-        envioMail.enviarDespuesDelCommit(mails.bienvenidaAdmin(prestamistaId, email, email, password));
+        envioMail.enviarDespuesDelCommit(
+                mails.bienvenidaAdmin(prestamistaId, email, request.getNombreResponsable(), email, password));
         log.info("Prestamista {} creado (id {})", slug, prestamistaId);
 
-        return PrestamistaPlataformaResponse.de(metricas.de(prestamistaId));
+        return PrestamistaPlataformaResponse.de(metricas.de(prestamistaId), mails.enlace(slug, "/login"));
     }
 }

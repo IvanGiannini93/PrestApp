@@ -79,6 +79,7 @@ class PlataformaTest {
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.slug").value(slug))
                 .andExpect(jsonPath("$.data.estado").value("ACTIVO"))
+                .andExpect(jsonPath("$.data.url").value("https://" + slug + ".prestapp.test/login"))
                 .andExpect(jsonPath("$.data.clientes").value(0));
 
         long id = jdbcTemplate.queryForObject("SELECT id FROM prestamistas WHERE slug = ?", Long.class, slug);
@@ -160,8 +161,28 @@ class PlataformaTest {
         assertThat(fila.get("ultimoAcceso").isNull()).isFalse();
         List<String> campos = new ArrayList<>();
         fila.fieldNames().forEachRemaining(campos::add);
-        assertThat(campos).containsExactlyInAnyOrder("id", "nombre", "slug", "estado", "creadoEn", "clientes",
+        assertThat(campos).containsExactlyInAnyOrder("id", "nombre", "slug", "url", "estado", "creadoEn", "clientes",
                 "prestamosActivos", "ultimoAcceso");
+    }
+
+    @Test
+    void reenviarElAccesoLeDaAlAdminUnaContrasenaNuevaPorMail() throws Exception {
+        String slug = slugNuevo();
+        String email = "reenvio-" + slug + "@test.com";
+        crear("Reenvío", slug, email).andExpect(status().isCreated());
+        String primera = contrasenaEnviada(email);
+        long id = jdbcTemplate.queryForObject("SELECT id FROM prestamistas WHERE slug = ?", Long.class, slug);
+
+        mockMvc.perform(post("/api/v1/plataforma/prestamistas/{id}/reenviar-acceso", id)
+                        .header("Authorization", superadmin()))
+                .andExpect(status().isOk());
+
+        String segunda = contrasenaEnviada(email);
+        assertThat(segunda).isNotEqualTo(primera);
+        login(slug + ".prestapp.test", email, primera).andExpect(status().isUnauthorized());
+        login(slug + ".prestapp.test", email, segunda)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.debeCambiarPassword").value(true));
     }
 
     @Test
@@ -197,6 +218,12 @@ class PlataformaTest {
                     .andReturn().getResponse().getContentAsString()).at("/data/token").asText();
             cambiarContrasena("Bearer " + token, "otra-clave-super", "test-admin-pass");
         }
+    }
+
+    private String contrasenaEnviada(String email) {
+        Matcher contrasena = CONTRASENA.matcher(mailA(email).cuerpo());
+        assertThat(contrasena.find()).isTrue();
+        return contrasena.group(1);
     }
 
     private void cambiarContrasena(String token, String actual, String nueva) throws Exception {

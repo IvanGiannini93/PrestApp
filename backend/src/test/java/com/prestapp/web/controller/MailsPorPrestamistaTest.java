@@ -111,10 +111,12 @@ class MailsPorPrestamistaTest {
 
     @Test
     void laBienvenidaAlAdminLlevaSuContrasenaTemporalYElEnlaceDeSuPrestamista() {
-        Mail mail = mails.bienvenidaAdmin(a.prestamista().id(), "duenio@garcia.test", "garcia-admin", "Temp-1234");
+        Mail mail = mails.bienvenidaAdmin(a.prestamista().id(), "duenio@garcia.test", "Juan", "garcia-admin",
+                "Temp-1234");
 
         verificar(mail, a, "Tu cuenta", a.portal() + "/login");
         assertThat(mail.destino()).isEqualTo("duenio@garcia.test");
+        assertThat(mail.cuerpo()).startsWith("Hola Juan,");
         assertThat(mail.cuerpo()).contains("Usuario: garcia-admin", "Contraseña temporal: Temp-1234",
                 "te vamos a pedir que la cambies");
     }

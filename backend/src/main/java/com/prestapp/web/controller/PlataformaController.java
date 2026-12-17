@@ -78,4 +78,14 @@ public class PlataformaController {
     public ResponseEntity<ApiResponse<PrestamistaPlataformaResponse>> reactivar(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.success(plataformaUseCase.reactivar(id), "Prestamista reactivado"));
     }
+
+    /**
+     * @param id prestamista
+     * @return respuesta vacía: el mail sale en segundo plano
+     */
+    @PostMapping("/{id}/reenviar-acceso")
+    public ResponseEntity<ApiResponse<Void>> reenviarAcceso(@PathVariable Long id) {
+        plataformaUseCase.reenviarAccesoAdmin(id);
+        return ResponseEntity.ok(ApiResponse.success(null, "Acceso reenviado al admin"));
+    }
 }

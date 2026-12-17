@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
 /**
  * Arma los mails de un prestamista: salen con su nombre visible como remitente (la cuenta SMTP es una sola), con su
  * nombre en el asunto, su firma al pie y enlaces a su subdominio ({@code https://<slug>.<app.tenancy.dominio-base>}).
- * Sin dominio base (desarrollo), los enlaces apuntan a {@code app.url-portal}.
+ * Sin dominio base (desarrollo), los enlaces apuntan a {@code app.url-portal} con {@code ?prestamista=<slug>}.
  */
 @Component
 public class MailsDelPrestamista {
@@ -58,15 +58,28 @@ public class MailsDelPrestamista {
      *
      * @param prestamistaId prestamista
      * @param ruta          ruta del front, con la barra inicial (ej. {@code /login})
-     * @return URL absoluta
+     * @return URL absoluta: {@code https://<slug>.<dominio><ruta>} o, sin dominio base,
+     *         {@code <app.url-portal><ruta>?prestamista=<slug>}
      */
     public String enlace(long prestamistaId, String ruta) {
-        if (dominioBase.isEmpty()) {
-            return urlPortal + ruta;
-        }
-        Prestamista prestamista = prestamistaRepository.findById(prestamistaId)
+        String slug = prestamistaRepository.findById(prestamistaId)
+                .map(Prestamista::getSlug)
                 .orElseThrow(() -> new IllegalStateException("No existe el prestamista " + prestamistaId));
-        return "https://" + prestamista.getSlug() + "." + dominioBase + ruta;
+        return enlace(slug, ruta);
+    }
+
+    /**
+     * Enlace al portal de un prestamista, por su slug (sin consultar la base).
+     *
+     * @param slug slug del prestamista
+     * @param ruta ruta del front, con la barra inicial (ej. {@code /login})
+     * @return URL absoluta, como {@link #enlace(long, String)}
+     */
+    public String enlace(String slug, String ruta) {
+        if (dominioBase.isEmpty()) {
+            return urlPortal + ruta + "?prestamista=" + slug;
+        }
+        return "https://" + slug + "." + dominioBase + ruta;
     }
 
     /**
@@ -74,13 +87,16 @@ public class MailsDelPrestamista {
      *
      * @param prestamistaId prestamista nuevo
      * @param destino       mail del admin
+     * @param responsable   nombre de la persona, para el saludo (opcional)
      * @param username      usuario del admin
      * @param password      contraseña temporal (se cambia en el primer ingreso)
      * @return mail listo para enviar
      */
-    public Mail bienvenidaAdmin(long prestamistaId, String destino, String username, String password) {
+    public Mail bienvenidaAdmin(long prestamistaId, String destino, String responsable, String username,
+                                String password) {
+        String saludo = responsable == null || responsable.isBlank() ? "" : "Hola " + responsable.trim() + ",\n\n";
         return mail(prestamistaId, destino, "Tu cuenta",
-                "Ya podés administrar tus préstamos en " + enlace(prestamistaId, "/login") + "\n\n"
+                saludo + "Ya podés administrar tus préstamos en " + enlace(prestamistaId, "/login") + "\n\n"
                         + "Usuario: " + username + "\n"
                         + "Contraseña temporal: " + password + "\n\n"
                         + "Al ingresar por primera vez te vamos a pedir que la cambies.");

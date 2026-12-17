@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -53,4 +54,12 @@ public interface JpaUsuarioRepository extends JpaRepository<Usuario, Long>, Usua
     @Query(value = "INSERT INTO usuarios (prestamista_id, username, password, rol, created_at)"
             + " VALUES (NULL, :username, :passwordHash, 'SUPERADMIN', CURRENT_TIMESTAMP)", nativeQuery = true)
     void crearSuperadmin(@Param("username") String username, @Param("passwordHash") String passwordHash);
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Query("SELECT u FROM Usuario u WHERE u.prestamistaId = :prestamistaId"
+            + " AND u.rol = com.prestapp.domain.model.enums.Rol.ADMIN ORDER BY u.id")
+    List<Usuario> findAdmins(@Param("prestamistaId") Long prestamistaId);
 }

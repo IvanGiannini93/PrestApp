@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { useNavigate, Navigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { login } from '../api/authApi';
 import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
@@ -17,6 +17,9 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { login: authLogin, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  // Sin subdominio (desarrollo), el prestamista va en la URL: /login?prestamista=<slug> (admin = panel de plataforma).
+  const [searchParams] = useSearchParams();
+  const prestamista = searchParams.get('prestamista') || undefined;
 
   // Si ya está logueado, redirigir a su pantalla inicial
   if (isAuthenticated && user) {
@@ -29,7 +32,7 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await login(username, password);
+      const response = await login(username, password, prestamista);
       const sesion = sesionDesdeRespuesta(response.data.data);
       authLogin(sesion.token, sesion.user);
       navigate(rutaInicial(sesion.user), { replace: true });
