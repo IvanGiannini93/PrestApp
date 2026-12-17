@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { getPrestamos, getPrestamo, createPrestamo } from '../api/prestamoApi';
+import { contenidoDePagina, mensajeDeError } from '../utils/respuestas';
 
 /**
  * Hook personalizado para gestión de préstamos.
@@ -18,17 +19,11 @@ export function usePrestamos() {
     setError(null);
     try {
       const response = await getPrestamos(page, size, estado, filtros);
-      const data = response.data.data;
-      if (data && data.content) {
-        setPrestamos(data.content);
-        setTotalPages(data.totalPages || 0);
-      } else if (Array.isArray(data)) {
-        setPrestamos(data);
-      } else {
-        setPrestamos([]);
-      }
+      const { filas, totalPages: paginas } = contenidoDePagina(response.data.data);
+      setPrestamos(filas);
+      setTotalPages(paginas);
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al cargar préstamos');
+      setError(mensajeDeError(err, 'Error al cargar préstamos'));
     } finally {
       setLoading(false);
     }
@@ -41,7 +36,7 @@ export function usePrestamos() {
       const response = await getPrestamo(id);
       setPrestamoActual(response.data.data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al cargar préstamo');
+      setError(mensajeDeError(err, 'Error al cargar préstamo'));
     } finally {
       setLoading(false);
     }
@@ -54,12 +49,7 @@ export function usePrestamos() {
       const response = await createPrestamo(data);
       return response.data;
     } catch (err) {
-      const responseData = err.response?.data;
-      if (responseData?.errors && responseData.errors.length > 0) {
-        setError(responseData.errors.join('. '));
-      } else {
-        setError(responseData?.message || 'Error al crear préstamo');
-      }
+      setError(mensajeDeError(err, 'Error al crear préstamo'));
       throw err;
     } finally {
       setLoading(false);

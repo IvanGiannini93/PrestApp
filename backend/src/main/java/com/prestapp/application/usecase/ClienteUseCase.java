@@ -177,8 +177,7 @@ public class ClienteUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario del cliente", clienteId));
 
         String password = generadorContrasenas.generar();
-        usuario.cambiarPassword(passwordEncoder.encode(password));
-        usuario.setDebeCambiarPassword(true);
+        usuario.fijarContrasenaTemporal(passwordEncoder.encode(password));
         usuarioRepository.save(usuario);
         enviarCredenciales(cliente, usuario.getUsername(), password);
     }

@@ -1,5 +1,6 @@
 import { useState, useCallback, useEffect } from 'react';
 import { getConfiguracion, actualizarConfiguracion } from '../api/configuracionApi';
+import { mensajeDeError } from '../utils/respuestas';
 
 /**
  * Hook de la configuración del prestamista (solo admin). La carga al montarse.
@@ -18,7 +19,7 @@ export function useConfiguracion() {
       const response = await getConfiguracion();
       setConfiguracion(response.data.data);
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al cargar la configuración');
+      setError(mensajeDeError(err, 'Error al cargar la configuración'));
     } finally {
       setLoading(false);
     }
@@ -30,12 +31,7 @@ export function useConfiguracion() {
       setConfiguracion(response.data.data);
       return response.data.data;
     } catch (err) {
-      const respuesta = err.response?.data;
-      const mensaje =
-        respuesta?.errors?.length > 0
-          ? respuesta.errors.join('. ')
-          : respuesta?.message || 'Error al guardar la configuración';
-      throw new Error(mensaje);
+      throw new Error(mensajeDeError(err, 'Error al guardar la configuración'));
     }
   }, []);
 

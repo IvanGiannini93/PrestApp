@@ -3,6 +3,7 @@ import Input from '../../components/common/Input';
 import Button from '../../components/common/Button';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useAuth } from '../../hooks/useAuth';
+import Alerta from '../../components/common/Alerta';
 
 /** Zonas horarias que se ofrecen en la lista (se puede escribir cualquier otra zona IANA). */
 const ZONAS_SUGERIDAS = [
@@ -73,7 +74,7 @@ function ConfiguracionPage() {
     return <p className="text-gray-500">Cargando...</p>;
   }
   if (error && !form) {
-    return <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>;
+    return <Alerta tipo="error">{error}</Alerta>;
   }
   if (!form) {
     return null;
@@ -84,15 +85,9 @@ function ConfiguracionPage() {
       <h2 className="text-2xl font-bold text-gray-800 mb-6">Configuración</h2>
 
       {mensaje.texto && (
-        <div
-          className={`mb-4 px-4 py-3 rounded-lg text-sm border ${
-            mensaje.tipo === 'ok'
-              ? 'bg-green-50 border-green-200 text-green-700'
-              : 'bg-red-50 border-red-200 text-red-700'
-          }`}
-        >
+        <Alerta tipo={mensaje.tipo === 'ok' ? 'exito' : 'error'} className="mb-4">
           {mensaje.texto}
-        </div>
+        </Alerta>
       )}
 
       <form onSubmit={handleSubmit} className="space-y-6">

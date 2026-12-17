@@ -10,7 +10,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Locale;
 
 /**
  * Consultas públicas sobre prestamistas (sin usuario: se resuelven en el contexto de plataforma).
@@ -30,7 +29,7 @@ public class PrestamistaUseCase {
     @OperacionDePlataforma
     @Transactional(readOnly = true)
     public PrestamistaPublicoResponse publico(String slug) {
-        String normalizado = slug == null ? "" : slug.trim().toLowerCase(Locale.ROOT);
+        String normalizado = Prestamista.normalizarSlug(slug);
         Prestamista prestamista = prestamistaRepository.findBySlug(normalizado)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el prestamista '" + slug + "'"));
         return new PrestamistaPublicoResponse(prestamista.getSlug(),

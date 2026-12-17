@@ -112,8 +112,7 @@ public class PlataformaUseCase {
         }
 
         String password = generadorContrasenas.generar();
-        admin.cambiarPassword(passwordEncoder.encode(password));
-        admin.setDebeCambiarPassword(true);
+        admin.fijarContrasenaTemporal(passwordEncoder.encode(password));
         usuarioRepository.save(admin);
         envioMail.enviarDespuesDelCommit(
                 mails.bienvenidaAdmin(prestamistaId, admin.getUsername(), null, admin.getUsername(), password));

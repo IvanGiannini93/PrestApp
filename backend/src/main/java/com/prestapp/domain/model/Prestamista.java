@@ -5,6 +5,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.time.LocalDateTime;
+import java.util.Locale;
 import java.util.Set;
 
 /**
@@ -34,6 +35,16 @@ public class Prestamista {
 
     /** Slugs que ningún prestamista puede tener (V22): el del panel y subdominios de infraestructura. */
     public static final Set<String> SLUGS_RESERVADOS = Set.of(SLUG_PLATAFORMA, "www", "api", "app", "mail");
+
+    /**
+     * Forma canónica de un slug recibido (subdominio, parámetro o formulario): sin espacios y en minúsculas.
+     *
+     * @param slug slug recibido
+     * @return slug normalizado; vacío si no vino ninguno
+     */
+    public static String normalizarSlug(String slug) {
+        return slug == null ? "" : slug.trim().toLowerCase(Locale.ROOT);
+    }
 
     /** Identificador del prestamista. */
     @Id

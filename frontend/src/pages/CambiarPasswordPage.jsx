@@ -5,6 +5,9 @@ import { useNavigate } from 'react-router-dom';
 import { cambiarPassword } from '../api/authApi';
 import { useAuth } from '../hooks/useAuth';
 import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
+import Alerta from '../components/common/Alerta';
+import { mensajeDeError } from '../utils/respuestas';
+import { validarContrasenaNueva } from '../utils/validators';
 
 /**
  * Página para cambiar la contraseña del usuario.
@@ -30,13 +33,9 @@ function CambiarPasswordPage({ obligatorio = false }) {
     setError('');
     setSuccess('');
 
-    if (form.newPassword !== form.confirmPassword) {
-      setError('Las contraseñas nuevas no coinciden');
-      return;
-    }
-
-    if (form.newPassword.length < 6) {
-      setError('La nueva contraseña debe tener al menos 6 caracteres');
+    const invalida = validarContrasenaNueva(form.newPassword, form.confirmPassword);
+    if (invalida) {
+      setError(invalida);
       return;
     }
 
@@ -53,7 +52,7 @@ function CambiarPasswordPage({ obligatorio = false }) {
       }
       setSuccess('Contraseña actualizada exitosamente');
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al cambiar la contraseña');
+      setError(mensajeDeError(err, 'Error al cambiar la contraseña'));
     } finally {
       setLoading(false);
     }
@@ -71,14 +70,8 @@ function CambiarPasswordPage({ obligatorio = false }) {
       )}
       <div className="bg-white rounded-lg shadow p-6 max-w-md">
         <form onSubmit={handleSubmit} className="space-y-4">
-          {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">{error}</div>
-          )}
-          {success && (
-            <div className="bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded text-sm">
-              {success}
-            </div>
-          )}
+          {error && <Alerta tipo="error">{error}</Alerta>}
+          {success && <Alerta tipo="exito">{success}</Alerta>}
 
           <Input
             label={obligatorio ? 'Contraseña temporal (la del mail)' : 'Contraseña actual'}
