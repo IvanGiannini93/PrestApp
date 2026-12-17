@@ -4,6 +4,9 @@ import com.prestapp.IntegrationTest;
 import com.prestapp.TestDatos;
 import com.prestapp.TestDatos.OtroPrestamista;
 import com.prestapp.application.config.ReglasPrestamo;
+import com.prestapp.application.service.ConfiguracionPrestamistas;
+import com.prestapp.domain.model.ConfiguracionPrestamista;
+import com.prestapp.domain.repository.ConfiguracionPrestamistaRepository;
 import com.prestapp.infrastructure.external.EmailService;
 import com.prestapp.infrastructure.tenant.ContextoPrestamista;
 import org.junit.jupiter.api.BeforeEach;
@@ -13,10 +16,13 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.concurrent.CompletableFuture;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.hasItem;
@@ -50,6 +56,15 @@ class ConfiguracionPorPrestamistaTest {
 
     @Autowired
     private Clock clock;
+
+    @Autowired
+    private ConfiguracionPrestamistas configuraciones;
+
+    @Autowired
+    private ConfiguracionPrestamistaRepository repository;
+
+    @Autowired
+    private TransactionTemplate transaccion;
 
     private OtroPrestamista a;
     private OtroPrestamista b;
@@ -93,6 +108,32 @@ class ConfiguracionPorPrestamistaTest {
     }
 
     @Test
+    void valoresFueraDeLoQueAdmiteLaBaseSeRechazanConUn400() throws Exception {
+        guardarCon(a, "\"tasaMaxima\":1000").andExpect(status().isBadRequest());
+        guardarCon(a, "\"montoMaximo\":99999999999999").andExpect(status().isBadRequest());
+        guardarCon(a, "\"plazoMaximo\":2000000000").andExpect(status().isBadRequest());
+        guardarCon(a, "\"diasGraciaMaximo\":100000").andExpect(status().isBadRequest());
+    }
+
+    @Test
+    void laCacheSeDescartaAlConfirmarAunqueOtroPedidoLaVuelvaACargarAntes() throws Exception {
+        transaccion.executeWithoutResult(estado -> {
+            ConfiguracionPrestamista configuracion = repository.findByPrestamistaId(a.id()).orElseThrow();
+            configuracion.setMontoMaximo(new BigDecimal("7777"));
+            repository.save(configuracion);
+            configuraciones.olvidar(a.id());
+            // Otro pedido de A, antes del commit: lee la fila vieja y la vuelve a cachear.
+            CompletableFuture.runAsync(() -> {
+                try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.de(a.id())) {
+                    configuraciones.de(a.id());
+                }
+            }).join();
+        });
+
+        assertThat(configuraciones.de(a.id()).reglas().montoMaximo()).isEqualByComparingTo("7777");
+    }
+
+    @Test
     void unaZonaHorariaInexistenteSeRechaza() throws Exception {
         guardar(a, 1000, 5000, "Marte/Olympus").andExpect(status().isBadRequest());
     }
@@ -121,6 +162,18 @@ class ConfiguracionPorPrestamistaTest {
                          "plazoMaximo":365,"diasGraciaMaximo":30,"zonaHoraria":"%s",
                          "nombreVisible":"Préstamos de prueba","firmaMails":"Firma de prueba"}
                         """.formatted(montoMinimo, montoMaximo, zona)));
+    }
+
+    /** Guarda una configuración válida con un campo reemplazado ({@code "campo":valor}). */
+    private ResultActions guardarCon(OtroPrestamista prestamista, String campo) throws Exception {
+        String nombre = campo.substring(0, campo.indexOf(':'));
+        String body = """
+                {"montoMinimo":1000,"montoMaximo":5000,"tasaMinima":0.1,"tasaMaxima":100,"plazoMinimo":1,
+                 "plazoMaximo":365,"diasGraciaMaximo":30,"zonaHoraria":"%s",
+                 "nombreVisible":"Préstamos de prueba","firmaMails":"Firma de prueba"}
+                """.formatted(ZONA_A).replaceFirst(nombre + ":[^,}]+", campo);
+        return mockMvc.perform(put("/api/v1/configuracion").header("Authorization", prestamista.token())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
     }
 
     private ResultActions crearPrestamo(OtroPrestamista prestamista, int monto) throws Exception {

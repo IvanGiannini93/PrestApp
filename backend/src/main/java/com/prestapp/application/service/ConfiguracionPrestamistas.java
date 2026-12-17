@@ -11,6 +11,8 @@ import com.prestapp.domain.repository.PrestamistaRepository;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 
 import java.time.ZoneId;
 import java.util.Map;
@@ -116,12 +118,22 @@ public class ConfiguracionPrestamistas implements ReglasVigentes {
     }
 
     /**
-     * Descarta lo cacheado de un prestamista (después de cambiar su configuración).
+     * Descarta lo cacheado de un prestamista (después de cambiar su configuración). Dentro de una transacción, lo
+     * descarta también al terminarla: mientras no confirma, otro pedido puede leer la fila vieja y volver a
+     * cachearla.
      *
      * @param prestamistaId prestamista
      */
     public void olvidar(long prestamistaId) {
         cache.remove(prestamistaId);
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCompletion(int status) {
+                    cache.remove(prestamistaId);
+                }
+            });
+        }
     }
 
     private ConfiguracionPrestamista porDefecto(long prestamistaId) {
