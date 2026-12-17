@@ -48,7 +48,7 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
   `prod` (`application-prod.yml`) `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` y `MAIL_*` son
   obligatorias: si falta una, la app no arranca. `JWT_SECRET` necesita al menos 32 bytes o la app no arranca.
 - `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el SUPERADMIN (usuario `admin`, sin prestamista; entra por
-  `admin.<DOMINIO_BASE>`, o en local con `"prestamista":"admin"` en el login, y administra prestamistas en `/api/v1/plataforma/prestamistas`), y se reemplaza la del admin heredado
+  `admin.<DOMINIO_BASE>`, o en local por `http://localhost:5173/login?prestamista=admin` (el front manda el slug del `?prestamista=`), y administra prestamistas en `/api/v1/plataforma/prestamistas`), y se reemplaza la del admin heredado
   del prestamista `inicial` si todavía tiene una por defecto conocida (la de V5 o `admin123`). Una contraseña elegida nunca se pisa. Sin la variable, el arranque solo loguea un error.
   En local, ponela en `application-local.yml`. En tests vale `test-admin-pass`.
 - Mails: armarlos con `MailsDelPrestamista` (remitente = nombre visible del prestamista, su firma, enlaces a `https://<slug>.<DOMINIO_BASE>`;

@@ -27,6 +27,11 @@ public class CrearPrestamistaRequest {
             message = "El slug solo admite minúsculas, números y guiones, y no puede empezar ni terminar con guion")
     private String slug;
 
+    /** Nombre de la persona responsable (opcional): se usa en el saludo del mail de bienvenida. */
+    @Size(max = 100, message = "El nombre del responsable admite hasta 100 caracteres")
+    @Pattern(regexp = "[^\\r\\n]*", message = "El nombre del responsable no puede tener saltos de línea")
+    private String nombreResponsable;
+
     /** Mail del admin: es su usuario y adonde le llega la contraseña temporal. */
     @NotBlank(message = "El mail del admin es obligatorio")
     @Email(message = "El mail del admin no es válido")

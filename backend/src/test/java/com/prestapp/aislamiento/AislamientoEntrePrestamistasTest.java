@@ -343,6 +343,7 @@ class AislamientoEntrePrestamistasTest {
     @Aisla("PUT /api/v1/plataforma/prestamistas/{id}")
     @Aisla("POST /api/v1/plataforma/prestamistas/{id}/suspender")
     @Aisla("POST /api/v1/plataforma/prestamistas/{id}/reactivar")
+    @Aisla("POST /api/v1/plataforma/prestamistas/{id}/reenviar-acceso")
     void unAdminDePrestamistaNoUsaElPanelDeLaPlataforma() throws Exception {
         String antes = snapshot(b) + prestamista(b);
         long idB = b.prestamista().id();
@@ -354,7 +355,9 @@ class AislamientoEntrePrestamistasTest {
                 put("/api/v1/plataforma/prestamistas/{id}", idB).header("Authorization", a.tokenAdmin())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Tomado\"}"),
                 post("/api/v1/plataforma/prestamistas/{id}/suspender", idB).header("Authorization", a.tokenAdmin()),
-                post("/api/v1/plataforma/prestamistas/{id}/reactivar", idB).header("Authorization", a.tokenAdmin()))) {
+                post("/api/v1/plataforma/prestamistas/{id}/reactivar", idB).header("Authorization", a.tokenAdmin()),
+                post("/api/v1/plataforma/prestamistas/{id}/reenviar-acceso", idB)
+                        .header("Authorization", a.tokenAdmin()))) {
             mockMvc.perform(intento).andExpect(status().isForbidden());
         }
         assertThat(snapshot(b) + prestamista(b)).as("B después de los intentos").isEqualTo(antes);

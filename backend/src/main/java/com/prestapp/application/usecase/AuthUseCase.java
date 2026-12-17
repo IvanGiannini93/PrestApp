@@ -334,10 +334,6 @@ public class AuthUseCase {
     }
 
     /**
-     * Prestamista al que se entra: tiene que existir y estar activo (su estado es público: no revela nada de sus
-     * usuarios).
-     */
-    /**
      * El usuario del request: el de su prestamista o, sin prestamista, el superadmin. Para el superadmin hace falta
      * el contexto de plataforma ({@code @OperacionDePlataforma} en el método; para los demás no cambia nada,
      * porque manda el prestamista del token).
@@ -350,6 +346,10 @@ public class AuthUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
     }
 
+    /**
+     * Prestamista al que se entra: tiene que existir y estar activo (su estado es público: no revela nada de sus
+     * usuarios).
+     */
     private Prestamista prestamistaDelAcceso(String slug) {
         if (slug == null || slug.isBlank()) {
             throw new BusinessException("Falta indicar el prestamista");

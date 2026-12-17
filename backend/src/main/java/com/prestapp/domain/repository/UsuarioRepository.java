@@ -2,6 +2,7 @@ package com.prestapp.domain.repository;
 
 import com.prestapp.domain.model.Usuario;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -63,4 +64,12 @@ public interface UsuarioRepository {
      * @param passwordHash contraseña ya codificada
      */
     void crearSuperadmin(String username, String passwordHash);
+
+    /**
+     * Los admins de un prestamista, del más antiguo al más nuevo.
+     *
+     * @param prestamistaId prestamista
+     * @return sus usuarios ADMIN
+     */
+    List<Usuario> findAdmins(Long prestamistaId);
 }

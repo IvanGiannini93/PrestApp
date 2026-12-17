@@ -9,10 +9,11 @@ import api from './axiosConfig';
  * Realiza el login con las credenciales proporcionadas.
  * @param {string} username - Nombre de usuario
  * @param {string} password - Contraseña
+ * @param {string} [prestamista] - Slug del prestamista; sin subdominio (desarrollo) lo indica `?prestamista=` en la URL
  * @returns {Promise} Respuesta con token JWT y rol
  */
-export const login = (username, password) => {
-  return api.post('/auth/login', { username, password });
+export const login = (username, password, prestamista) => {
+  return api.post('/auth/login', { username, password, ...(prestamista ? { prestamista } : {}) });
 };
 
 /**

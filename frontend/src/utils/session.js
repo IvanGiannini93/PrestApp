@@ -1,3 +1,10 @@
+/** Pantalla inicial de cada rol. */
+const RUTA_INICIAL = {
+  SUPERADMIN: '/plataforma/prestamistas',
+  ADMIN: '/admin/dashboard',
+  CLIENTE: '/cliente/mi-prestamo',
+};
+
 /**
  * Ruta a la que va un usuario recién autenticado.
  * Con el cambio de contraseña pendiente, no puede ir a ningún otro lado.
@@ -8,7 +15,7 @@ export function rutaInicial(user) {
   if (user?.debeCambiarPassword) {
     return '/cambiar-password-inicial';
   }
-  return user?.rol === 'ADMIN' ? '/admin/dashboard' : '/cliente/mi-prestamo';
+  return RUTA_INICIAL[user?.rol] || '/cliente/mi-prestamo';
 }
 
 /**

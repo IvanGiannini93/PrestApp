@@ -2,6 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from '../pages/LoginPage';
 import RecuperarPasswordPage from '../pages/RecuperarPasswordPage';
 import AdminRoute from './AdminRoute';
+import SuperadminRoute from './SuperadminRoute';
 import ClienteRoute from './ClienteRoute';
 import CambioPasswordRoute from './CambioPasswordRoute';
 import Layout from '../components/common/Layout';
@@ -11,6 +12,7 @@ import PrestamosPage from '../pages/admin/PrestamosPage';
 import ReportesPage from '../pages/admin/ReportesPage';
 import MiPrestamoPage from '../pages/cliente/MiPrestamoPage';
 import MiHistorialPage from '../pages/cliente/MiHistorialPage';
+import PrestamistasPage from '../pages/plataforma/PrestamistasPage';
 import PerfilPage from '../pages/PerfilPage';
 import CambiarPasswordPage from '../pages/CambiarPasswordPage';
 
@@ -29,6 +31,38 @@ function AppRouter() {
           <CambioPasswordRoute>
             <CambiarPasswordPage obligatorio />
           </CambioPasswordRoute>
+        }
+      />
+
+      {/* Rutas Plataforma (SUPERADMIN) */}
+      <Route
+        path="/plataforma/prestamistas"
+        element={
+          <SuperadminRoute>
+            <Layout>
+              <PrestamistasPage />
+            </Layout>
+          </SuperadminRoute>
+        }
+      />
+      <Route
+        path="/plataforma/perfil"
+        element={
+          <SuperadminRoute>
+            <Layout>
+              <PerfilPage />
+            </Layout>
+          </SuperadminRoute>
+        }
+      />
+      <Route
+        path="/plataforma/cambiar-password"
+        element={
+          <SuperadminRoute>
+            <Layout>
+              <CambiarPasswordPage />
+            </Layout>
+          </SuperadminRoute>
         }
       />
 
