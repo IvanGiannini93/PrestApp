@@ -9,12 +9,23 @@ import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
+import java.util.Optional;
 
 /**
  * Implementación JPA del repositorio de invitaciones.
  */
 @Repository
 public interface JpaInvitacionRepository extends JpaRepository<Invitacion, Long>, InvitacionRepository {
+
+    /**
+     * Por id, con el filtro de prestamista (`EntityManager.find` no lo aplica).
+     *
+     * @param id invitación
+     * @return la invitación, si es del prestamista vigente
+     */
+    @Override
+    @Query("SELECT i FROM Invitacion i WHERE i.id = :id")
+    Optional<Invitacion> findById(@Param("id") Long id);
 
     /**
      * {@inheritDoc}
