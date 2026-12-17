@@ -1,6 +1,8 @@
 package com.prestapp.infrastructure.security;
 
 import com.prestapp.application.exception.PrestamistaSuspendidoException;
+import com.prestapp.application.tenant.DominioBase;
+import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.model.enums.EstadoPrestamista;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.PrestamistaRepository;
@@ -20,6 +22,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Filtro de autenticación JWT.
@@ -43,9 +46,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     /** Atributo del request con el mensaje del 401, cuando hay uno más preciso que el genérico. */
     static final String ATRIBUTO_MOTIVO_401 = "prestapp.motivo401";
     static final String MENSAJE_PRESTAMISTA_SUSPENDIDO = PrestamistaSuspendidoException.MENSAJE;
+    static final String MENSAJE_OTRO_SUBDOMINIO = "La sesión es de otro prestamista. Iniciá sesión en este.";
 
     private final UsuarioRepository usuarioRepository;
     private final PrestamistaRepository prestamistaRepository;
+    private final DominioBase dominioBase;
 
     /**
      * Filtra cada request para validar el token JWT.
@@ -88,18 +93,36 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     /**
-     * El token vale si trae prestamista, ese prestamista está activo y el usuario existe en él sin haber cambiado
-     * la contraseña después de emitirlo. Todavía no hay usuario en el contexto de seguridad: la lectura se hace
-     * con el prestamista del token.
+     * El token vale si trae prestamista, ese prestamista está activo, el pedido no llega por el subdominio de otro y
+     * el usuario existe en él sin haber cambiado la contraseña después de emitirlo. Todavía no hay usuario en el
+     * contexto de seguridad: la lectura se hace con el prestamista del token.
      */
     private boolean tokenVigente(HttpServletRequest request, String token) {
         Long prestamistaId = jwtTokenProvider.getPrestamistaId(token);
+        String subdominio = dominioBase.subdominio(request.getServerName());
         if (prestamistaId == null) {
-            return jwtTokenProvider.getRol(token) == Rol.SUPERADMIN && superadminVigente(token);
+            return jwtTokenProvider.getRol(token) == Rol.SUPERADMIN
+                    && delSubdominio(request, subdominio, Prestamista.SLUG_PLATAFORMA)
+                    && superadminVigente(token);
         }
         try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.de(prestamistaId)) {
-            return credencialesVigentes(prestamistaId, token) && prestamistaActivo(request, prestamistaId);
+            Optional<Prestamista> prestamista = prestamistaRepository.findById(prestamistaId);
+            return prestamistaActivo(request, prestamista)
+                    && delSubdominio(request, subdominio, prestamista.get().getSlug())
+                    && credencialesVigentes(prestamistaId, token);
         }
+    }
+
+    /**
+     * Como en el login, el subdominio del pedido (si tiene) tiene que ser el del token: una sesión de un prestamista
+     * no opera en el subdominio de otro. Sin subdominio (localhost, app mobile) no hay nada que comparar.
+     */
+    private static boolean delSubdominio(HttpServletRequest request, String subdominio, String slugDelToken) {
+        if (subdominio == null || subdominio.equals(slugDelToken)) {
+            return true;
+        }
+        request.setAttribute(ATRIBUTO_MOTIVO_401, MENSAJE_OTRO_SUBDOMINIO);
+        return false;
     }
 
     /**
@@ -124,10 +147,11 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      * Un prestamista suspendido no opera: el token de cualquiera de sus usuarios deja de valer, y la respuesta
      * 401 lo explica.
      */
-    private boolean prestamistaActivo(HttpServletRequest request, Long prestamistaId) {
-        boolean activo = prestamistaRepository.findById(prestamistaId)
-                .map(prestamista -> prestamista.getEstado() == EstadoPrestamista.ACTIVO)
-                .orElse(false);
+    private static boolean prestamistaActivo(HttpServletRequest request, Optional<Prestamista> prestamista) {
+        if (prestamista.isEmpty()) {
+            return false;
+        }
+        boolean activo = prestamista.get().getEstado() == EstadoPrestamista.ACTIVO;
         if (!activo) {
             request.setAttribute(ATRIBUTO_MOTIVO_401, MENSAJE_PRESTAMISTA_SUSPENDIDO);
         }

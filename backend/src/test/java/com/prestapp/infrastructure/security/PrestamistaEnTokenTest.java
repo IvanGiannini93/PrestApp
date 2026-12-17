@@ -148,6 +148,38 @@ class PrestamistaEnTokenTest {
                 .isEqualTo(otro.getId());
     }
 
+    @Test
+    void unTokenSoloValeEnElSubdominioDeSuPrestamista() throws Exception {
+        String token = tokenDe(adminDelOtro);
+        mockMvc.perform(get("/api/v1/clientes").header("Authorization", token)
+                        .header("Host", otro.getSlug() + ".prestapp.test"))
+                .andExpect(status().isOk());
+        // Sin subdominio (localhost, app mobile) no hay nada que comparar.
+        mockMvc.perform(get("/api/v1/clientes").header("Authorization", token))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/clientes").header("Authorization", token)
+                        .header("Host", "inicial.prestapp.test"))
+                .andExpect(status().isUnauthorized())
+                .andExpect(jsonPath("$.message").value(JwtAuthenticationFilter.MENSAJE_OTRO_SUBDOMINIO));
+        mockMvc.perform(get("/api/v1/clientes").header("Authorization", token)
+                        .header("Host", "admin.prestapp.test"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void elTokenDelSuperadminSoloValeEnElPanelDePlataforma() throws Exception {
+        Usuario superadmin = usuarioRepository.findSuperadmin("admin").orElseThrow();
+        String token = tokenDe(superadmin);
+        mockMvc.perform(get("/api/v1/plataforma/prestamistas").header("Authorization", token)
+                        .header("Host", "admin.prestapp.test"))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/api/v1/plataforma/prestamistas").header("Authorization", token)
+                        .header("Host", "inicial.prestapp.test"))
+                .andExpect(status().isUnauthorized());
+    }
+
     private void cambiarEstado(EstadoPrestamista estado) {
         Prestamista prestamista = prestamistaRepository.findById(otro.getId()).orElseThrow();
         prestamista.setEstado(estado);
