@@ -8,15 +8,13 @@ import com.prestapp.application.security.CurrentUser;
 import com.prestapp.domain.model.Cliente;
 import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.model.enums.EstadoPrestamista;
-import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
-import com.prestapp.application.port.EmisorTokens;
 import com.prestapp.application.port.EnvioMail;
-import com.prestapp.application.service.ConfiguracionPrestamistas;
 import com.prestapp.application.service.MailsDelPrestamista;
+import com.prestapp.application.service.Sesiones;
 import com.prestapp.application.exception.AuthenticationFailedException;
 import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.exception.InvalidResetCodeException;
@@ -49,11 +47,10 @@ public class AuthUseCase {
     private final UsuarioRepository usuarioRepository;
     private final PrestamistaRepository prestamistaRepository;
     private final ClienteRepository clienteRepository;
-    private final EmisorTokens emisorTokens;
+    private final Sesiones sesiones;
     private final PasswordEncoder passwordEncoder;
     private final EnvioMail envioMail;
     private final MailsDelPrestamista mails;
-    private final ConfiguracionPrestamistas configuraciones;
     private final LoginAttemptService loginAttemptService;
     private final CurrentUser currentUser;
     private final Clock clock;
@@ -109,32 +106,7 @@ public class AuthUseCase {
         usuario.setUltimoAcceso(LocalDateTime.now(clock));
         usuarioRepository.save(usuario);
 
-        return emitirSesion(usuario);
-    }
-
-    /**
-     * Arma la respuesta de sesión (token + datos del usuario) para un usuario autenticado.
-     */
-    private LoginResponse emitirSesion(Usuario usuario) {
-        boolean debeCambiar = Boolean.TRUE.equals(usuario.getDebeCambiarPassword());
-        String token = emisorTokens.emitir(
-                usuario.getUsername(),
-                usuario.getRol(),
-                usuario.getPrestamistaId(),
-                usuario.getClienteId(),
-                debeCambiar,
-                usuario.getCredencialesVersion()
-        );
-
-        return LoginResponse.builder()
-                .token(token)
-                .rol(usuario.getRol().name())
-                .username(usuario.getUsername())
-                .displayName(obtenerDisplayName(usuario))
-                .debeCambiarPassword(debeCambiar)
-                .prestamista(usuario.getPrestamistaId() == null ? null
-                        : configuraciones.de(usuario.getPrestamistaId()).nombreVisible())
-                .build();
+        return sesiones.emitir(usuario);
     }
 
     private String hashFicticio() {
@@ -179,7 +151,7 @@ public class AuthUseCase {
         usuario.cambiarPassword(passwordEncoder.encode(request.getNewPassword()));
         usuario.setDebeCambiarPassword(false);
         usuarioRepository.save(usuario);
-        return emitirSesion(usuario);
+        return sesiones.emitir(usuario);
     }
 
     /**
@@ -319,22 +291,6 @@ public class AuthUseCase {
         return new PerfilResponse(usuario.getUsername(), usuario.getRol().name(), usuario.getCreatedAt(),
                 cliente.getNombre(), cliente.getApellido(), cliente.getRazonSocial(), cliente.getResponsable(),
                 cliente.getDocumento(), cliente.getTelefono(), cliente.getEmail());
-    }
-
-    /**
-     * Obtiene el nombre para mostrar del usuario.
-     * Para clientes devuelve el nombre del responsable, para admin devuelve "Admin".
-     */
-    private String obtenerDisplayName(Usuario usuario) {
-        if (usuario.getRol() == Rol.SUPERADMIN) {
-            return "Plataforma";
-        }
-        if (usuario.getClienteId() != null) {
-            return clienteRepository.findById(usuario.getClienteId())
-                    .map(c -> c.getResponsable())
-                    .orElse(usuario.getUsername());
-        }
-        return "Admin";
     }
 
     /**

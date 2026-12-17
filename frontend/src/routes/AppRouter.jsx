@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from '../pages/LoginPage';
+import InvitacionPage from '../pages/InvitacionPage';
 import RecuperarPasswordPage from '../pages/RecuperarPasswordPage';
 import AdminRoute from './AdminRoute';
 import SuperadminRoute from './SuperadminRoute';
@@ -26,6 +27,7 @@ function AppRouter() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route path="/recuperar-password" element={<RecuperarPasswordPage />} />
+      <Route path="/invitacion/:token" element={<InvitacionPage />} />
       <Route
         path="/cambiar-password-inicial"
         element={
