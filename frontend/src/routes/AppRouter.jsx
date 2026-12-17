@@ -10,6 +10,7 @@ import DashboardPage from '../pages/admin/DashboardPage';
 import ClientesPage from '../pages/admin/ClientesPage';
 import PrestamosPage from '../pages/admin/PrestamosPage';
 import ReportesPage from '../pages/admin/ReportesPage';
+import ConfiguracionPage from '../pages/admin/ConfiguracionPage';
 import MiPrestamoPage from '../pages/cliente/MiPrestamoPage';
 import MiHistorialPage from '../pages/cliente/MiHistorialPage';
 import PrestamistasPage from '../pages/plataforma/PrestamistasPage';
@@ -103,6 +104,16 @@ function AppRouter() {
           <AdminRoute>
             <Layout>
               <ReportesPage />
+            </Layout>
+          </AdminRoute>
+        }
+      />
+      <Route
+        path="/admin/configuracion"
+        element={
+          <AdminRoute>
+            <Layout>
+              <ConfiguracionPage />
             </Layout>
           </AdminRoute>
         }

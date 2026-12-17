@@ -16,6 +16,7 @@ import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.support.TransactionTemplate;
 
 import java.math.BigDecimal;
@@ -66,6 +67,9 @@ class ConfiguracionPorPrestamistaTest {
     @Autowired
     private TransactionTemplate transaccion;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     private OtroPrestamista a;
     private OtroPrestamista b;
 
@@ -84,6 +88,25 @@ class ConfiguracionPorPrestamistaTest {
                 .andExpect(jsonPath("$.data.plazoMaximo").value(plantilla.plazoMaximo()))
                 .andExpect(jsonPath("$.data.zonaHoraria").value(ZONA_A))
                 .andExpect(jsonPath("$.data.nombreVisible").isNotEmpty());
+    }
+
+    @Test
+    void elNombreVisibleSeVeEnElLoginYEnLaSesionDeCadaPrestamista() throws Exception {
+        guardar(a, 1000, 5000, ZONA_A).andExpect(status().isOk());
+        String slugA = jdbcTemplate.queryForObject("SELECT slug FROM prestamistas WHERE id = ?", String.class, a.id());
+        String slugB = jdbcTemplate.queryForObject("SELECT slug FROM prestamistas WHERE id = ?", String.class, b.id());
+
+        mockMvc.perform(get("/api/v1/prestamistas/{slug}", slugA))
+                .andExpect(jsonPath("$.data.nombre").value("Préstamos de prueba"));
+        mockMvc.perform(post("/api/v1/auth/login").header("Host", slugA + ".prestapp.test")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"username\":\"%s\",\"password\":\"%s\"}"
+                                .formatted(a.usernameAdmin(), TestDatos.PASSWORD_ADMIN)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.prestamista").value("Préstamos de prueba"));
+        // B no cambió su configuración: conserva el nombre de la plantilla (el del prestamista).
+        mockMvc.perform(get("/api/v1/prestamistas/{slug}", slugB))
+                .andExpect(jsonPath("$.data.nombre").value(org.hamcrest.Matchers.startsWith("Prestamista ")));
     }
 
     @Test

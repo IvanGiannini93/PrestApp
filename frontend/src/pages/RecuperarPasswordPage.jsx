@@ -4,6 +4,7 @@ import Input from '../components/common/Input';
 import Button from '../components/common/Button';
 import { recuperarPassword, resetearPassword } from '../api/authApi';
 import logoBanner from '../resources/logos/logo.png';
+import { slugExplicito } from '../utils/prestamista';
 
 /**
  * Página de recuperación de contraseña.
@@ -25,7 +26,7 @@ function RecuperarPasswordPage() {
     setError('');
     setLoading(true);
     try {
-      await recuperarPassword(username);
+      await recuperarPassword(username, slugExplicito());
       setSuccess('Si el usuario existe, recibirás un código por email');
       setStep(2);
     } catch (err) {
@@ -50,7 +51,7 @@ function RecuperarPasswordPage() {
 
     setLoading(true);
     try {
-      await resetearPassword(username, token.trim().toUpperCase(), newPassword);
+      await resetearPassword(username, token.trim().toUpperCase(), newPassword, slugExplicito());
       setSuccess('Contraseña restablecida exitosamente');
       setTimeout(() => navigate('/login'), 2000);
     } catch (err) {

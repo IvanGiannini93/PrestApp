@@ -24,6 +24,9 @@ export function rutaInicial(user) {
  * @returns {{ token: string, user: Object }} Datos para `AuthContext.login`
  */
 export function sesionDesdeRespuesta(data) {
-  const { token, rol, username, displayName, debeCambiarPassword } = data;
-  return { token, user: { username, rol, displayName, debeCambiarPassword: !!debeCambiarPassword } };
+  const { token, rol, username, displayName, debeCambiarPassword, prestamista } = data;
+  return {
+    token,
+    user: { username, rol, displayName, prestamista: prestamista || null, debeCambiarPassword: !!debeCambiarPassword },
+  };
 }

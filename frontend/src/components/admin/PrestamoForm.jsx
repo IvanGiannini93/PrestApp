@@ -3,9 +3,12 @@ import Input from '../common/Input';
 import Button from '../common/Button';
 import { getClientes } from '../../api/clienteApi';
 import { formatCurrency } from '../../utils/formatters';
+import { useConfiguracion } from '../../hooks/useConfiguracion';
 
 /**
  * Formulario de creación de préstamos con cálculo en vivo.
+ * Los límites (monto, tasa, plazo, días de gracia) son los de la configuración del prestamista: el backend los
+ * vuelve a validar, pero así el formulario avisa antes de enviar.
  * @param {Object} props
  * @param {Function} props.onSubmit - Callback al enviar
  * @param {boolean} props.loading - Estado de carga
@@ -22,6 +25,7 @@ function PrestamoForm({ onSubmit, loading }) {
     diasGracia: '0',
   });
   const [preview, setPreview] = useState(null);
+  const { configuracion: reglas } = useConfiguracion();
 
   useEffect(() => {
     getClientes(0, 1000)
@@ -80,6 +84,13 @@ function PrestamoForm({ onSubmit, loading }) {
           ))}
         </select>
       </div>
+      {reglas && (
+        <p className="text-xs text-gray-500">
+          Tus reglas: monto de {formatCurrency(reglas.montoMinimo)} a {formatCurrency(reglas.montoMaximo)}, tasa de{' '}
+          {reglas.tasaMinima}% a {reglas.tasaMaxima}%, de {reglas.plazoMinimo} a {reglas.plazoMaximo} cuotas y hasta{' '}
+          {reglas.diasGraciaMaximo} días de gracia (se cambian en Configuración).
+        </p>
+      )}
       <div className="grid grid-cols-2 gap-4">
         <Input
           label="Monto ($)"
@@ -88,8 +99,8 @@ function PrestamoForm({ onSubmit, loading }) {
           value={form.monto}
           onChange={handleChange('monto')}
           placeholder="10000"
-          min="1000"
-          max="10000000"
+          min={reglas?.montoMinimo}
+          max={reglas?.montoMaximo}
           required
         />
         <Input
@@ -100,8 +111,8 @@ function PrestamoForm({ onSubmit, loading }) {
           value={form.tasaInteres}
           onChange={handleChange('tasaInteres')}
           placeholder="10"
-          min="0.1"
-          max="100"
+          min={reglas?.tasaMinima}
+          max={reglas?.tasaMaxima}
           required
         />
       </div>
@@ -113,8 +124,8 @@ function PrestamoForm({ onSubmit, loading }) {
           value={form.plazo}
           onChange={handleChange('plazo')}
           placeholder="10"
-          min="1"
-          max="365"
+          min={reglas?.plazoMinimo}
+          max={reglas?.plazoMaximo}
           required
         />
         <div>
@@ -148,7 +159,7 @@ function PrestamoForm({ onSubmit, loading }) {
           onChange={handleChange('diasGracia')}
           placeholder="0"
           min="0"
-          max="30"
+          max={reglas?.diasGraciaMaximo}
         />
       </div>
 

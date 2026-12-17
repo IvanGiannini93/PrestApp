@@ -28,6 +28,7 @@ function Sidebar() {
     { to: '/admin/clientes', label: 'Clientes', icon: '👥' },
     { to: '/admin/prestamos', label: 'Préstamos', icon: '💰' },
     { to: '/admin/reportes', label: 'Reportes', icon: '📈' },
+    { to: '/admin/configuracion', label: 'Configuración', icon: '⚙️' },
   ];
 
   const plataformaLinks = [{ to: '/plataforma/prestamistas', label: 'Prestamistas', icon: '🏢' }];
@@ -68,6 +69,9 @@ function Sidebar() {
             onLoad={() => setLogoLoaded(true)}
           />
         </div>
+        {user?.prestamista && (
+          <p className="text-sm font-semibold text-gray-700 text-center leading-tight mb-1">{user.prestamista}</p>
+        )}
         <p className="text-[11px] text-gray-400 uppercase tracking-wider">{subtitulo}</p>
       </div>
 

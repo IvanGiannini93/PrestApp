@@ -31,4 +31,7 @@ public class LoginResponse {
 
     /** Si es true, el front tiene que pedir el cambio de contraseña antes de cualquier otra pantalla. */
     private boolean debeCambiarPassword;
+
+    /** Nombre visible del prestamista del usuario (de su configuración); {@code null} para el superadmin. */
+    private String prestamista;
 }
