@@ -49,6 +49,13 @@ public interface UsuarioRepository {
     Optional<Usuario> findById(Long id);
 
     /**
+     * @param prestamistaId prestamista
+     * @param clienteId     cliente
+     * @return el usuario del cliente, si tiene
+     */
+    Optional<Usuario> findByPrestamistaIdAndClienteId(Long prestamistaId, Long clienteId);
+
+    /**
      * El superadmin (sin prestamista) con ese usuario. Necesita el contexto de plataforma.
      *
      * @param username usuario

@@ -3,7 +3,9 @@ package com.prestapp.web.controller;
 import com.prestapp.application.dto.request.ClienteRequest;
 import com.prestapp.application.dto.response.ApiResponse;
 import com.prestapp.application.dto.response.ClienteResponse;
+import com.prestapp.application.dto.response.InvitacionResponse;
 import com.prestapp.application.usecase.ClienteUseCase;
+import com.prestapp.application.usecase.InvitacionUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -27,6 +29,7 @@ import org.springframework.web.bind.annotation.*;
 public class ClienteController {
 
     private final ClienteUseCase clienteUseCase;
+    private final InvitacionUseCase invitacionUseCase;
 
     /**
      * Registra un nuevo cliente.
@@ -81,5 +84,17 @@ public class ClienteController {
         clienteUseCase.reenviarAcceso(id);
         return ResponseEntity.ok(ApiResponse.success(null,
                 "Se generó una contraseña temporal nueva y se está enviando al mail del cliente"));
+    }
+
+    /**
+     * Genera un enlace de invitación nuevo (para mostrar como QR o mandar): anula los anteriores que no se usaron.
+     *
+     * @param id identificador del cliente
+     * @return enlace de un solo uso y su vencimiento
+     */
+    @PostMapping("/{id}/invitacion")
+    public ResponseEntity<ApiResponse<InvitacionResponse>> generarInvitacion(@PathVariable Long id) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(ApiResponse.success(invitacionUseCase.generar(id), "Invitación generada"));
     }
 }

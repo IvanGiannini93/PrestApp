@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import ClienteForm from '../../components/admin/ClienteForm';
 import ClienteList from '../../components/admin/ClienteList';
+import ClienteDetalle from '../../components/admin/ClienteDetalle';
 import Pagination from '../../components/common/Pagination';
 import { useClientes } from '../../hooks/useClientes';
 
@@ -14,6 +15,7 @@ function ClientesPage() {
   const [showForm, setShowForm] = useState(searchParams.get('nuevo') === 'true');
   const [successMsg, setSuccessMsg] = useState('');
   const [page, setPage] = useState(0);
+  const [seleccionado, setSeleccionado] = useState(null);
 
   useEffect(() => {
     fetchClientes(page, 10);
@@ -85,9 +87,10 @@ function ClientesPage() {
       )}
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <ClienteList clientes={clientes} />
+        <ClienteList clientes={clientes} onSelect={setSeleccionado} />
       </div>
       <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      <ClienteDetalle cliente={seleccionado} onClose={() => setSeleccionado(null)} />
     </div>
   );
 }

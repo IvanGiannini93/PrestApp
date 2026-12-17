@@ -65,6 +65,9 @@ app:
     prestamista-por-defecto: ${PRESTAMISTA_POR_DEFECTO:inicial}
   # Enlaces de los mails cuando no hay dominio base (desarrollo); con dominio base van a https://<slug>.<dominio>.
   url-portal: ${APP_URL_PORTAL:http://localhost:5173}
+  # Invitaciones de clientes por enlace o QR (/invitacion/<token>): días hasta que vencen.
+  invitaciones:
+    dias-validez: ${INVITACIONES_DIAS_VALIDEZ:7}
   # Zona horaria del negocio: define "hoy" para vencimientos, mora y reportes.
   zona-horaria: ${APP_ZONA_HORARIA:America/Argentina/Buenos_Aires}
   # Reglas para dar un préstamo (validadas al crear; si un mínimo supera a su máximo, la app no arranca).

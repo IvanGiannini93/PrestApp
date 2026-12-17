@@ -25,3 +25,10 @@ export const getCliente = (id) => api.get(`/clientes/${id}`);
  * @returns {Promise} Cliente creado
  */
 export const createCliente = (data) => api.post('/clientes', data);
+
+/**
+ * Genera un enlace de invitación nuevo para el cliente (anula los anteriores que no usó).
+ * @param {number} id - ID del cliente
+ * @returns {Promise} `{ url, expiraEn }`
+ */
+export const generarInvitacion = (id) => api.post(`/clientes/${id}/invitacion`);

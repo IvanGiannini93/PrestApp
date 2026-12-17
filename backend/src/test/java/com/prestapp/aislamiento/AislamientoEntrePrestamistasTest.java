@@ -61,7 +61,9 @@ class AislamientoEntrePrestamistasTest {
             "POST /api/v1/auth/recuperar-password", "público: busca el usuario solo dentro del prestamista del pedido",
             "POST /api/v1/auth/reset-password", "público: busca el usuario solo dentro del prestamista del pedido",
             "GET /api/v1/prestamistas/{slug}", "público: solo nombre y estado del prestamista, sin datos de negocio",
-            "GET /api/v1/tls/permitido", "público: solo dice si un subdominio existe (ask del on-demand TLS)");
+            "GET /api/v1/tls/permitido", "público: solo dice si un subdominio existe (ask del on-demand TLS)",
+            "GET /api/v1/invitaciones/{token}", "público: el token es la credencial; en otro subdominio no existe (InvitacionesTest)",
+            "POST /api/v1/invitaciones/{token}/aceptar", "público: el token es la credencial; en otro subdominio no existe (InvitacionesTest)");
 
     @MockBean
     private EmailService emailService;
@@ -124,6 +126,12 @@ class AislamientoEntrePrestamistasTest {
     @Aisla("POST /api/v1/clientes/{id}/reenviar-acceso")
     void reenviarElAccesoDeUnClienteDeOtro() throws Exception {
         rechazado(post("/api/v1/clientes/{id}/reenviar-acceso", b.clienteId()).header("Authorization", a.tokenAdmin()));
+    }
+
+    @Test
+    @Aisla("POST /api/v1/clientes/{id}/invitacion")
+    void invitarAUnClienteDeOtro() throws Exception {
+        rechazado(post("/api/v1/clientes/{id}/invitacion", b.clienteId()).header("Authorization", a.tokenAdmin()));
     }
 
     @Test

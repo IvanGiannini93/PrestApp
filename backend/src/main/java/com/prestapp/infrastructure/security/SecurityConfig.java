@@ -56,6 +56,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/reset-password").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/prestamistas/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/tls/permitido").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/invitaciones/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/invitaciones/*/aceptar").permitAll()
                         .requestMatchers("/api/v1/auth/cambiar-password").authenticated()
                         .requestMatchers("/api/v1/auth/perfil").authenticated()
                         .requestMatchers("/api/v1/plataforma/**").hasRole("SUPERADMIN")

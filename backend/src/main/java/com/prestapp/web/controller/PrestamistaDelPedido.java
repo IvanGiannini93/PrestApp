@@ -51,6 +51,16 @@ public class PrestamistaDelPedido {
         return delBody != null ? delBody : porDefecto;
     }
 
+    /**
+     * Solo el subdominio del {@code Host} (sin campo explícito ni prestamista por defecto).
+     *
+     * @param request pedido HTTP
+     * @return slug del subdominio, o {@code null} si el host no tiene (app mobile, localhost)
+     */
+    public String subdominio(HttpServletRequest request) {
+        return subdominio(request.getServerName());
+    }
+
     private String subdominio(String host) {
         if (dominioBase == null || host == null) {
             return null;
