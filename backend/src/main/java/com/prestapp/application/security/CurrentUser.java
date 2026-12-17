@@ -1,5 +1,6 @@
 package com.prestapp.application.security;
 
+import com.prestapp.application.exception.BusinessException;
 import com.prestapp.domain.model.enums.Rol;
 
 /**
@@ -25,6 +26,18 @@ public interface CurrentUser {
      *         prestamista (null solo para un usuario de la plataforma, SUPERADMIN)
      */
     Long prestamistaId();
+
+    /**
+     * @return prestamista del usuario, para operaciones que solo tienen sentido dentro de uno (altas, reportes)
+     * @throws BusinessException si el usuario no pertenece a ningún prestamista
+     */
+    default long prestamistaRequerido() {
+        Long prestamistaId = prestamistaId();
+        if (prestamistaId == null) {
+            throw new BusinessException("El usuario actual no pertenece a ningún prestamista");
+        }
+        return prestamistaId;
+    }
 
     /**
      * @return cliente asociado al usuario (null para el admin)

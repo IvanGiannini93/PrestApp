@@ -4,6 +4,7 @@ import com.prestapp.application.dto.response.CobroSemanalResponse;
 import com.prestapp.application.dto.response.GananciaMensualResponse;
 import com.prestapp.application.dto.response.ProximaCuotaResponse;
 import com.prestapp.application.dto.response.ReporteCobranzaResponse;
+import com.prestapp.application.security.CurrentUser;
 import com.prestapp.domain.model.Cliente;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
@@ -40,6 +41,7 @@ public class ReporteUseCase {
     private final CuotaRepository cuotaRepository;
     private final ReporteRepository reporteRepository;
     private final Clock clock;
+    private final CurrentUser currentUser;
 
     /**
      * Reporte de cobranza de los préstamos vigentes (activos o en mora), con la fecha de hoy como referencia:
@@ -49,7 +51,7 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public ReporteCobranzaResponse generarReporte() {
-        ResumenCobranza resumen = reporteRepository.resumenCobranza(LocalDate.now(clock));
+        ResumenCobranza resumen = reporteRepository.resumenCobranza(currentUser.prestamistaRequerido(), LocalDate.now(clock));
         return ReporteCobranzaResponse.builder()
                 .cantidadPagadas((int) resumen.pagadas().cantidad())
                 .montoPagadas(resumen.pagadas().monto())
@@ -107,7 +109,7 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public Map<String, Long> contadoresPorEstado() {
-        Map<EstadoPrestamo, Long> porEstado = reporteRepository.prestamosPorEstado();
+        Map<EstadoPrestamo, Long> porEstado = reporteRepository.prestamosPorEstado(currentUser.prestamistaRequerido());
         Map<String, Long> contadores = new LinkedHashMap<>();
         for (EstadoPrestamo estado : EstadoPrestamo.values()) {
             contadores.put(estado.name(), porEstado.getOrDefault(estado, 0L));
@@ -124,12 +126,13 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public List<CobroSemanalResponse> cobrosSemanal(int weeks) {
+        long prestamista = currentUser.prestamistaRequerido();
         int semanas = Math.clamp(weeks, 1, MAXIMO_SEMANAS);
         LocalDate inicio = LocalDate.now(clock).minusWeeks(semanas - 1L);
         LocalDate fin = inicio.plusWeeks(semanas).minusDays(1);
 
-        Map<Integer, BigDecimal> cobrado = reporteRepository.cobradoPorSemana(inicio, fin);
-        Map<Integer, BigDecimal> esperado = reporteRepository.esperadoPorSemana(inicio, fin);
+        Map<Integer, BigDecimal> cobrado = reporteRepository.cobradoPorSemana(prestamista, inicio, fin);
+        Map<Integer, BigDecimal> esperado = reporteRepository.esperadoPorSemana(prestamista, inicio, fin);
 
         List<CobroSemanalResponse> resultado = new ArrayList<>();
         BigDecimal acumulado = BigDecimal.ZERO;
@@ -154,11 +157,12 @@ public class ReporteUseCase {
      */
     @Transactional(readOnly = true)
     public List<GananciaMensualResponse> gananciasMensuales() {
+        long prestamista = currentUser.prestamistaRequerido();
         LocalDate mesActual = LocalDate.now(clock).withDayOfMonth(1);
         LocalDate desde = mesActual.minusMonths(MESES_GANANCIAS - 1L);
         LocalDate hasta = mesActual.withDayOfMonth(mesActual.lengthOfMonth());
 
-        Map<LocalDate, IngresoMensual> porMes = reporteRepository.ingresosPorMes(desde, hasta);
+        Map<LocalDate, IngresoMensual> porMes = reporteRepository.ingresosPorMes(prestamista, desde, hasta);
 
         List<GananciaMensualResponse> resultado = new ArrayList<>();
         for (LocalDate mes = desde; !mes.isAfter(mesActual); mes = mes.plusMonths(1)) {

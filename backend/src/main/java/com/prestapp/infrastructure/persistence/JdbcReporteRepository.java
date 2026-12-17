@@ -15,6 +15,10 @@ import java.util.Map;
 
 /**
  * {@link ReporteRepository} con SQL de Postgres: la agregación la hace la base y vuelve una fila por grupo.
+ * <p>
+ * Todas las consultas filtran por prestamista en cada tabla que leen ({@code prestamista_id = :prestamistaId}),
+ * además de Row Level Security: el SQL propio no pasa por el filtro de Hibernate.
+ * </p>
  */
 @Repository
 @RequiredArgsConstructor
@@ -26,7 +30,7 @@ public class JdbcReporteRepository implements ReporteRepository {
      * {@inheritDoc}
      */
     @Override
-    public ResumenCobranza resumenCobranza(LocalDate hoy) {
+    public ResumenCobranza resumenCobranza(long prestamistaId, LocalDate hoy) {
         Map<String, TotalCuotas> totales = new HashMap<>();
         jdbc.query("""
                 SELECT CASE WHEN c.estado = 'PAGADA' THEN 'PAGADAS'
@@ -36,9 +40,10 @@ public class JdbcReporteRepository implements ReporteRepository {
                        SUM(c.monto) AS monto
                 FROM cuotas c
                 JOIN prestamos p ON p.id = c.prestamo_id
-                WHERE p.estado IN ('ACTIVO', 'EN_MORA')
+                WHERE c.prestamista_id = :prestamistaId AND p.prestamista_id = :prestamistaId
+                  AND p.estado IN ('ACTIVO', 'EN_MORA')
                 GROUP BY categoria
-                """, new MapSqlParameterSource("hoy", hoy),
+                """, new MapSqlParameterSource("hoy", hoy).addValue("prestamistaId", prestamistaId),
                 rs -> {
                     totales.put(rs.getString("categoria"),
                             new TotalCuotas(rs.getLong("cantidad"), rs.getBigDecimal("monto")));
@@ -53,9 +58,11 @@ public class JdbcReporteRepository implements ReporteRepository {
      * {@inheritDoc}
      */
     @Override
-    public Map<EstadoPrestamo, Long> prestamosPorEstado() {
+    public Map<EstadoPrestamo, Long> prestamosPorEstado(long prestamistaId) {
         Map<EstadoPrestamo, Long> contadores = new EnumMap<>(EstadoPrestamo.class);
-        jdbc.query("SELECT estado, COUNT(*) AS cantidad FROM prestamos GROUP BY estado",
+        jdbc.query("SELECT estado, COUNT(*) AS cantidad FROM prestamos"
+                        + " WHERE prestamista_id = :prestamistaId GROUP BY estado",
+                new MapSqlParameterSource("prestamistaId", prestamistaId),
                 rs -> {
                     contadores.put(EstadoPrestamo.valueOf(rs.getString("estado")), rs.getLong("cantidad"));
                 });
@@ -66,26 +73,28 @@ public class JdbcReporteRepository implements ReporteRepository {
      * {@inheritDoc}
      */
     @Override
-    public Map<Integer, BigDecimal> cobradoPorSemana(LocalDate desde, LocalDate hasta) {
+    public Map<Integer, BigDecimal> cobradoPorSemana(long prestamistaId, LocalDate desde, LocalDate hasta) {
         return montoPorSemana("""
                 SELECT (pg.fecha_pago - CAST(:desde AS DATE)) / 7 AS semana, SUM(pg.monto) AS monto
                 FROM pagos pg
-                WHERE pg.anulado = FALSE AND pg.fecha_pago BETWEEN :desde AND :hasta
+                WHERE pg.prestamista_id = :prestamistaId
+                  AND pg.anulado = FALSE AND pg.fecha_pago BETWEEN :desde AND :hasta
                 GROUP BY semana
-                """, desde, hasta);
+                """, prestamistaId, desde, hasta);
     }
 
     /**
      * {@inheritDoc}
      */
     @Override
-    public Map<Integer, BigDecimal> esperadoPorSemana(LocalDate desde, LocalDate hasta) {
+    public Map<Integer, BigDecimal> esperadoPorSemana(long prestamistaId, LocalDate desde, LocalDate hasta) {
         return montoPorSemana("""
                 SELECT (c.fecha_vencimiento - CAST(:desde AS DATE)) / 7 AS semana, SUM(c.monto) AS monto
                 FROM cuotas c
-                WHERE c.estado <> 'CANCELADA' AND c.fecha_vencimiento BETWEEN :desde AND :hasta
+                WHERE c.prestamista_id = :prestamistaId
+                  AND c.estado <> 'CANCELADA' AND c.fecha_vencimiento BETWEEN :desde AND :hasta
                 GROUP BY semana
-                """, desde, hasta);
+                """, prestamistaId, desde, hasta);
     }
 
     /**
@@ -95,7 +104,7 @@ public class JdbcReporteRepository implements ReporteRepository {
      * resultado a 2 (mitad hacia arriba), igual que se calculaba en Java.
      */
     @Override
-    public Map<LocalDate, IngresoMensual> ingresosPorMes(LocalDate desde, LocalDate hasta) {
+    public Map<LocalDate, IngresoMensual> ingresosPorMes(long prestamistaId, LocalDate desde, LocalDate hasta) {
         Map<LocalDate, IngresoMensual> ingresos = new HashMap<>();
         jdbc.query("""
                 SELECT CAST(DATE_TRUNC('month', pg.fecha_pago) AS DATE) AS mes,
@@ -104,9 +113,11 @@ public class JdbcReporteRepository implements ReporteRepository {
                 FROM pagos pg
                 JOIN cuotas c ON c.id = pg.cuota_id
                 JOIN prestamos p ON p.id = c.prestamo_id
-                WHERE pg.anulado = FALSE AND pg.fecha_pago BETWEEN :desde AND :hasta
+                WHERE pg.prestamista_id = :prestamistaId AND c.prestamista_id = :prestamistaId
+                  AND p.prestamista_id = :prestamistaId
+                  AND pg.anulado = FALSE AND pg.fecha_pago BETWEEN :desde AND :hasta
                 GROUP BY mes
-                """, rango(desde, hasta),
+                """, rango(prestamistaId, desde, hasta),
                 rs -> {
                     ingresos.put(rs.getObject("mes", LocalDate.class),
                             new IngresoMensual(rs.getBigDecimal("bruto"), rs.getBigDecimal("neto")));
@@ -114,16 +125,17 @@ public class JdbcReporteRepository implements ReporteRepository {
         return ingresos;
     }
 
-    private Map<Integer, BigDecimal> montoPorSemana(String sql, LocalDate desde, LocalDate hasta) {
+    private Map<Integer, BigDecimal> montoPorSemana(String sql, long prestamistaId, LocalDate desde, LocalDate hasta) {
         Map<Integer, BigDecimal> montos = new HashMap<>();
-        jdbc.query(sql, rango(desde, hasta),
+        jdbc.query(sql, rango(prestamistaId, desde, hasta),
                 rs -> {
                     montos.put(rs.getInt("semana"), rs.getBigDecimal("monto"));
                 });
         return montos;
     }
 
-    private static MapSqlParameterSource rango(LocalDate desde, LocalDate hasta) {
-        return new MapSqlParameterSource().addValue("desde", desde).addValue("hasta", hasta);
+    private static MapSqlParameterSource rango(long prestamistaId, LocalDate desde, LocalDate hasta) {
+        return new MapSqlParameterSource().addValue("prestamistaId", prestamistaId)
+                .addValue("desde", desde).addValue("hasta", hasta);
     }
 }
