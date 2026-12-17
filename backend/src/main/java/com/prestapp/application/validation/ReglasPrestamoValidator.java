@@ -1,6 +1,7 @@
 package com.prestapp.application.validation;
 
 import com.prestapp.application.config.ReglasPrestamo;
+import com.prestapp.application.config.ReglasVigentes;
 import com.prestapp.application.dto.request.PrestamoRequest;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
@@ -13,20 +14,21 @@ import java.time.LocalDate;
 import java.util.Locale;
 
 /**
- * Valida un {@link PrestamoRequest} contra {@link ReglasPrestamo} y el {@link Clock}. Spring lo instancia
- * (inyecta las reglas y el reloj). Los campos nulos los rechaza {@code @NotNull} del DTO; acá se saltean.
+ * Valida un {@link PrestamoRequest} contra las {@link ReglasPrestamo} del prestamista actual ({@link ReglasVigentes}) y el
+ * {@link Clock} (su "hoy"). Spring lo instancia (inyecta las reglas y el reloj).
+ * Los campos nulos los rechaza {@code @NotNull} del DTO; acá se saltean.
  */
 public class ReglasPrestamoValidator implements ConstraintValidator<ReglasPrestamoValidas, PrestamoRequest> {
 
-    private final ReglasPrestamo reglas;
+    private final ReglasVigentes reglasVigentes;
     private final Clock clock;
 
     /**
-     * @param reglas reglas configuradas
+     * @param reglasVigentes reglas del prestamista actual
      * @param clock  reloj de la aplicación (zona configurada)
      */
-    public ReglasPrestamoValidator(ReglasPrestamo reglas, Clock clock) {
-        this.reglas = reglas;
+    public ReglasPrestamoValidator(ReglasVigentes reglasVigentes, Clock clock) {
+        this.reglasVigentes = reglasVigentes;
         this.clock = clock;
     }
 
@@ -36,6 +38,7 @@ public class ReglasPrestamoValidator implements ConstraintValidator<ReglasPresta
             return true;
         }
         context.disableDefaultConstraintViolation();
+        ReglasPrestamo reglas = reglasVigentes.actuales();
         boolean valido = true;
 
         BigDecimal monto = request.getMonto();

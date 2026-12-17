@@ -31,7 +31,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
- * La aplicación toma "hoy" del {@link Clock} (acá, uno fijo en el pasado) y las reglas de {@code app.prestamos.*}.
+ * La aplicación toma "hoy" del {@link Clock} (acá, uno fijo en el pasado) y las reglas de la configuración del
+ * prestamista, que al crearlo copia la plantilla {@code app.prestamos.*}.
  * La fecha fija es pasada a propósito: la detección de mora al arrancar no cambia los datos de otros tests.
  */
 @IntegrationTest
@@ -94,16 +95,22 @@ class RelojYReglasTest {
     }
 
     @Test
-    void elMontoMaximoSaleDeLaConfiguracion() throws Exception {
-        crear(datos.crearCliente(), 6000, HOY)
+    void unPrestamistaNuevoCopiaElMontoMaximoDeLaPlantilla() throws Exception {
+        // La plantilla de este contexto (app.prestamos.monto-maximo=5000) se copia al crear el prestamista.
+        String token = datos.nuevoPrestamista().token();
+        crear(token, datos.crearCliente(token), 6000, HOY)
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value("Error de validación"))
                 .andExpect(jsonPath("$.errors").value(hasItem("El monto máximo es 5,000")));
     }
 
     private ResultActions crear(long clienteId, int monto, LocalDate inicio) throws Exception {
+        return crear(tokens.admin(), clienteId, monto, inicio);
+    }
+
+    private ResultActions crear(String token, long clienteId, int monto, LocalDate inicio) throws Exception {
         return mockMvc.perform(post("/api/v1/prestamos")
-                .header("Authorization", tokens.admin())
+                .header("Authorization", token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("""
                         {"clienteId":%d,"monto":%d,"tasaInteres":10,"plazo":3,"frecuencia":"SEMANAL","fechaInicio":"%s","diasGracia":0}

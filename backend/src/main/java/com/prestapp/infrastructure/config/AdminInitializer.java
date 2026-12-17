@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.config;
 
+import com.prestapp.application.service.ConfiguracionPrestamistas;
 import com.prestapp.application.usecase.MoraUseCase;
 import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.model.Usuario;
@@ -29,6 +30,7 @@ public class AdminInitializer implements CommandLineRunner {
     private final UsuarioRepository usuarioRepository;
     private final PrestamistaRepository prestamistaRepository;
     private final MoraUseCase moraUseCase;
+    private final ConfiguracionPrestamistas configuraciones;
     private final PasswordEncoder passwordEncoder;
     private final Clock clock;
 
@@ -49,9 +51,10 @@ public class AdminInitializer implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
-        // Al arrancar no hay usuario: el admin y la mora se revisan en todos los prestamistas.
+        // Al arrancar no hay usuario: el admin, la configuración y la mora se revisan en todos los prestamistas.
         try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.plataforma()) {
             asegurarAdmin();
+            configuraciones.completarFaltantes();
             recalcularEstadosPrestamos();
         }
     }
