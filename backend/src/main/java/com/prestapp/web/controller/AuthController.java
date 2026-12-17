@@ -8,6 +8,7 @@ import com.prestapp.application.dto.response.ApiResponse;
 import com.prestapp.application.dto.response.LoginResponse;
 import com.prestapp.application.dto.response.PerfilResponse;
 import com.prestapp.application.usecase.AuthUseCase;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -28,16 +29,20 @@ import org.springframework.web.bind.annotation.*;
 public class AuthController {
 
     private final AuthUseCase authUseCase;
+    private final PrestamistaDelPedido prestamistaDelPedido;
 
     /**
      * Autentica un usuario y devuelve un token JWT.
      *
      * @param request DTO con credenciales (username y password)
+     * @param http    pedido HTTP: el prestamista sale de su subdominio o del campo {@code prestamista}
      * @return respuesta con token JWT, rol y username
      */
     @PostMapping("/login")
-    public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request) {
-        return ResponseEntity.ok(ApiResponse.success(authUseCase.login(request), "Login exitoso"));
+    public ResponseEntity<ApiResponse<LoginResponse>> login(@Valid @RequestBody LoginRequest request,
+                                                           HttpServletRequest http) {
+        String prestamista = prestamistaDelPedido.slug(http, request.getPrestamista());
+        return ResponseEntity.ok(ApiResponse.success(authUseCase.login(prestamista, request), "Login exitoso"));
     }
 
     /**
@@ -69,13 +74,15 @@ public class AuthController {
      * Envía un código de 6 dígitos al email del usuario.
      *
      * @param request DTO con el username
+     * @param http    pedido HTTP: el prestamista sale de su subdominio o del campo {@code prestamista}
      * @return confirmación (siempre exitosa por seguridad)
      */
     @PostMapping("/recuperar-password")
     public ResponseEntity<ApiResponse<Void>> recuperarPassword(
-            @Valid @RequestBody RecuperarPasswordRequest request) {
+            @Valid @RequestBody RecuperarPasswordRequest request, HttpServletRequest http) {
         try {
-            authUseCase.solicitarRecuperacion(request.getUsername());
+            authUseCase.solicitarRecuperacion(prestamistaDelPedido.slug(http, request.getPrestamista()),
+                    request.getUsername());
         } catch (Exception e) {
             // No revelar si el usuario existe o no
         }
@@ -86,12 +93,13 @@ public class AuthController {
      * Resetea la contraseña usando el código de recuperación.
      *
      * @param request DTO con token y nueva contraseña
+     * @param http    pedido HTTP: el prestamista sale de su subdominio o del campo {@code prestamista}
      * @return confirmación del reset
      */
     @PostMapping("/reset-password")
     public ResponseEntity<ApiResponse<Void>> resetPassword(
-            @Valid @RequestBody ResetPasswordRequest request) {
-        authUseCase.resetearPassword(request.getUsername(), request.getToken(), request.getNewPassword());
+            @Valid @RequestBody ResetPasswordRequest request, HttpServletRequest http) {
+        authUseCase.resetearPassword(prestamistaDelPedido.slug(http, request.getPrestamista()), request.getUsername(), request.getToken(), request.getNewPassword());
         return ResponseEntity.ok(ApiResponse.success(null, "Contraseña restablecida exitosamente"));
     }
 }

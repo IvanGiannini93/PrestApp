@@ -14,14 +14,6 @@ import java.util.Optional;
 public interface UsuarioRepository {
 
     /**
-     * Busca un usuario por su nombre de usuario.
-     *
-     * @param username nombre de usuario a buscar
-     * @return Optional con el usuario encontrado o vacío si no existe
-     */
-    Optional<Usuario> findByUsername(String username);
-
-    /**
      * Persiste un usuario en la base de datos.
      *
      * @param usuario entidad a guardar

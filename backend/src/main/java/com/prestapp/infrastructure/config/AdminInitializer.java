@@ -67,8 +67,11 @@ public class AdminInitializer implements CommandLineRunner {
      */
     public void asegurarAdmin() {
         boolean hayContrasenaInicial = contrasenaInicialAdmin != null && !contrasenaInicialAdmin.isBlank();
+        long prestamistaInicial = prestamistaRepository.findBySlug(Prestamista.SLUG_INICIAL)
+                .orElseThrow(() -> new IllegalStateException("No existe el prestamista inicial (lo crea la migración V20)"))
+                .getId();
 
-        usuarioRepository.findByUsername(ADMIN_USERNAME).ifPresentOrElse(
+        usuarioRepository.findByPrestamistaIdAndUsername(prestamistaInicial, ADMIN_USERNAME).ifPresentOrElse(
                 admin -> {
                     if (!tieneContrasenaPorDefecto(admin)) {
                         return;
@@ -88,10 +91,7 @@ public class AdminInitializer implements CommandLineRunner {
                         return;
                     }
                     Usuario admin = Usuario.builder()
-                            .prestamistaId(prestamistaRepository.findBySlug(Prestamista.SLUG_INICIAL)
-                                    .orElseThrow(() -> new IllegalStateException(
-                                            "No existe el prestamista inicial (lo crea la migración V20)"))
-                                    .getId())
+                            .prestamistaId(prestamistaInicial)
                             .username(ADMIN_USERNAME)
                             .password(passwordEncoder.encode(contrasenaInicialAdmin))
                             .rol(Rol.ADMIN)

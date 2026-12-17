@@ -28,4 +28,10 @@ public class ResetPasswordRequest {
     @NotBlank(message = "La nueva contraseña es obligatoria")
     @Size(min = 6, message = "La nueva contraseña debe tener al menos 6 caracteres")
     private String newPassword;
+
+    /**
+     * Slug del prestamista, para clientes sin subdominio (app mobile). Opcional: en la web sale del subdominio; si
+     * vienen los dos, tienen que coincidir.
+     */
+    private String prestamista;
 }

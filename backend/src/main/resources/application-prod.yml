@@ -20,6 +20,11 @@ spring:
     password: ${MAIL_PASSWORD}
 
 app:
+  tenancy:
+    # Obligatorio en prod: los prestamistas entran por su subdominio de este dominio.
+    dominio-base: ${DOMINIO_BASE}
+    # Sin prestamista por defecto: el login sin subdominio tiene que indicar el slug.
+    prestamista-por-defecto: ""
   jwt:
     secret: ${JWT_SECRET}
   cors:

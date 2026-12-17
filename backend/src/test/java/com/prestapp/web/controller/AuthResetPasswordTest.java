@@ -1,5 +1,6 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.TestDatos;
 import com.prestapp.IntegrationTest;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
@@ -150,6 +151,6 @@ class AuthResetPasswordTest {
     }
 
     private Usuario usuario(String user) {
-        return usuarioRepository.findByUsername(user).orElseThrow();
+        return usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, user).orElseThrow();
     }
 }

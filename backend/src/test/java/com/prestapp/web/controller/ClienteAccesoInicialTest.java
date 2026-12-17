@@ -1,5 +1,6 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.TestDatos;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.prestapp.IntegrationTest;
@@ -71,7 +72,7 @@ class ClienteAccesoInicialTest {
         long clienteId = registrarCliente();
         String temporal = contrasenaEnviada();
 
-        Usuario usuario = usuarioRepository.findByUsername(email).orElseThrow();
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, email).orElseThrow();
         assertThat(passwordEncoder.matches("1155551234", usuario.getPassword())).isFalse();
         assertThat(usuario.getDebeCambiarPassword()).isTrue();
 
@@ -94,7 +95,7 @@ class ClienteAccesoInicialTest {
 
         mockMvc.perform(get("/api/v1/mi-prestamo").header("Authorization", tokenNuevo))
                 .andExpect(status().isOk());
-        assertThat(usuarioRepository.findByUsername(email).orElseThrow().getDebeCambiarPassword()).isFalse();
+        assertThat(usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, email).orElseThrow().getDebeCambiarPassword()).isFalse();
         assertThat(clienteId).isPositive();
     }
 
@@ -103,7 +104,7 @@ class ClienteAccesoInicialTest {
         long clienteId = registrarCliente();
         String primera = contrasenaEnviada();
 
-        Usuario usuario = usuarioRepository.findByUsername(email).orElseThrow();
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, email).orElseThrow();
         usuario.setDebeCambiarPassword(false);
         usuarioRepository.save(usuario);
 
@@ -114,7 +115,7 @@ class ClienteAccesoInicialTest {
                 .andExpect(status().isOk());
         String segunda = contrasenaEnviada();
 
-        Usuario actualizado = usuarioRepository.findByUsername(email).orElseThrow();
+        Usuario actualizado = usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, email).orElseThrow();
         assertThat(segunda).isNotEqualTo(primera);
         assertThat(passwordEncoder.matches(segunda, actualizado.getPassword())).isTrue();
         assertThat(actualizado.getDebeCambiarPassword()).isTrue();

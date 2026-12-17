@@ -53,6 +53,11 @@ spring:
             enable: true
 
 app:
+  # Multi-tenant: el prestamista de un pedido público (login) sale del subdominio de dominio-base, del campo
+  # "prestamista" del request o, si no hay ninguno (localhost en desarrollo), de prestamista-por-defecto.
+  tenancy:
+    dominio-base: ${DOMINIO_BASE:}
+    prestamista-por-defecto: ${PRESTAMISTA_POR_DEFECTO:inicial}
   # Zona horaria del negocio: define "hoy" para vencimientos, mora y reportes.
   zona-horaria: ${APP_ZONA_HORARIA:America/Argentina/Buenos_Aires}
   # Reglas para dar un préstamo (validadas al crear; si un mínimo supera a su máximo, la app no arranca).

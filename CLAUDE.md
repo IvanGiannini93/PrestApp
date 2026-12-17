@@ -50,6 +50,11 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 - `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el admin, o se reemplaza si todavía tiene una contraseña
   por defecto conocida (la de V5 o `admin123`). Una contraseña elegida nunca se pisa. Sin la variable, el arranque solo loguea un error.
   En local, ponela en `application-local.yml`. En tests vale `test-admin-pass`.
+- **Login por prestamista**: el prestamista sale del subdominio (`<slug>.<DOMINIO_BASE>`) o del campo `prestamista` (slug) del
+  body de login y recuperación de contraseña; si vienen los dos, tienen que coincidir. En `localhost` no hay subdominio:
+  se usa `PRESTAMISTA_POR_DEFECTO` (`app.tenancy.prestamista-por-defecto`, default `inicial`, el de V20), así que en
+  desarrollo se entra como siempre. En prod no hay default. En tests `DOMINIO_BASE` es `prestapp.test` (Host
+  `<slug>.prestapp.test`). El subdominio `admin` es el panel de SUPERADMIN y está reservado (V22).
 - **Zona horaria Argentina**: `PrestAppApplication` fija el TZ por defecto en `America/Argentina/Buenos_Aires`. "Hoy" y "ahora" salen del bean `Clock`
   (zona `app.zona-horaria`): inyectarlo y usar `LocalDate.now(clock)`, nunca `LocalDate.now()` sin reloj. En tests, reemplazarlo
   con un `Clock` fijo `@Primary` en una fecha **pasada** (ver `RelojYReglasTest`): la mora del arranque corre con ese reloj sobre la base compartida. En el front, formatear fechas `yyyy-MM-dd` con
