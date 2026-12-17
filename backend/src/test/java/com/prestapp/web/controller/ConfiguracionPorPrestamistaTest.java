@@ -136,6 +136,8 @@ class ConfiguracionPorPrestamistaTest {
     @Test
     void unaZonaHorariaInexistenteSeRechaza() throws Exception {
         guardar(a, 1000, 5000, "Marte/Olympus").andExpect(status().isBadRequest());
+        // Un offset fijo no sigue los cambios de horario: solo regiones IANA.
+        guardar(a, 1000, 5000, "+03:00").andExpect(status().isBadRequest());
     }
 
     @Test

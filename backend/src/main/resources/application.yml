@@ -52,6 +52,11 @@ spring:
           starttls:
             enable: true
 
+logging:
+  pattern:
+    # Agrega el prestamista que se está procesando (MDC de PorCadaPrestamista); vacío fuera de los jobs.
+    level: "%5p%X{prestamista}"
+
 app:
   # Multi-tenant: el prestamista de un pedido público (login) sale del subdominio de dominio-base, del campo
   # "prestamista" del request o, si no hay ninguno (localhost en desarrollo), de prestamista-por-defecto.

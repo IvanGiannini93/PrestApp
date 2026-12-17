@@ -1,12 +1,12 @@
 package com.prestapp.infrastructure.config;
 
 import com.prestapp.application.service.ConfiguracionPrestamistas;
-import com.prestapp.application.usecase.MoraUseCase;
 import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
+import com.prestapp.infrastructure.external.JobsPorPrestamista;
 import com.prestapp.infrastructure.tenant.ContextoPrestamista;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -14,9 +14,6 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
-
-import java.time.LocalDate;
-import java.time.Clock;
 
 /**
  * Inicializador que asegura un usuario admin sin contraseña por defecto
@@ -29,10 +26,9 @@ public class AdminInitializer implements CommandLineRunner {
 
     private final UsuarioRepository usuarioRepository;
     private final PrestamistaRepository prestamistaRepository;
-    private final MoraUseCase moraUseCase;
+    private final JobsPorPrestamista jobs;
     private final ConfiguracionPrestamistas configuraciones;
     private final PasswordEncoder passwordEncoder;
-    private final Clock clock;
 
     static final String ADMIN_USERNAME = "admin";
 
@@ -111,10 +107,10 @@ public class AdminInitializer implements CommandLineRunner {
     }
 
     /**
-     * Recalcula el estado de todos los préstamos activos y en mora
-     * para corregir inconsistencias previas.
+     * Marca la mora y recalcula el estado de los préstamos de cada prestamista activo (con su "hoy"), para corregir
+     * inconsistencias previas.
      */
     private void recalcularEstadosPrestamos() {
-        moraUseCase.actualizarMora(LocalDate.now(clock));
+        jobs.detectarMora();
     }
 }

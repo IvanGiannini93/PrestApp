@@ -60,7 +60,9 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
   con un `Clock` fijo `@Primary` en una fecha **pasada** (ver `RelojYReglasTest`): la mora del arranque corre con ese reloj sobre la base compartida. En el front, formatear fechas `yyyy-MM-dd` con
   `utils/formatters.js#formatDate` y no con `new Date(...)`, porque eso corre la fecha un día.
 - `AdminInitializer` crea el admin y, **al arrancar**, marca cuotas vencidas como `EN_MORA` y recalcula estados de préstamos.
-  `NotificationScheduler` repite la detección de mora a las 00:01 y manda recordatorios a las 08:00.
+  `NotificationScheduler` corre cada hora, prestamista por prestamista (`PorCadaPrestamista`: solo ACTIVOS, cada uno con su
+  contexto, su transacción y su zona): la mora en todos (es idempotente) y los recordatorios en los que son las 8 en su zona.
+  En los tests, llamar a `JobsPorPrestamista` (sin ShedLock) en vez de al scheduler.
 - Migraciones: `backend/src/main/resources/db/migration/V<n>__snake_case.sql`. No se editan las existentes (un hook lo bloquea): crear la siguiente `V<n+1>` (`/nueva-migracion`).
 - Lombok: este proyecto **sí usa Lombok** en entidades, DTOs y servicios. Mantener ese estilo (excepción a la preferencia global).
 
