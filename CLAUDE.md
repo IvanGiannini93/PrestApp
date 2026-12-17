@@ -31,6 +31,9 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 - **Los tests necesitan Docker Desktop levantado**: Testcontainers crea un `postgres:15-alpine` efímero (uno por JVM) y Flyway
   aplica las migraciones reales. No hace falta ninguna base local. Tests de integración nuevos: anotar con `@IntegrationTest`
   (contexto completo + perfil `test` + `MockMvc`). La primera corrida baja la imagen (~3 min).
+  Flyway migra con el superusuario del contenedor y la app se conecta con `prestapp_app`, como en prod (RLS aplica).
+  `application-test.yml` apunta la base a un host inexistente a propósito: si `TestcontainersConfiguration` no se aplica,
+  los tests fallan en vez de migrar la base local. No sacar ese candado.
 - `testcontainers.version` está fijada en el `pom.xml` (1.21.4): la 1.19.x que trae Boot 3.3.0 usa la API 1.32 de Docker y
   Docker Desktop actual responde 400 ("Could not find a valid Docker environment"). No bajarla.
 - El backend usa el puerto **8080**; si otro contenedor lo ocupa (ej. un WordPress local), pararlo o arrancar con `--server.port=8081`
@@ -42,10 +45,16 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
   Si corrés los tests desde el IDE sin Maven, agregá esa opción a la VM.
 - Si sobreescribís `-DargLine` en la línea de comandos, reemplaza al del pom: incluí ahí también `-Duser.timezone=...`.
 - Flyway migra y Hibernate hace `validate` (en runtime y en tests): una entidad sin su migración rompe el arranque y los tests.
+- **Dos usuarios de base**: Flyway migra con el dueño (`DB_USERNAME`) y la app se conecta con `DB_APP_USERNAME` (`prestapp_app`,
+  sin privilegios: Row Level Security le aplica). El callback `db/migration/afterMigrate.sql` lo crea en cada arranque si el dueño
+  tiene CREATEROLE (el usuario de la imagen oficial de Postgres lo tiene); si no, el arranque falla y hay que crearlo una vez a mano:
+  `CREATE ROLE prestapp_app LOGIN PASSWORD 'prestapp_app';`. Si la app se conecta con un usuario que saltea RLS, no arranca
+  (`VerificarUsuarioDeBase`). Una migración que modifique **datos** de `clientes`, `prestamos`, `cuotas`, `pagos` o `usuarios`
+  empieza con `SET app.prestamista_id = '0';` (con RLS forzado, sin eso no ve filas si el dueño no es superusuario).
 - Perfil `local` (`backend/src/main/resources/application-local.yml`, gitignored): credenciales SMTP de Gmail. No se activa solo;
   sin él el arranque funciona igual, pero el envío de mails falla.
 - Variables de entorno: ver `.env.example`. En desarrollo son opcionales (hay defaults en `application.yml`). Con el perfil
-  `prod` (`application-prod.yml`) `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` y `MAIL_*` son
+  `prod` (`application-prod.yml`) `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_APP_USERNAME`, `DB_APP_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` y `MAIL_*` son
   obligatorias: si falta una, la app no arranca. `JWT_SECRET` necesita al menos 32 bytes o la app no arranca.
 - `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el admin, o se reemplaza si todavía tiene una contraseña
   por defecto conocida (la de V5 o `admin123`). Una contraseña elegida nunca se pisa. Sin la variable, el arranque solo loguea un error.
@@ -62,6 +71,7 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 ## Git
 
 - Una rama `PA-XXX` por ticket (siguiente número libre), commits `feat(PA-XXX): ...` / `fix(PA-XXX): ...` en español.
-- Cada ticket es un issue de GitHub (con su milestone); el PR lleva `Closes #N`. El merge lo hace una persona.
+- Cada ticket es un issue de GitHub (con su milestone); el PR lleva `Closes #N`. Los PR se mergean solos (`gh pr merge <n> --auto --merge`) cuando pasan los checks y Claude Review aprueba;
+  los que tocan `.claude/` o `.github/workflows/` esperan la aprobación de una persona.
 - Cada PR lo revisa Claude (`.github/workflows/claude-review.yml`): comenta en línea y aprueba si no hay problemas bloqueantes.
   Nunca aprueba cambios en `.github/workflows/` ni en `.claude/`. Usa el secreto `CLAUDE_CODE_OAUTH_TOKEN` (suscripción Pro).

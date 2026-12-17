@@ -36,9 +36,34 @@ paths: ["**/*.java"]
   `@ReglasPrestamoValidas` en `PrestamoRequest`: no fijar esos límites con anotaciones ni constantes.
 
 ## Multi-tenant
+Aislamiento entre prestamistas en tres capas independientes: filtro de Hibernate, Row Level Security en Postgres y filtro
+explícito en el SQL propio. La suite `AislamientoEntrePrestamistasTest` verifica que cada capa alcanza sola.
 - Toda fila de `clientes`, `prestamos`, `cuotas`, `pagos` y `usuarios` tiene `prestamistaId` (tabla `prestamistas`, V20).
   Al crear, se copia del padre (cliente → préstamo → cuotas → pago; cliente → su usuario); nunca sale del request.
 - La unicidad es por prestamista (documento, email, username): buscar y validar con `...ByPrestamistaIdAnd...`.
+- Prestamista del request: `currentUser.prestamistaRequerido()` (o `prestamistaId()`, null solo para SUPERADMIN), firmado en
+  el token (claim `pid`). Nunca por parámetro.
+- **Filtro de Hibernate**: las 5 entidades tienen `@TenantId` e implementan `PerteneceAPrestamista`. El prestamista de la sesión
+  sale del usuario autenticado o, fuera de un request, de `ContextoPrestamista`. Sin ninguno, todo SQL falla
+  (`ExigirPrestamistaStatementInspector`) en vez de leer todo.
+- `EntityManager.find` no aplica el filtro: `findById` está redefinido con `@Query` JPQL en cada `Jpa*Repository`. Una entidad
+  nueva con prestamista necesita lo mismo, más `@TenantId`, `PerteneceAPrestamista`, su política RLS (migración) y entrar en
+  el snapshot de `AislamientoEntrePrestamistasTest`.
+- **Fuera de un request autenticado** (jobs, arranque, login y recuperación de contraseña): marcar el método del use case con
+  `@OperacionDePlataforma` (cruza prestamistas a propósito) o, en infraestructura, abrir
+  `try (var ambito = ContextoPrestamista.plataforma())` / `ContextoPrestamista.de(id)`. El contexto se abre **antes** de la
+  transacción: la sesión y la conexión toman el prestamista al abrirse, y cambiarlo dentro de una transacción abierta no
+  cambia el de la conexión (un job que recorra prestamistas abre una transacción por prestamista).
+- **RLS**: la app se conecta con `prestapp_app` (sin privilegios); `DataSourceConPrestamista` fija `app.prestamista_id` en cada
+  conexión (`'0'` = plataforma, vacío = sin filas). Una tabla nueva con `prestamista_id` lleva `ENABLE` + `FORCE ROW LEVEL
+  SECURITY` y la política `prestamista_aislado` (ver V21).
+- **SQL propio** (`JdbcTemplate`, consultas nativas): filtrar `prestamista_id = :prestamistaId` en **cada tabla** que lee,
+  además de RLS (ver `JdbcReporteRepository`). Preferir JPQL, que filtra Hibernate.
+- **Endpoint nuevo**: agregar su caso `@Aisla("MÉTODO /ruta")` en `AislamientoEntrePrestamistasTest` (404 sobre recursos de
+  otro prestamista, sin cambios en su base; o listados solo con lo propio). Si no, el test de cobertura falla.
+- Tests: `@IntegrationTest` abre el contexto de plataforma en el hilo del test (para preparar y verificar con repositorios);
+  los requests con token igual se filtran por su usuario. `@SinContextoPorDefecto` prueba sin contexto, como en prod.
+  `TestDatos.nuevoPrestamista()` da un prestamista vacío con el token de su admin.
 
 ## Invariantes de negocio (no romper)
 - Suma de cuotas = monto total (capital × (1 + tasa/100)). Las cuotas se redondean hacia abajo a 2 decimales y **el residuo va a la última**.
@@ -50,7 +75,7 @@ paths: ["**/*.java"]
 - Pagar una cuota ya `PAGADA` se rechaza con 409.
 - Pagos solo por `PagoUseCase`: cada pago deja un registro en `pagos` (medio, usuario); un pago no se borra, se anula con motivo.
   Al pagar o anular se bloquea primero el préstamo y después la cuota (`findByIdParaActualizar`), siempre en ese orden.
-- Usuario del request: solo con `CurrentUser` (`application/security`), inyectado en el use case: `username()`, `rol()`, `clienteId()`.
+- Usuario del request: solo con `CurrentUser` (`application/security`), inyectado en el use case: `username()`, `rol()`, `prestamistaId()`, `clienteId()`.
   Los controllers no leen `@AuthenticationPrincipal`. Portal cliente: todo se filtra por `currentUser.clienteId()`
   en `PortalClienteUseCase`. Nunca recibir el clienteId por parámetro.
 - Login: 5 intentos fallidos bloquean 15 min (`app.security.*`). JWT admin 60 min, cliente 30 min.
