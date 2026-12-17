@@ -45,7 +45,7 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 - Perfil `local` (`backend/src/main/resources/application-local.yml`, gitignored): credenciales SMTP de Gmail. No se activa solo;
   sin él el arranque funciona igual, pero el envío de mails falla.
 - Variables de entorno: ver `.env.example`. En desarrollo son opcionales (hay defaults en `application.yml`). Con el perfil
-  `prod` (`application-prod.yml`) `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` y `MAIL_*` son
+  `prod` (`application-prod.yml`) `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET`, `DOMINIO_BASE` y `MAIL_*` son
   obligatorias: si falta una, la app no arranca. `JWT_SECRET` necesita al menos 32 bytes o la app no arranca.
 - `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el SUPERADMIN (usuario `admin`, sin prestamista; entra por
   `admin.<DOMINIO_BASE>`, o en local por `http://localhost:5173/login?prestamista=admin` (el front manda el slug del `?prestamista=`), y administra prestamistas en `/api/v1/plataforma/prestamistas`), y se reemplaza la del admin heredado

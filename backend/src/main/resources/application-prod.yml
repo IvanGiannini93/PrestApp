@@ -1,5 +1,9 @@
 # Perfil de producción: sin valores por defecto para secretos ni conexiones.
 # Si falta una variable, la app no arranca ("Could not resolve placeholder ...").
+server:
+  # Detrás de Caddy y nginx: respeta X-Forwarded-Proto/For/Host (Tomcat solo los acepta de IPs internas).
+  forward-headers-strategy: native
+
 spring:
   datasource:
     url: ${DB_URL}
@@ -28,4 +32,5 @@ app:
   jwt:
     secret: ${JWT_SECRET}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    # Opcional: vacío = https://<DOMINIO_BASE> y https://*.<DOMINIO_BASE> (admite patrones, separados por coma).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}

@@ -1,39 +1,43 @@
 package com.prestapp.infrastructure.config;
 
-import com.prestapp.IntegrationTest;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.test.context.TestPropertySource;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
 
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.options;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * Los orígenes de CORS salen de {@code app.cors.allowed-origins}.
+ * Orígenes CORS: por patrón de subdominio, sin lista fija de prestamistas.
  */
-@IntegrationTest
-@TestPropertySource(properties = "app.cors.allowed-origins=https://app.ejemplo.com, https://otra.ejemplo.com")
 class CorsConfigTest {
 
-    @Autowired
-    private MockMvc mockMvc;
+    private final CorsConfig config = new CorsConfig();
 
     @Test
-    void permiteLosOrigenesConfigurados() throws Exception {
-        mockMvc.perform(options("/api/v1/auth/login")
-                        .header("Origin", "https://otra.ejemplo.com")
-                        .header("Access-Control-Request-Method", "POST"))
-                .andExpect(status().isOk())
-                .andExpect(header().string("Access-Control-Allow-Origin", "https://otra.ejemplo.com"));
+    void sinOrigenesConfiguradosPermiteElDominioBaseYCualquierSubdominioPorHttps() {
+        CorsConfiguration cors = cors("", "prestapp.com.ar");
+
+        assertThat(cors.checkOrigin("https://prestapp.com.ar")).isNotNull();
+        assertThat(cors.checkOrigin("https://garcia.prestapp.com.ar")).isNotNull();
+        assertThat(cors.checkOrigin("https://nuevo-prestamista.prestapp.com.ar")).isNotNull();
+        assertThat(cors.checkOrigin("http://garcia.prestapp.com.ar")).isNull();
+        assertThat(cors.checkOrigin("https://garcia.prestapp.com.ar.evil.com")).isNull();
+        assertThat(cors.checkOrigin("https://evil.com")).isNull();
     }
 
     @Test
-    void rechazaUnOrigenNoConfigurado() throws Exception {
-        mockMvc.perform(options("/api/v1/auth/login")
-                        .header("Origin", "https://malicioso.com")
-                        .header("Access-Control-Request-Method", "POST"))
-                .andExpect(status().isForbidden());
+    void losOrigenesConfiguradosAdmitenPatronesYReemplazanAlDefault() {
+        CorsConfiguration cors = cors("http://localhost:5173, https://*.otro.com", "prestapp.com.ar");
+
+        assertThat(cors.checkOrigin("http://localhost:5173")).isNotNull();
+        assertThat(cors.checkOrigin("https://a.otro.com")).isNotNull();
+        assertThat(cors.checkOrigin("https://garcia.prestapp.com.ar")).isNull();
+    }
+
+    private CorsConfiguration cors(String origenes, String dominioBase) {
+        CorsConfigurationSource source = config.corsConfigurationSource(origenes, dominioBase);
+        MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/v1/clientes");
+        return source.getCorsConfiguration(request);
     }
 }
