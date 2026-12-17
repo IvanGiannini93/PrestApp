@@ -8,9 +8,11 @@ import com.prestapp.infrastructure.external.NotificationScheduler;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -36,6 +38,9 @@ class SinPrestamistaEnContextoTest {
     @Autowired
     private NotificationScheduler notificationScheduler;
 
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
     @Test
     void leerSinPrestamistaFallaEnVezDeDevolverTodo() {
         assertThatThrownBy(() -> clienteRepository.findAll())
@@ -52,6 +57,11 @@ class SinPrestamistaEnContextoTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"nadie@test.com\"}"))
                 .andExpect(status().isOk());
+    }
+
+    @Test
+    void elSqlPropioSinPrestamistaNoVeFilas() {
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM usuarios", Long.class)).isZero();
     }
 
     @Test

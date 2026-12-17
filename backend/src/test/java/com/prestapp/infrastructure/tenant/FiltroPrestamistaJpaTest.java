@@ -135,11 +135,10 @@ class FiltroPrestamistaJpaTest {
     }
 
     @Test
-    void unaCargaPorIdFueraDeLosRepositoriosTambienFallaConElPrestamistaDeOtro() {
+    void unaCargaPorIdFueraDeLosRepositoriosNoTraeLaFilaDeOtro() {
         long clienteA = prestamoDeA.get("clienteId").asLong();
         try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.de(prestamistaB)) {
-            assertThatThrownBy(() -> entityManager.find(Cliente.class, clienteA))
-                    .hasStackTraceContaining("de otro prestamista");
+            assertThat(entityManager.find(Cliente.class, clienteA)).isNull();
         }
     }
 
