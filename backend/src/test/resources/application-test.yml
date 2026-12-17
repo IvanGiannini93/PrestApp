@@ -1,11 +1,15 @@
-# La conexión a la base la provee Testcontainers (TestcontainersConfiguration + @ServiceConnection).
+# La conexión a la base la provee Testcontainers (TestcontainersConfiguration): la app con su usuario, Flyway con el dueño.
 spring:
+  # Candado: si TestcontainersConfiguration no se aplicara, los tests fallan en vez de usar la base local.
+  datasource:
+    url: jdbc:postgresql://testcontainers-no-configurado:5432/ninguna
   jpa:
     hibernate:
       ddl-auto: validate
 
   flyway:
     enabled: true
+    url: jdbc:postgresql://testcontainers-no-configurado:5432/ninguna
 
   mail:
     host: localhost

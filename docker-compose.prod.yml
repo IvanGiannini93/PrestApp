@@ -31,6 +31,8 @@ services:
       DB_URL: jdbc:postgresql://db:5432/prestapp?currentSchema=public
       DB_USERNAME: ${DB_USERNAME}
       DB_PASSWORD: ${DB_PASSWORD}
+      DB_APP_USERNAME: ${DB_APP_USERNAME:-prestapp_app}
+      DB_APP_PASSWORD: ${DB_APP_PASSWORD:?Falta DB_APP_PASSWORD en .env}
       JWT_SECRET: ${JWT_SECRET:?Falta JWT_SECRET en .env}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?Falta CORS_ALLOWED_ORIGINS en .env}
       MAIL_HOST: ${MAIL_HOST:?Falta MAIL_HOST en .env}

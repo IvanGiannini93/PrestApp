@@ -18,6 +18,10 @@ docker compose -f docker-compose.prod.yml ps        # los tres en "healthy"
 ```
 
 - `JWT_SECRET`: `openssl rand -base64 48`.
+- Base de datos: dos usuarios. `DB_USERNAME` / `DB_PASSWORD` es el dueño del esquema (en este compose, el superusuario del
+  contenedor): solo lo usa Flyway para migrar. La app se conecta con `DB_APP_USERNAME` / `DB_APP_PASSWORD`, un usuario sin
+  privilegios que Flyway crea solo al arrancar, al que le aplica Row Level Security (aislamiento entre prestamistas).
+  Si la app se conectara con el dueño, no arranca.
 - `ADMIN_INITIAL_PASSWORD`: crea el usuario `admin` con esa contraseña. Después de entrar, cambiala desde la app.
 - `CORS_ALLOWED_ORIGINS`: la URL pública (`https://prestamos.tudominio.com`). Como el front y la API salen por el
   mismo origen (nginx), en la práctica casi no se usa, pero es obligatoria.
@@ -54,6 +58,9 @@ docker compose -f docker-compose.prod.yml up -d --build
 Flyway aplica las migraciones nuevas al arrancar el backend. **Antes de actualizar, hacé un backup** (abajo).
 
 ## Backups de Postgres
+
+Los backups se hacen con el dueño (`DB_USERNAME`, superusuario): ve todas las filas aunque las tablas tengan Row Level Security.
+Un usuario que no sea superusuario ni el dueño saca un dump incompleto o falla.
 
 Backup (comprimido, con fecha):
 ```bash
