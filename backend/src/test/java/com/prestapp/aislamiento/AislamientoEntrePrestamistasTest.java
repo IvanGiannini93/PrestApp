@@ -60,7 +60,8 @@ class AislamientoEntrePrestamistasTest {
             "POST /api/v1/auth/login", "público: busca el usuario solo dentro del prestamista del subdominio o slug",
             "POST /api/v1/auth/recuperar-password", "público: busca el usuario solo dentro del prestamista del pedido",
             "POST /api/v1/auth/reset-password", "público: busca el usuario solo dentro del prestamista del pedido",
-            "GET /api/v1/prestamistas/{slug}", "público: solo nombre y estado del prestamista, sin datos de negocio");
+            "GET /api/v1/prestamistas/{slug}", "público: solo nombre y estado del prestamista, sin datos de negocio",
+            "GET /api/v1/tls/permitido", "público: solo dice si un subdominio existe (ask del on-demand TLS)");
 
     @MockBean
     private EmailService emailService;
