@@ -55,11 +55,11 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class AislamientoEntrePrestamistasTest {
 
-    /** Endpoints sin usuario autenticado (su aislamiento por prestamista lo prueba LoginPorPrestamistaTest). */
     /** Tablas con datos de un prestamista: entran en el snapshot y llevan RLS (lo verifica {@link #todaTablaConPrestamistaEstaCubierta}). */
     private static final List<String> TABLAS_CON_PRESTAMISTA = List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios",
             "configuracion_prestamista", "invitaciones");
 
+    /** Endpoints sin usuario autenticado (su aislamiento por prestamista lo prueba LoginPorPrestamistaTest). */
     private static final Map<String, String> PUBLICOS = Map.of(
             "POST /api/v1/auth/login", "público: busca el usuario solo dentro del prestamista del subdominio o slug",
             "POST /api/v1/auth/recuperar-password", "público: busca el usuario solo dentro del prestamista del pedido",
