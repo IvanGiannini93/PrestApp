@@ -15,6 +15,7 @@ import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.application.port.EmisorTokens;
 import com.prestapp.application.port.EnvioMail;
+import com.prestapp.application.service.ConfiguracionPrestamistas;
 import com.prestapp.application.service.MailsDelPrestamista;
 import com.prestapp.application.exception.AuthenticationFailedException;
 import com.prestapp.application.exception.BusinessException;
@@ -52,6 +53,7 @@ public class AuthUseCase {
     private final PasswordEncoder passwordEncoder;
     private final EnvioMail envioMail;
     private final MailsDelPrestamista mails;
+    private final ConfiguracionPrestamistas configuraciones;
     private final LoginAttemptService loginAttemptService;
     private final CurrentUser currentUser;
     private final Clock clock;
@@ -130,6 +132,8 @@ public class AuthUseCase {
                 .username(usuario.getUsername())
                 .displayName(obtenerDisplayName(usuario))
                 .debeCambiarPassword(debeCambiar)
+                .prestamista(usuario.getPrestamistaId() == null ? null
+                        : configuraciones.de(usuario.getPrestamistaId()).nombreVisible())
                 .build();
     }
 

@@ -56,7 +56,8 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 - **Login por prestamista**: el prestamista sale del subdominio (`<slug>.<DOMINIO_BASE>`) o del campo `prestamista` (slug) del
   body de login y recuperación de contraseña; si vienen los dos, tienen que coincidir. En `localhost` no hay subdominio:
   se usa `PRESTAMISTA_POR_DEFECTO` (`app.tenancy.prestamista-por-defecto`, default `inicial`, el de V20), así que en
-  desarrollo se entra como siempre. En prod no hay default. En tests `DOMINIO_BASE` es `prestapp.test` (Host
+  desarrollo se entra como siempre. Para entrar a otro prestamista sin subdominio: `http://localhost:5173/login?prestamista=<slug>`
+  (el front lo recuerda en la pestaña y lo manda en login y recuperación; `utils/prestamista.js`). En prod no hay default. En tests `DOMINIO_BASE` es `prestapp.test` (Host
   `<slug>.prestapp.test`). El subdominio `admin` es el panel de SUPERADMIN y está reservado (V22).
 - **Zona horaria Argentina**: `PrestAppApplication` fija el TZ por defecto en `America/Argentina/Buenos_Aires`. "Hoy" y "ahora" salen del bean `Clock`
   (`RelojPorPrestamista`: zona del prestamista vigente, de su configuración; sin prestamista, `app.zona-horaria`): inyectarlo y usar `LocalDate.now(clock)`, nunca `LocalDate.now()` sin reloj. En tests, reemplazarlo
