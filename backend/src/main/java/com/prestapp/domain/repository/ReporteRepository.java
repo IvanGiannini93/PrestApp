@@ -26,34 +26,39 @@ public interface ReporteRepository {
     }
 
     /**
+     * @param prestamistaId prestamista cuyos datos se suman (todo el SQL filtra por él, además de RLS)
      * @param hoy fecha de referencia: impaga con vencimiento anterior = vencida; desde hoy = pendiente
      * @return resumen de cobranza
      */
-    ResumenCobranza resumenCobranza(LocalDate hoy);
+    ResumenCobranza resumenCobranza(long prestamistaId, LocalDate hoy);
 
     /**
+     * @param prestamistaId prestamista cuyos datos se cuentan
      * @return cantidad de préstamos por estado (los estados sin préstamos no aparecen)
      */
-    Map<EstadoPrestamo, Long> prestamosPorEstado();
+    Map<EstadoPrestamo, Long> prestamosPorEstado(long prestamistaId);
 
     /**
      * Pagos vigentes por semana, contando semanas de 7 días desde {@code desde}.
      *
+     * @param prestamistaId prestamista cuyos pagos se suman
      * @return número de semana (0 = la que empieza en {@code desde}) → monto cobrado
      */
-    Map<Integer, BigDecimal> cobradoPorSemana(LocalDate desde, LocalDate hasta);
+    Map<Integer, BigDecimal> cobradoPorSemana(long prestamistaId, LocalDate desde, LocalDate hasta);
 
     /**
      * Cuotas no canceladas por semana de vencimiento, contando semanas de 7 días desde {@code desde}.
      *
+     * @param prestamistaId prestamista cuyas cuotas se suman
      * @return número de semana → monto que vence
      */
-    Map<Integer, BigDecimal> esperadoPorSemana(LocalDate desde, LocalDate hasta);
+    Map<Integer, BigDecimal> esperadoPorSemana(long prestamistaId, LocalDate desde, LocalDate hasta);
 
     /**
      * Pagos vigentes por mes, de préstamos en cualquier estado.
      *
+     * @param prestamistaId prestamista cuyos pagos se suman
      * @return primer día del mes → ingresos del mes
      */
-    Map<LocalDate, IngresoMensual> ingresosPorMes(LocalDate desde, LocalDate hasta);
+    Map<LocalDate, IngresoMensual> ingresosPorMes(long prestamistaId, LocalDate desde, LocalDate hasta);
 }

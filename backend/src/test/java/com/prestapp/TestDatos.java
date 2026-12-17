@@ -2,6 +2,12 @@ package com.prestapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.prestapp.domain.model.Prestamista;
+import com.prestapp.domain.model.Usuario;
+import com.prestapp.domain.model.enums.Rol;
+import com.prestapp.domain.repository.PrestamistaRepository;
+import com.prestapp.domain.repository.UsuarioRepository;
+import com.prestapp.infrastructure.security.JwtTokenProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -17,6 +23,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Alta de clientes y préstamos por la API, para los tests que necesitan datos de negocio.
+ * <p>
+ * Por defecto, como admin del prestamista inicial; {@link #nuevoPrestamista()} da un prestamista nuevo (sin datos)
+ * con el token de su admin, y los métodos con token crean como ese admin.
+ * </p>
  * Los tests que lo usan deben mockear {@code EmailService} (el alta de cliente manda un mail).
  */
 @Component
@@ -24,6 +34,15 @@ public class TestDatos {
 
     /** Prestamista que crea la migración V20 (el primero, id 1): el de los admins de los tests. */
     public static final long PRESTAMISTA_INICIAL = 1L;
+
+    /**
+     * Prestamista creado para un test.
+     *
+     * @param id    ID del prestamista
+     * @param token header {@code Authorization} de su admin
+     */
+    public record OtroPrestamista(long id, String token) {
+    }
 
     @Autowired
     private MockMvc mockMvc;
@@ -34,17 +53,54 @@ public class TestDatos {
     @Autowired
     private TestTokens tokens;
 
+    @Autowired
+    private PrestamistaRepository prestamistaRepository;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private JwtTokenProvider jwtTokenProvider;
+
+    /**
+     * Crea un prestamista nuevo, sin datos, con un admin. Necesita el contexto de plataforma
+     * ({@code @IntegrationTest} lo abre por defecto).
+     *
+     * @return prestamista y token de su admin
+     */
+    public OtroPrestamista nuevoPrestamista() {
+        String unico = UUID.randomUUID().toString().substring(0, 8);
+        long id = prestamistaRepository.save(Prestamista.builder()
+                .nombre("Prestamista " + unico).slug("p-" + unico).build()).getId();
+        Usuario admin = usuarioRepository.save(Usuario.builder()
+                .prestamistaId(id).username("admin-" + unico).password("sin-login").rol(Rol.ADMIN)
+                .build());
+        String token = jwtTokenProvider.generateToken(admin.getUsername(), Rol.ADMIN, id, null, false,
+                admin.getCredencialesVersion());
+        return new OtroPrestamista(id, "Bearer " + token);
+    }
+
     /**
      * Crea un cliente nuevo.
      *
      * @return ID del cliente
      */
     public long crearCliente() throws Exception {
+        return crearCliente(tokens.admin());
+    }
+
+    /**
+     * Crea un cliente nuevo como el admin del token.
+     *
+     * @param token header {@code Authorization} del admin
+     * @return ID del cliente
+     */
+    public long crearCliente(String token) throws Exception {
         String unico = UUID.randomUUID().toString().substring(0, 8);
         String body = """
                 {"nombre":"Test","apellido":"Datos","documento":"%s","telefono":"1100000000","email":"td-%s@test.com"}
                 """.formatted(unico, unico);
-        return postAdmin("/api/v1/clientes", body).at("/data/id").asLong();
+        return enviar(token, "/api/v1/clientes", body).at("/data/id").asLong();
     }
 
     /**
@@ -56,11 +112,24 @@ public class TestDatos {
      * @return préstamo creado (campo {@code data} de la respuesta), con sus cuotas
      */
     public JsonNode crearPrestamo(int monto, int tasa, int cuotas) throws Exception {
+        return crearPrestamo(tokens.admin(), monto, tasa, cuotas);
+    }
+
+    /**
+     * Como {@link #crearPrestamo(int, int, int)}, como el admin del token.
+     *
+     * @param token  header {@code Authorization} del admin
+     * @param monto  capital
+     * @param tasa   tasa de interés en porcentaje
+     * @param cuotas cantidad de cuotas
+     * @return préstamo creado (campo {@code data} de la respuesta), con sus cuotas
+     */
+    public JsonNode crearPrestamo(String token, int monto, int tasa, int cuotas) throws Exception {
         LocalDate inicio = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).plusDays(7);
         String body = """
                 {"clienteId":%d,"monto":%d,"tasaInteres":%d,"plazo":%d,"frecuencia":"SEMANAL","fechaInicio":"%s","diasGracia":0}
-                """.formatted(crearCliente(), monto, tasa, cuotas, inicio);
-        return postAdmin("/api/v1/prestamos", body).get("data");
+                """.formatted(crearCliente(token), monto, tasa, cuotas, inicio);
+        return enviar(token, "/api/v1/prestamos", body).get("data");
     }
 
     /**
@@ -84,12 +153,23 @@ public class TestDatos {
      * @return pago registrado (campo {@code data} de la respuesta)
      */
     public JsonNode pagar(long cuotaId) throws Exception {
-        return postAdmin("/api/v1/cuotas/" + cuotaId + "/pagos", "{\"medioPago\":\"EFECTIVO\"}").get("data");
+        return pagar(tokens.admin(), cuotaId);
     }
 
-    private JsonNode postAdmin(String url, String body) throws Exception {
+    /**
+     * Paga una cuota en efectivo como el admin del token.
+     *
+     * @param token   header {@code Authorization} del admin
+     * @param cuotaId ID de la cuota
+     * @return pago registrado (campo {@code data} de la respuesta)
+     */
+    public JsonNode pagar(String token, long cuotaId) throws Exception {
+        return enviar(token, "/api/v1/cuotas/" + cuotaId + "/pagos", "{\"medioPago\":\"EFECTIVO\"}").get("data");
+    }
+
+    private JsonNode enviar(String token, String url, String body) throws Exception {
         String respuesta = mockMvc.perform(post(url)
-                        .header("Authorization", tokens.admin())
+                        .header("Authorization", token)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isCreated())

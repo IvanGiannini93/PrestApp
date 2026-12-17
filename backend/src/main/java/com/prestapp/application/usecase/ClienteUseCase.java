@@ -62,7 +62,7 @@ public class ClienteUseCase {
      */
     @Transactional
     public ClienteResponse registrar(ClienteRequest request) {
-        Long prestamistaId = prestamistaActual();
+        Long prestamistaId = currentUser.prestamistaRequerido();
 
         if (clienteRepository.existsByPrestamistaIdAndDocumento(prestamistaId, request.getDocumento())) {
             throw new DuplicateResourceException(
@@ -177,17 +177,6 @@ public class ClienteUseCase {
         usuario.setDebeCambiarPassword(true);
         usuarioRepository.save(usuario);
         enviarCredenciales(usuario.getUsername(), password);
-    }
-
-    /**
-     * Prestamista del usuario que hace el request (firmado en su token): los clientes nuevos quedan a su nombre.
-     */
-    private Long prestamistaActual() {
-        Long prestamistaId = currentUser.prestamistaId();
-        if (prestamistaId == null) {
-            throw new BusinessException("El usuario actual no pertenece a ningún prestamista");
-        }
-        return prestamistaId;
     }
 
     /**
