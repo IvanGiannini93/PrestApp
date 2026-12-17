@@ -10,6 +10,7 @@ import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.infrastructure.security.JwtTokenProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -35,13 +36,17 @@ public class TestDatos {
     /** Prestamista que crea la migración V20 (el primero, id 1): el de los admins de los tests. */
     public static final long PRESTAMISTA_INICIAL = 1L;
 
+    /** Contraseña de los admins de {@link #nuevoPrestamista()}. */
+    public static final String PASSWORD_ADMIN = "clave-admin-test";
+
     /**
      * Prestamista creado para un test.
      *
-     * @param id    ID del prestamista
-     * @param token header {@code Authorization} de su admin
+     * @param id            ID del prestamista
+     * @param usernameAdmin usuario de su admin (contraseña {@link #PASSWORD_ADMIN})
+     * @param token         header {@code Authorization} de su admin
      */
-    public record OtroPrestamista(long id, String token) {
+    public record OtroPrestamista(long id, String usernameAdmin, String token) {
     }
 
     @Autowired
@@ -62,6 +67,9 @@ public class TestDatos {
     @Autowired
     private JwtTokenProvider jwtTokenProvider;
 
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
     /**
      * Crea un prestamista nuevo, sin datos, con un admin. Necesita el contexto de plataforma
      * ({@code @IntegrationTest} lo abre por defecto).
@@ -69,15 +77,26 @@ public class TestDatos {
      * @return prestamista y token de su admin
      */
     public OtroPrestamista nuevoPrestamista() {
+        return nuevoPrestamista("admin-" + UUID.randomUUID().toString().substring(0, 8));
+    }
+
+    /**
+     * Como {@link #nuevoPrestamista()}, con el usuario del admin elegido (la unicidad es por prestamista: puede
+     * repetir el de otro).
+     *
+     * @param usernameAdmin usuario del admin
+     * @return prestamista y token de su admin
+     */
+    public OtroPrestamista nuevoPrestamista(String usernameAdmin) {
         String unico = UUID.randomUUID().toString().substring(0, 8);
         long id = prestamistaRepository.save(Prestamista.builder()
                 .nombre("Prestamista " + unico).slug("p-" + unico).build()).getId();
         Usuario admin = usuarioRepository.save(Usuario.builder()
-                .prestamistaId(id).username("admin-" + unico).password("sin-login").rol(Rol.ADMIN)
+                .prestamistaId(id).username(usernameAdmin).password(passwordEncoder.encode(PASSWORD_ADMIN)).rol(Rol.ADMIN)
                 .build());
         String token = jwtTokenProvider.generateToken(admin.getUsername(), Rol.ADMIN, id, null, false,
                 admin.getCredencialesVersion());
-        return new OtroPrestamista(id, "Bearer " + token);
+        return new OtroPrestamista(id, usernameAdmin, "Bearer " + token);
     }
 
     /**
