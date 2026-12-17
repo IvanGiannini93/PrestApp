@@ -25,7 +25,7 @@ import static org.mockito.Mockito.when;
 class RecordatoriosJobTest {
 
     @Autowired
-    private NotificationScheduler scheduler;
+    private JobsPorPrestamista jobs;
 
     @Autowired
     private TestDatos datos;
@@ -44,10 +44,9 @@ class RecordatoriosJobTest {
         jdbcTemplate.update("UPDATE cuotas SET fecha_vencimiento = ? WHERE id = ?", maniana, cuotaId);
         String email = jdbcTemplate.queryForObject("SELECT email FROM clientes WHERE id = ?", String.class,
                 prestamo.get("clienteId").asLong());
-        jdbcTemplate.update("DELETE FROM shedlock WHERE name = 'enviarRecordatorios'");
         when(emailService.sendEmail(anyString(), anyString(), anyString())).thenReturn(true);
 
-        scheduler.enviarRecordatorios();
+        jobs.enviarRecordatorios(todos -> true);
 
         verify(emailService).sendEmail(eq(email), anyString(), contains("Test"));
     }

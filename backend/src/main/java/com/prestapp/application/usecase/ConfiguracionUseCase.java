@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.time.DateTimeException;
 import java.time.ZoneId;
 
 /**
@@ -75,12 +74,13 @@ public class ConfiguracionUseCase {
         }
     }
 
+    /** Solo regiones IANA (no offsets fijos como +03:00, que no siguen cambios de horario). */
     private static ZoneId zona(String zonaHoraria) {
-        try {
-            return ZoneId.of(zonaHoraria.trim());
-        } catch (DateTimeException e) {
+        String id = zonaHoraria.trim();
+        if (!ZoneId.getAvailableZoneIds().contains(id)) {
             throw new BusinessException("La zona horaria '" + zonaHoraria + "' no existe (ej. America/Argentina/Buenos_Aires)");
         }
+        return ZoneId.of(id);
     }
 
     private static ConfiguracionResponse toResponse(ConfiguracionPrestamista c) {

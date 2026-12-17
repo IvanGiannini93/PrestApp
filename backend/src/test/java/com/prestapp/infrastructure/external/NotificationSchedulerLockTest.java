@@ -38,6 +38,9 @@ class NotificationSchedulerLockTest {
     void dosEjecucionesSimultaneasDelJobDeMoraProcesanUnaSolaVez() throws Exception {
         jdbcTemplate.update("DELETE FROM shedlock WHERE name = 'detectarMora'");
         clearInvocations(moraUseCase);
+        // Una pasada llama a la mora una vez por prestamista activo; dos pasadas simultáneas, el doble.
+        int activos = jdbcTemplate.queryForObject(
+                "SELECT count(*) FROM prestamistas WHERE estado = 'ACTIVO'", Integer.class);
         when(moraUseCase.actualizarMora(any(LocalDate.class))).thenAnswer(inv -> {
             Thread.sleep(1500);
             return 0;
@@ -55,7 +58,7 @@ class NotificationSchedulerLockTest {
             pool.shutdown();
         }
 
-        verify(moraUseCase, times(1)).actualizarMora(any(LocalDate.class));
+        verify(moraUseCase, times(activos)).actualizarMora(any(LocalDate.class));
     }
 
     private void esperarYCorrer(CountDownLatch largada) {
