@@ -1,0 +1,372 @@
+package com.prestapp.aislamiento;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.prestapp.IntegrationTest;
+import com.prestapp.TestDatos;
+import com.prestapp.TestDatos.OtroPrestamista;
+import com.prestapp.domain.model.Usuario;
+import com.prestapp.domain.model.enums.Rol;
+import com.prestapp.domain.repository.UsuarioRepository;
+import com.prestapp.infrastructure.external.EmailService;
+import com.prestapp.infrastructure.security.JwtTokenProvider;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.RequestBuilder;
+import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
+
+import java.lang.annotation.ElementType;
+import java.lang.annotation.Repeatable;
+import java.lang.annotation.Retention;
+import java.lang.annotation.RetentionPolicy;
+import java.lang.annotation.Target;
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+/**
+ * Red de seguridad del multi-tenant: autenticado como el prestamista A (admin o cliente), ningún endpoint deja ver
+ * ni tocar datos del prestamista B. Un recurso de otro prestamista responde 404 (no 403: no se revela que existe) y
+ * la base de B queda igual.
+ * <p>
+ * Cada endpoint de la API tiene su caso, marcado con {@link Aisla}. {@link #todoEndpointTieneSuCasoDeAislamiento()}
+ * falla si aparece un endpoint nuevo sin caso: agregá uno (o, si es público y no lee datos de un prestamista,
+ * sumalo a {@link #PUBLICOS} con el motivo).
+ * </p>
+ */
+@IntegrationTest
+class AislamientoEntrePrestamistasTest {
+
+    /** Endpoints sin usuario autenticado: no hay prestamista que aislar (hasta #71, que los resuelve por slug). */
+    private static final Map<String, String> PUBLICOS = Map.of(
+            "POST /api/v1/auth/login", "público: el usuario todavía no tiene prestamista (#71)",
+            "POST /api/v1/auth/recuperar-password", "público: responde igual exista o no el usuario (#71)",
+            "POST /api/v1/auth/reset-password", "público: autorizado por el token del mail, no por el prestamista (#71)");
+
+    @MockBean
+    private EmailService emailService;
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private TestDatos datos;
+
+    @Autowired
+    private JdbcTemplate jdbcTemplate;
+
+    @Autowired
+    private UsuarioRepository usuarioRepository;
+
+    @Autowired
+    private JwtTokenProvider jwtTokenProvider;
+
+    @Autowired
+    @Qualifier("requestMappingHandlerMapping")
+    private RequestMappingHandlerMapping handlerMapping;
+
+    private Fixture a;
+    private Fixture b;
+
+    /**
+     * Datos de negocio de un prestamista: un cliente con su usuario del portal y un préstamo de 3 cuotas con la
+     * primera pagada.
+     */
+    private record Fixture(OtroPrestamista prestamista, long clienteId, String documento, String email,
+                           String tokenCliente, long prestamoId, long cuotaPagadaId, long cuotaImpagaId,
+                           long pagoId) {
+
+        String tokenAdmin() {
+            return prestamista.token();
+        }
+    }
+
+    @BeforeEach
+    void dosPrestamistasConDatos() throws Exception {
+        // Mismo usuario admin en los dos: la unicidad es por prestamista.
+        String usernameAdmin = "admin-" + UUID.randomUUID().toString().substring(0, 8);
+        a = cargar(datos.nuevoPrestamista(usernameAdmin));
+        b = cargar(datos.nuevoPrestamista(usernameAdmin));
+    }
+
+    // ----- Clientes ---------------------------------------------------------------------------------------------
+
+    @Test
+    @Aisla("GET /api/v1/clientes/{id}")
+    void verUnClienteDeOtro() throws Exception {
+        rechazado(get("/api/v1/clientes/{id}", b.clienteId()).header("Authorization", a.tokenAdmin()));
+    }
+
+    @Test
+    @Aisla("POST /api/v1/clientes/{id}/reenviar-acceso")
+    void reenviarElAccesoDeUnClienteDeOtro() throws Exception {
+        rechazado(post("/api/v1/clientes/{id}/reenviar-acceso", b.clienteId()).header("Authorization", a.tokenAdmin()));
+    }
+
+    @Test
+    @Aisla("GET /api/v1/clientes")
+    void listarClientesSoloTraeLosPropios() throws Exception {
+        JsonNode pagina = leer(get("/api/v1/clientes").param("size", "100"), a.tokenAdmin());
+        assertThat(ids(pagina.get("content"))).containsExactly(a.clienteId());
+    }
+
+    @Test
+    @Aisla("POST /api/v1/clientes")
+    void darDeAltaUnClienteConElDocumentoYEmailDeUnoDeOtroNoChocaNiLoToca() throws Exception {
+        String antes = snapshot(b);
+        String body = """
+                {"nombre":"Otro","apellido":"Cliente","documento":"%s","telefono":"1100000000","email":"%s"}
+                """.formatted(b.documento(), b.email());
+        mockMvc.perform(post("/api/v1/clientes").header("Authorization", a.tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON).content(body))
+                .andExpect(status().isCreated());
+        assertThat(snapshot(b)).isEqualTo(antes);
+    }
+
+    // ----- Préstamos --------------------------------------------------------------------------------------------
+
+    @Test
+    @Aisla("POST /api/v1/prestamos")
+    void crearUnPrestamoParaUnClienteDeOtro() throws Exception {
+        String body = """
+                {"clienteId":%d,"monto":1000,"tasaInteres":10,"plazo":2,"frecuencia":"SEMANAL","fechaInicio":"2030-01-07","diasGracia":0}
+                """.formatted(b.clienteId());
+        rechazado(post("/api/v1/prestamos").header("Authorization", a.tokenAdmin())
+                .contentType(MediaType.APPLICATION_JSON).content(body));
+    }
+
+    @Test
+    @Aisla("GET /api/v1/prestamos/{id}")
+    void verUnPrestamoDeOtro() throws Exception {
+        rechazado(get("/api/v1/prestamos/{id}", b.prestamoId()).header("Authorization", a.tokenAdmin()));
+    }
+
+    @Test
+    @Aisla("PATCH /api/v1/prestamos/{id}/cancelar")
+    void cancelarUnPrestamoDeOtro() throws Exception {
+        rechazado(patch("/api/v1/prestamos/{id}/cancelar", b.prestamoId()).header("Authorization", a.tokenAdmin()));
+    }
+
+    @Test
+    @Aisla("GET /api/v1/prestamos")
+    void listarYBuscarPrestamosSoloTraeLosPropios() throws Exception {
+        JsonNode todos = leer(get("/api/v1/prestamos").param("estado", "TODOS").param("size", "100"), a.tokenAdmin());
+        assertThat(ids(todos.get("content"))).containsExactly(a.prestamoId());
+
+        JsonNode porDocumento = leer(get("/api/v1/prestamos").param("estado", "TODOS")
+                .param("documento", b.documento()), a.tokenAdmin());
+        assertThat(porDocumento.get("content")).isEmpty();
+    }
+
+    // ----- Pagos ------------------------------------------------------------------------------------------------
+
+    @Test
+    @Aisla("POST /api/v1/cuotas/{cuotaId}/pagos")
+    void pagarUnaCuotaDeOtro() throws Exception {
+        rechazado(post("/api/v1/cuotas/{id}/pagos", b.cuotaImpagaId()).header("Authorization", a.tokenAdmin())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"medioPago\":\"EFECTIVO\"}"));
+    }
+
+    @Test
+    @Aisla("POST /api/v1/pagos/{pagoId}/anular")
+    void anularUnPagoDeOtro() throws Exception {
+        rechazado(post("/api/v1/pagos/{id}/anular", b.pagoId()).header("Authorization", a.tokenAdmin())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"motivo\":\"intento cruzado\"}"));
+    }
+
+    @Test
+    @Aisla("GET /api/v1/prestamos/{prestamoId}/pagos")
+    void listarLosPagosDeUnPrestamoDeOtro() throws Exception {
+        rechazado(get("/api/v1/prestamos/{id}/pagos", b.prestamoId()).header("Authorization", a.tokenAdmin()));
+    }
+
+    // ----- Reportes (SQL propio) --------------------------------------------------------------------------------
+
+    @Test
+    @Aisla("GET /api/v1/reportes/cobranza")
+    @Aisla("GET /api/v1/reportes/contadores-prestamos")
+    @Aisla("GET /api/v1/reportes/cobros-semanal")
+    @Aisla("GET /api/v1/reportes/ganancias-mensuales")
+    @Aisla("GET /api/v1/reportes/proximas-cuotas")
+    void losReportesSoloSumanLoPropio() throws Exception {
+        // A y B tienen lo mismo (1000 al 10 % en 3 cuotas, una pagada): si se mezclaran, todo daría el doble.
+        JsonNode cobranza = leer(get("/api/v1/reportes/cobranza"), a.tokenAdmin());
+        assertThat(cobranza.get("montoTotal").decimalValue()).isEqualByComparingTo("1100");
+        assertThat(cobranza.get("cantidadPagadas").asInt()).isEqualTo(1);
+
+        JsonNode contadores = leer(get("/api/v1/reportes/contadores-prestamos"), a.tokenAdmin());
+        assertThat(contadores.get("ACTIVO").asLong()).isEqualTo(1);
+
+        assertThat(sumar(leer(get("/api/v1/reportes/cobros-semanal").param("weeks", "4"), a.tokenAdmin()), "cobrado"))
+                .isEqualByComparingTo("366.66");
+        assertThat(sumar(leer(get("/api/v1/reportes/ganancias-mensuales"), a.tokenAdmin()), "bruto"))
+                .isEqualByComparingTo("366.66");
+
+        JsonNode proximas = leer(get("/api/v1/reportes/proximas-cuotas").param("limit", "50"), a.tokenAdmin());
+        assertThat(ids(proximas, "cuotaId")).doesNotContain(b.cuotaImpagaId()).contains(a.cuotaImpagaId());
+        assertThat(proximas).hasSize(2);
+    }
+
+    // ----- Cuenta del usuario -----------------------------------------------------------------------------------
+
+    @Test
+    @Aisla("GET /api/v1/auth/perfil")
+    void elPerfilEsElDelUsuarioDeSuPrestamista() throws Exception {
+        JsonNode perfil = leer(get("/api/v1/auth/perfil"), a.tokenAdmin());
+        assertThat(perfil.get("username").asText()).isEqualTo(a.prestamista().usernameAdmin());
+        assertThat(perfil.get("rol").asText()).isEqualTo("ADMIN");
+
+        JsonNode perfilCliente = leer(get("/api/v1/auth/perfil"), a.tokenCliente());
+        assertThat(perfilCliente.get("documento").asText()).isEqualTo(a.documento());
+    }
+
+    @Test
+    @Aisla("PATCH /api/v1/auth/cambiar-password")
+    void cambiarLaContrasenaNoTocaAlUsuarioHomonimoDeOtroPrestamista() throws Exception {
+        String antes = snapshot(b);
+        mockMvc.perform(patch("/api/v1/auth/cambiar-password").header("Authorization", a.tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"currentPassword\":\"%s\",\"newPassword\":\"nueva-clave-123\"}"
+                                .formatted(TestDatos.PASSWORD_ADMIN)))
+                .andExpect(status().isOk());
+        assertThat(snapshot(b)).isEqualTo(antes);
+    }
+
+    // ----- Portal del cliente -----------------------------------------------------------------------------------
+
+    @Test
+    @Aisla("GET /api/v1/mi-prestamo/{id}")
+    void elClienteNoVeUnPrestamoDeOtroPrestamista() throws Exception {
+        rechazado(get("/api/v1/mi-prestamo/{id}", b.prestamoId()).header("Authorization", a.tokenCliente()));
+    }
+
+    @Test
+    @Aisla("GET /api/v1/mi-prestamo")
+    @Aisla("GET /api/v1/mis-cuotas")
+    @Aisla("GET /api/v1/mi-historial")
+    void elPortalSoloMuestraLoDelCliente() throws Exception {
+        assertThat(ids(leer(get("/api/v1/mi-prestamo"), a.tokenCliente()))).containsExactly(a.prestamoId());
+        assertThat(ids(leer(get("/api/v1/mis-cuotas"), a.tokenCliente())))
+                .contains(a.cuotaImpagaId()).doesNotContain(b.cuotaImpagaId());
+        assertThat(ids(leer(get("/api/v1/mi-historial").param("estado", "ACTIVO"), a.tokenCliente())))
+                .containsExactly(a.prestamoId());
+    }
+
+    // ----- Cobertura --------------------------------------------------------------------------------------------
+
+    @Test
+    void todoEndpointTieneSuCasoDeAislamiento() {
+        Set<String> registrados = new TreeSet<>();
+        handlerMapping.getHandlerMethods().keySet().forEach(info ->
+                info.getMethodsCondition().getMethods().forEach(metodo ->
+                        info.getPatternValues().stream()
+                                .filter(ruta -> ruta.startsWith("/api/"))
+                                .forEach(ruta -> registrados.add(metodo.name() + " " + ruta))));
+
+        Set<String> cubiertos = new TreeSet<>(PUBLICOS.keySet());
+        for (Method test : getClass().getDeclaredMethods()) {
+            Arrays.stream(test.getAnnotationsByType(Aisla.class)).forEach(caso -> cubiertos.add(caso.value()));
+        }
+
+        assertThat(registrados).as("endpoints de la API").isNotEmpty();
+        assertThat(cubiertos)
+                .as("Cada endpoint necesita un caso @Aisla en esta clase (ver el javadoc)")
+                .containsAll(registrados);
+        assertThat(registrados).as("casos @Aisla de endpoints que ya no existen").containsAll(cubiertos);
+    }
+
+    // ----- Ayudas -----------------------------------------------------------------------------------------------
+
+    private Fixture cargar(OtroPrestamista prestamista) throws Exception {
+        JsonNode prestamo = datos.crearPrestamo(prestamista.token(), 1000, 10, 3);
+        long cuotaPagada = prestamo.at("/cuotas/0/id").asLong();
+        long pagoId = datos.pagar(prestamista.token(), cuotaPagada).get("id").asLong();
+        long clienteId = prestamo.get("clienteId").asLong();
+        JsonNode cliente = leer(get("/api/v1/clientes/{id}", clienteId), prestamista.token());
+        String email = cliente.get("email").asText();
+        Usuario usuarioCliente = usuarioRepository.findByPrestamistaIdAndUsername(prestamista.id(), email).orElseThrow();
+        String tokenCliente = "Bearer " + jwtTokenProvider.generateToken(email, Rol.CLIENTE, prestamista.id(),
+                clienteId, false, usuarioCliente.getCredencialesVersion());
+        return new Fixture(prestamista, clienteId, cliente.get("documento").asText(), email, tokenCliente,
+                prestamo.get("id").asLong(), cuotaPagada, prestamo.at("/cuotas/1/id").asLong(), pagoId);
+    }
+
+    /** El intento sobre un recurso de B responde 404 y no cambia nada de B. */
+    private void rechazado(RequestBuilder intento) throws Exception {
+        String antes = snapshot(b);
+        mockMvc.perform(intento).andExpect(status().isNotFound());
+        assertThat(snapshot(b)).as("datos de B después del intento").isEqualTo(antes);
+    }
+
+    /** Todas las filas de B, como texto (el test corre en el contexto de plataforma: ve todo). */
+    private String snapshot(Fixture f) {
+        StringBuilder filas = new StringBuilder();
+        for (String tabla : List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios")) {
+            filas.append(tabla).append(':').append(jdbcTemplate.queryForObject(
+                    "SELECT coalesce(string_agg(x::text, '|' ORDER BY x.id), '') FROM " + tabla
+                            + " x WHERE prestamista_id = ?", String.class, f.prestamista().id())).append('\n');
+        }
+        return filas.toString();
+    }
+
+    private JsonNode leer(org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder pedido,
+                          String token) throws Exception {
+        String respuesta = mockMvc.perform(pedido.header("Authorization", token))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(respuesta).get("data");
+    }
+
+    private static List<Long> ids(JsonNode filas) {
+        return ids(filas, "id");
+    }
+
+    private static List<Long> ids(JsonNode filas, String campo) {
+        List<Long> ids = new ArrayList<>();
+        filas.forEach(fila -> ids.add(fila.get(campo).asLong()));
+        return ids;
+    }
+
+    private static java.math.BigDecimal sumar(JsonNode filas, String campo) {
+        java.math.BigDecimal total = java.math.BigDecimal.ZERO;
+        for (JsonNode fila : filas) {
+            total = total.add(fila.get(campo).decimalValue());
+        }
+        return total;
+    }
+
+    /** Endpoint ({@code "MÉTODO /ruta"}) que el test cubre. */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    @Repeatable(Aislas.class)
+    @interface Aisla {
+        String value();
+    }
+
+    /** Contenedor de {@link Aisla}. */
+    @Retention(RetentionPolicy.RUNTIME)
+    @Target(ElementType.METHOD)
+    @interface Aislas {
+        Aisla[] value();
+    }
+}
