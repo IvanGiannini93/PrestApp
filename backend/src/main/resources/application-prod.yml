@@ -3,8 +3,16 @@
 spring:
   datasource:
     url: ${DB_URL}
-    username: ${DB_USERNAME}
+    # La app usa el usuario sin privilegios (Row Level Security le aplica); el dueño solo migra.
+    username: ${DB_APP_USERNAME}
+    password: ${DB_APP_PASSWORD}
+  flyway:
+    url: ${DB_URL}
+    user: ${DB_USERNAME}
     password: ${DB_PASSWORD}
+    placeholders:
+      appUser: ${DB_APP_USERNAME}
+      appPassword: ${DB_APP_PASSWORD}
   mail:
     host: ${MAIL_HOST}
     port: ${MAIL_PORT}
