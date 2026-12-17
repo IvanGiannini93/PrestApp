@@ -23,32 +23,45 @@ paths: ["**/*.java"]
 - Errores: lanzar (desde `application/exception`) `ResourceNotFoundException` (404), `DuplicateResourceException` / `ConflictException` (409) o `BusinessException` (400). `GlobalExceptionHandler` los traduce a
   `ApiResponse.error(...)`. No capturar en el controller.
   No usar `IllegalArgumentException` como error de negocio (su mensaje no llega al cliente). Texto → enum con
-  `ValorEnum.parsear(Tipo.class, valor, "campo")`, nunca `Enum.valueOf` sobre datos del request.
+  `ValorEnum.parsear(Tipo.class, valor, "campo")` (o `ValorEnum.buscar`, que devuelve `Optional`, para un mensaje propio o
+  valores restringidos), nunca `Enum.valueOf` sobre datos del request.
 - Javadoc en clases y métodos públicos (estilo existente, en español).
 - `@Transactional` en los métodos de use case que escriben. `open-in-view` está apagado: las relaciones LAZY se leen solo dentro de un use case
   `@Transactional` (los de lectura, `readOnly = true`). En listados, traer las `@ManyToOne` con `@EntityGraph` / `JOIN FETCH`;
   las colecciones salen en lote (`default_batch_fetch_size: 100`). Páginas con `Paginacion.de(page, size, máximo)`.
 - Reportes: los totales se calculan en la base (`ReporteRepository`, SQL con `SUM` / `COUNT ... GROUP BY` en `JdbcReporteRepository`).
   No cargar listas de entidades para sumarlas o contarlas en Java.
-- Montos con `BigDecimal`, fechas con `LocalDate`. "Hoy" y "ahora" solo con el `Clock` inyectado (`LocalDate.now(clock)`);
-  los `@PrePersist` de auditoría son la única excepción.
-- Reglas de préstamo (montos, tasas, plazos, días de gracia) en `app.prestamos.*` (`ReglasPrestamo`), validadas por
-  `@ReglasPrestamoValidas` en `PrestamoRequest`: no fijar esos límites con anotaciones ni constantes.
+- Montos con `BigDecimal`, fechas con `LocalDate`. "Hoy" y "ahora" solo con el `Clock` inyectado (`LocalDate.now(clock)`; es
+  `RelojPorPrestamista`, en la zona del prestamista vigente); los `@PrePersist` de auditoría son la única excepción.
+- Reglas de préstamo (montos, tasas, plazos, días de gracia): son de cada prestamista (`configuracion_prestamista`, leídas con
+  `ConfiguracionPrestamistas` / `ReglasVigentes`, con caché) y se validan con `@ReglasPrestamoValidas` en `PrestamoRequest`.
+  `app.prestamos.*` (`ReglasPrestamo`) es solo la plantilla de un prestamista nuevo. No fijar esos límites con anotaciones ni constantes.
+- Lógica que ya tiene dueño (no reimplementarla):
+  - Contraseñas de un usuario: `Usuario.fijarContrasenaElegida` (cambio, recuperación, invitación),
+    `fijarContrasenaTemporal` (alta, reenvío), `desbloquear`, `invalidarCodigoRecuperacion`.
+  - Secretos aleatorios para un mail: `GeneradorContrasenas` (`generar()`, `codigoRecuperacion()`).
+  - Hosts y URLs por subdominio: solo `DominioBase` (`subdominio(host)`, `esElDominio`, `url(slug, ruta)`). Slugs recibidos:
+    `Prestamista.normalizarSlug`.
+  - Mails: armarlos con `MailsDelPrestamista` (remitente, firma y enlaces del prestamista).
+  - Sesión de un usuario autenticado (token + datos): `Sesiones.emitir`.
 
 ## Multi-tenant
 Aislamiento entre prestamistas en tres capas independientes: filtro de Hibernate, Row Level Security en Postgres y filtro
 explícito en el SQL propio. La suite `AislamientoEntrePrestamistasTest` verifica que cada capa alcanza sola.
-- Toda fila de `clientes`, `prestamos`, `cuotas`, `pagos` y `usuarios` tiene `prestamistaId` (tabla `prestamistas`, V20).
+- Toda fila de `clientes`, `prestamos`, `cuotas`, `pagos`, `usuarios`, `configuracion_prestamista` e `invitaciones` tiene
+  `prestamistaId` (tabla `prestamistas`, V20).
   Al crear, se copia del padre (cliente → préstamo → cuotas → pago; cliente → su usuario); nunca sale del request.
 - La unicidad es por prestamista (documento, email, username): buscar y validar con `...ByPrestamistaIdAnd...`.
 - Prestamista del request: `currentUser.prestamistaRequerido()` (o `prestamistaId()`, null solo para SUPERADMIN), firmado en
   el token (claim `pid`). Nunca por parámetro.
-- **Filtro de Hibernate**: las 5 entidades tienen `@TenantId` e implementan `PerteneceAPrestamista`. El prestamista de la sesión
+- **Filtro de Hibernate**: esas entidades tienen `@TenantId` e implementan `PerteneceAPrestamista` (salvo
+  `ConfiguracionPrestamista`, cuyo id es el prestamista: se busca siempre por prestamista explícito, con RLS por debajo). El prestamista de la sesión
   sale del usuario autenticado o, fuera de un request, de `ContextoPrestamista`. Sin ninguno, todo SQL falla
   (`ExigirPrestamistaStatementInspector`) en vez de leer todo.
 - `EntityManager.find` no aplica el filtro: `findById` está redefinido con `@Query` JPQL en cada `Jpa*Repository`. Una entidad
-  nueva con prestamista necesita lo mismo, más `@TenantId`, `PerteneceAPrestamista`, su política RLS (migración) y entrar en
-  el snapshot de `AislamientoEntrePrestamistasTest`.
+  nueva con prestamista necesita lo mismo, más `@TenantId`, `PerteneceAPrestamista`, su política RLS (migración) y su tabla en
+  `TABLAS_CON_PRESTAMISTA` de `AislamientoEntrePrestamistasTest` (si falta, o falta el RLS, falla
+  `todaTablaConPrestamistaEstaCubierta`).
 - **Fuera de un request autenticado** (jobs, arranque, login y recuperación de contraseña): marcar el método del use case con
   `@OperacionDePlataforma` (cruza prestamistas a propósito) o, en infraestructura, abrir
   `try (var ambito = ContextoPrestamista.plataforma())` / `ContextoPrestamista.de(id)`. El contexto se abre **antes** de la
