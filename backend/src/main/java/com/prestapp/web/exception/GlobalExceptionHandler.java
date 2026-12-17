@@ -15,7 +15,10 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -142,6 +145,34 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         log.warn("Parámetro con tipo incorrecto: {}={}", ex.getName(), ex.getValue());
         return error(HttpStatus.BAD_REQUEST, "Valor inválido para '" + ex.getName() + "'");
+    }
+
+    /**
+     * @param ex cuerpo que no se puede leer: JSON mal formado, vacío o que no es UTF-8
+     * @return 400
+     */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNotReadable(HttpMessageNotReadableException ex) {
+        log.warn("Cuerpo del pedido ilegible: {}", ex.getMostSpecificCause().getMessage());
+        return error(HttpStatus.BAD_REQUEST, "El cuerpo del pedido no es válido");
+    }
+
+    /**
+     * @param ex método HTTP que el endpoint no acepta
+     * @return 405
+     */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodNotSupported(HttpRequestMethodNotSupportedException ex) {
+        return error(HttpStatus.METHOD_NOT_ALLOWED, "Método no permitido");
+    }
+
+    /**
+     * @param ex {@code Content-Type} que el endpoint no acepta
+     * @return 415
+     */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException ex) {
+        return error(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Tipo de contenido no soportado");
     }
 
     /**
