@@ -2,6 +2,7 @@ package com.prestapp.domain.repository;
 
 import com.prestapp.domain.model.Usuario;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -12,14 +13,6 @@ import java.util.Optional;
  * </p>
  */
 public interface UsuarioRepository {
-
-    /**
-     * Busca un usuario por su nombre de usuario.
-     *
-     * @param username nombre de usuario a buscar
-     * @return Optional con el usuario encontrado o vacío si no existe
-     */
-    Optional<Usuario> findByUsername(String username);
 
     /**
      * Persiste un usuario en la base de datos.
@@ -54,4 +47,36 @@ public interface UsuarioRepository {
      * @return usuario encontrado o vacío
      */
     Optional<Usuario> findById(Long id);
+
+    /**
+     * @param prestamistaId prestamista
+     * @param clienteId     cliente
+     * @return el usuario del cliente, si tiene
+     */
+    Optional<Usuario> findByPrestamistaIdAndClienteId(Long prestamistaId, Long clienteId);
+
+    /**
+     * El superadmin (sin prestamista) con ese usuario. Necesita el contexto de plataforma.
+     *
+     * @param username usuario
+     * @return el superadmin, si existe
+     */
+    Optional<Usuario> findSuperadmin(String username);
+
+    /**
+     * Crea el superadmin. Va por SQL y no por {@code save}: Hibernate le pondría el prestamista del contexto
+     * ({@code @TenantId}) y el superadmin no tiene ninguno. Necesita el contexto de plataforma.
+     *
+     * @param username     usuario
+     * @param passwordHash contraseña ya codificada
+     */
+    void crearSuperadmin(String username, String passwordHash);
+
+    /**
+     * Los admins de un prestamista, del más antiguo al más nuevo.
+     *
+     * @param prestamistaId prestamista
+     * @return sus usuarios ADMIN
+     */
+    List<Usuario> findAdmins(Long prestamistaId);
 }

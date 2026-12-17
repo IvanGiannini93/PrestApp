@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate, Navigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { login } from '../api/authApi';
+import { getPrestamistaPublico } from '../api/prestamistaApi';
+import { SLUG_PLATAFORMA, slugDelPrestamista, slugExplicito } from '../utils/prestamista';
 import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
 import logoBanner from '../resources/logos/logo.png';
 
@@ -17,6 +19,31 @@ function LoginPage() {
   const [loading, setLoading] = useState(false);
   const { login: authLogin, isAuthenticated, user } = useAuth();
   const navigate = useNavigate();
+  // Prestamista del subdominio o, en desarrollo, de /login?prestamista=<slug> (admin = panel de plataforma).
+  const [slug] = useState(slugDelPrestamista);
+  const [prestamista, setPrestamista] = useState(null);
+  const [errorPrestamista, setErrorPrestamista] = useState('');
+
+  useEffect(() => {
+    if (!slug || slug === SLUG_PLATAFORMA) {
+      return;
+    }
+    getPrestamistaPublico(slug)
+      .then((response) => {
+        const datos = response.data.data;
+        setPrestamista(datos);
+        if (datos.estado === 'SUSPENDIDO') {
+          setErrorPrestamista(`${datos.nombre} está suspendido: por ahora no se puede ingresar.`);
+        }
+      })
+      .catch((err) =>
+        setErrorPrestamista(
+          err.response?.status === 404
+            ? `No existe el prestamista "${slug}". Revisá la dirección.`
+            : 'No se pudo verificar el prestamista. Probá de nuevo en un momento.'
+        )
+      );
+  }, [slug]);
 
   // Si ya está logueado, redirigir a su pantalla inicial
   if (isAuthenticated && user) {
@@ -29,7 +56,7 @@ function LoginPage() {
     setLoading(true);
 
     try {
-      const response = await login(username, password);
+      const response = await login(username, password, slugExplicito());
       const sesion = sesionDesdeRespuesta(response.data.data);
       authLogin(sesion.token, sesion.user);
       navigate(rutaInicial(sesion.user), { replace: true });
@@ -45,10 +72,21 @@ function LoginPage() {
       <div className="max-w-sm w-full p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
         <div className="text-center mb-6">
           <img src={logoBanner} alt="PrestApp" className="w-44 mx-auto mb-3" />
-          <p className="text-sm text-gray-400">Gestión y seguimiento de préstamos</p>
+          {slug === SLUG_PLATAFORMA ? (
+            <p className="text-sm font-medium text-gray-600">Panel de la plataforma</p>
+          ) : prestamista ? (
+            <p className="text-base font-semibold text-gray-700">{prestamista.nombre}</p>
+          ) : (
+            <p className="text-sm text-gray-400">Gestión y seguimiento de préstamos</p>
+          )}
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
+          {errorPrestamista && (
+            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
+              {errorPrestamista}
+            </div>
+          )}
           {error && (
             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
               <p>{error}</p>
@@ -92,7 +130,7 @@ function LoginPage() {
 
           <button
             type="submit"
-            disabled={loading}
+            disabled={loading || !!errorPrestamista}
             className="w-full py-2.5 px-4 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'Ingresando...' : 'Iniciar Sesión'}

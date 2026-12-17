@@ -84,6 +84,10 @@ public class Usuario implements PerteneceAPrestamista {
     @Builder.Default
     private Integer credencialesVersion = 0;
 
+    /** Último ingreso exitoso (para las métricas de la plataforma). */
+    @Column(name = "ultimo_acceso")
+    private LocalDateTime ultimoAcceso;
+
     /** Fecha de creación del registro. */
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

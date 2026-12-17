@@ -52,7 +52,22 @@ spring:
           starttls:
             enable: true
 
+logging:
+  pattern:
+    # Agrega el prestamista que se está procesando (MDC de PorCadaPrestamista); vacío fuera de los jobs.
+    level: "%5p%X{prestamista}"
+
 app:
+  # Multi-tenant: el prestamista de un pedido público (login) sale del subdominio de dominio-base, del campo
+  # "prestamista" del request o, si no hay ninguno (localhost en desarrollo), de prestamista-por-defecto.
+  tenancy:
+    dominio-base: ${DOMINIO_BASE:}
+    prestamista-por-defecto: ${PRESTAMISTA_POR_DEFECTO:inicial}
+  # Enlaces de los mails cuando no hay dominio base (desarrollo); con dominio base van a https://<slug>.<dominio>.
+  url-portal: ${APP_URL_PORTAL:http://localhost:5173}
+  # Invitaciones de clientes por enlace o QR (/invitacion/<token>): días hasta que vencen.
+  invitaciones:
+    dias-validez: ${INVITACIONES_DIAS_VALIDEZ:7}
   # Zona horaria del negocio: define "hoy" para vencimientos, mora y reportes.
   zona-horaria: ${APP_ZONA_HORARIA:America/Argentina/Buenos_Aires}
   # Reglas para dar un préstamo (validadas al crear; si un mínimo supera a su máximo, la app no arranca).
@@ -65,7 +80,8 @@ app:
     plazo-maximo: ${PRESTAMO_PLAZO_MAXIMO:365}
     dias-gracia-maximo: ${PRESTAMO_DIAS_GRACIA_MAXIMO:30}
   mail:
-    # Remitente y firma de los mails. Por defecto, la cuenta SMTP y "PrestApp".
+    # Cuenta remitente de los mails (una sola: cada prestamista sale con su nombre visible y esta dirección).
+    # La firma es la plantilla de la de cada prestamista nuevo (después la edita en su configuración).
     from: ${MAIL_FROM:PrestApp <${MAIL_USERNAME:no-reply@prestapp.local}>}
     firma: ${MAIL_FIRMA:PrestApp}
   jwt:

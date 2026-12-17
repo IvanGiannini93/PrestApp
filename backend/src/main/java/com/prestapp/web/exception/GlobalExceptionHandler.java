@@ -6,6 +6,7 @@ import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.exception.ConflictException;
 import com.prestapp.application.exception.DuplicateResourceException;
 import com.prestapp.application.exception.InvalidResetCodeException;
+import com.prestapp.application.exception.PrestamistaSuspendidoException;
 import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -120,6 +121,19 @@ public class GlobalExceptionHandler {
         log.warn("Error de negocio: {}", ex.getMessage());
         return ResponseEntity
                 .status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(ex.getMessage()));
+    }
+
+    /**
+     * Prestamista suspendido: 403 con el mensaje para el usuario.
+     *
+     * @param ex excepción
+     * @return respuesta 403
+     */
+    @ExceptionHandler(PrestamistaSuspendidoException.class)
+    public ResponseEntity<ApiResponse<Void>> handlePrestamistaSuspendido(PrestamistaSuspendidoException ex) {
+        return ResponseEntity
+                .status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error(ex.getMessage()));
     }
 

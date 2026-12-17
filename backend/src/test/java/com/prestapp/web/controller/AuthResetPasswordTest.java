@@ -1,5 +1,7 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.application.port.Mail;
+import com.prestapp.TestDatos;
 import com.prestapp.IntegrationTest;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
@@ -25,6 +27,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -135,9 +138,11 @@ class AuthResetPasswordTest {
                         .content("{\"username\":\"%s\"}".formatted(user)))
                 .andExpect(status().isOk());
 
-        ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
-        verify(emailService).enviarDespuesDelCommit(eq(user), anyString(), cuerpo.capture());
-        Matcher m = CODIGO.matcher(cuerpo.getValue());
+        ArgumentCaptor<Mail> mail = ArgumentCaptor.forClass(Mail.class);
+        verify(emailService, atLeastOnce()).enviarDespuesDelCommit(mail.capture());
+        String cuerpo = mail.getAllValues().stream().filter(enviado -> user.equals(enviado.destino()))
+                .reduce((anterior, ultimo) -> ultimo).orElseThrow().cuerpo();
+        Matcher m = CODIGO.matcher(cuerpo);
         assertThat(m.find()).as("el mail trae el código").isTrue();
         return m.group(1);
     }
@@ -150,6 +155,6 @@ class AuthResetPasswordTest {
     }
 
     private Usuario usuario(String user) {
-        return usuarioRepository.findByUsername(user).orElseThrow();
+        return usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, user).orElseThrow();
     }
 }

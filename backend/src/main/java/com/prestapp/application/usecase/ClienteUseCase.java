@@ -10,6 +10,8 @@ import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.application.service.GeneradorContrasenas;
 import com.prestapp.application.port.EnvioMail;
+import com.prestapp.application.service.MailsDelPrestamista;
+import com.prestapp.application.service.Invitaciones;
 import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.exception.DuplicateResourceException;
 import com.prestapp.application.security.CurrentUser;
@@ -44,6 +46,8 @@ public class ClienteUseCase {
     private final PasswordEncoder passwordEncoder;
     private final GeneradorContrasenas generadorContrasenas;
     private final EnvioMail envioMail;
+    private final MailsDelPrestamista mails;
+    private final Invitaciones invitaciones;
     private final CurrentUser currentUser;
 
     /**
@@ -153,7 +157,7 @@ public class ClienteUseCase {
 
         usuarioRepository.save(usuario);
         log.info("Usuario creado para el cliente {}", cliente.getId());
-        enviarCredenciales(username, password);
+        enviarCredenciales(cliente, username, password);
     }
 
     /**
@@ -176,19 +180,22 @@ public class ClienteUseCase {
         usuario.cambiarPassword(passwordEncoder.encode(password));
         usuario.setDebeCambiarPassword(true);
         usuarioRepository.save(usuario);
-        enviarCredenciales(usuario.getUsername(), password);
+        enviarCredenciales(cliente, usuario.getUsername(), password);
     }
 
     /**
      * Programa el mail con usuario y contraseña temporal. Sale después del commit: si el alta hace rollback,
      * no se manda una contraseña que no quedó guardada. Si falla, queda en el log y se puede reenviar.
      */
-    private void enviarCredenciales(String email, String password) {
-        envioMail.enviarDespuesDelCommit(email,
-                "PrestApp - Tu acceso",
-                "Ya podés consultar tus préstamos en PrestApp.\n\n"
+    private void enviarCredenciales(Cliente cliente, String email, String password) {
+        long prestamistaId = cliente.getPrestamistaId();
+        String invitacion = invitaciones.crear(cliente).url();
+        envioMail.enviarDespuesDelCommit(mails.mail(prestamistaId, email, "Tu acceso",
+                "Para entrar por primera vez, abrí este enlace y elegí tu contraseña (sirve una sola vez y vence "
+                        + "en unos días):\n" + invitacion + "\n\n"
+                        + "También podés ingresar en " + mails.enlace(prestamistaId, "/login") + " con estos datos:\n\n"
                         + "Usuario: " + email + "\n"
                         + "Contraseña temporal: " + password + "\n\n"
-                        + "Al ingresar por primera vez te vamos a pedir que la cambies.");
+                        + "Al ingresar por primera vez te vamos a pedir que la cambies."));
     }
 }

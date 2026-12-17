@@ -2,6 +2,7 @@ package com.prestapp.domain.repository;
 
 import com.prestapp.domain.model.Prestamista;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -26,4 +27,17 @@ public interface PrestamistaRepository {
      * @return el prestamista guardado
      */
     Prestamista save(Prestamista prestamista);
+
+    /**
+     * Guarda y escribe el cambio en la base enseguida (para que lo vea una consulta SQL de la misma transacción).
+     *
+     * @param prestamista prestamista a guardar
+     * @return el prestamista guardado
+     */
+    Prestamista saveAndFlush(Prestamista prestamista);
+
+    /**
+     * @return todos los prestamistas
+     */
+    List<Prestamista> findAll();
 }

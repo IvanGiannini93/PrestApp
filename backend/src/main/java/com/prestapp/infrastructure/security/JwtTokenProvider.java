@@ -79,7 +79,7 @@ public class JwtTokenProvider implements EmisorTokens {
      */
     public String generateToken(String username, Rol rol, Long prestamistaId, Long clienteId,
                                 boolean debeCambiarPassword, int credencialesVersion) {
-        long expirationMs = (rol == Rol.ADMIN) ? adminExpirationMs : clientExpirationMs;
+        long expirationMs = (rol == Rol.CLIENTE) ? clientExpirationMs : adminExpirationMs;
         Date now = new Date();
         Date expiration = new Date(now.getTime() + expirationMs);
 

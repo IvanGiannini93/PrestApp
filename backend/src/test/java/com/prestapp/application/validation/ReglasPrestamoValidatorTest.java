@@ -107,7 +107,7 @@ class ReglasPrestamoValidatorTest {
             @SuppressWarnings("unchecked")
             public <T extends ConstraintValidator<?, ?>> T getInstance(Class<T> tipo) {
                 if (tipo == ReglasPrestamoValidator.class) {
-                    return (T) new ReglasPrestamoValidator(reglas, reloj);
+                    return (T) new ReglasPrestamoValidator(() -> reglas, reloj);
                 }
                 return porDefecto.getInstance(tipo);
             }

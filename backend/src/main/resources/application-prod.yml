@@ -1,5 +1,9 @@
 # Perfil de producción: sin valores por defecto para secretos ni conexiones.
 # Si falta una variable, la app no arranca ("Could not resolve placeholder ...").
+server:
+  # Detrás de Caddy y nginx: respeta X-Forwarded-Proto/For/Host (Tomcat solo los acepta de IPs internas).
+  forward-headers-strategy: native
+
 spring:
   datasource:
     url: ${DB_URL}
@@ -20,7 +24,13 @@ spring:
     password: ${MAIL_PASSWORD}
 
 app:
+  tenancy:
+    # Obligatorio en prod: los prestamistas entran por su subdominio de este dominio.
+    dominio-base: ${DOMINIO_BASE}
+    # Sin prestamista por defecto: el login sin subdominio tiene que indicar el slug.
+    prestamista-por-defecto: ""
   jwt:
     secret: ${JWT_SECRET}
   cors:
-    allowed-origins: ${CORS_ALLOWED_ORIGINS}
+    # Opcional: vacío = https://<DOMINIO_BASE> y https://*.<DOMINIO_BASE> (admite patrones, separados por coma).
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:}

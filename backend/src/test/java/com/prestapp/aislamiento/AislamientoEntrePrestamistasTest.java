@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -54,11 +55,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class AislamientoEntrePrestamistasTest {
 
-    /** Endpoints sin usuario autenticado: no hay prestamista que aislar (hasta #71, que los resuelve por slug). */
+    /** Endpoints sin usuario autenticado (su aislamiento por prestamista lo prueba LoginPorPrestamistaTest). */
     private static final Map<String, String> PUBLICOS = Map.of(
-            "POST /api/v1/auth/login", "público: el usuario todavía no tiene prestamista (#71)",
-            "POST /api/v1/auth/recuperar-password", "público: responde igual exista o no el usuario (#71)",
-            "POST /api/v1/auth/reset-password", "público: autorizado por el token del mail, no por el prestamista (#71)");
+            "POST /api/v1/auth/login", "público: busca el usuario solo dentro del prestamista del subdominio o slug",
+            "POST /api/v1/auth/recuperar-password", "público: busca el usuario solo dentro del prestamista del pedido",
+            "POST /api/v1/auth/reset-password", "público: busca el usuario solo dentro del prestamista del pedido",
+            "GET /api/v1/prestamistas/{slug}", "público: solo nombre y estado del prestamista, sin datos de negocio",
+            "GET /api/v1/tls/permitido", "público: solo dice si un subdominio existe (ask del on-demand TLS)",
+            "GET /api/v1/invitaciones/{token}", "público: el token es la credencial; en otro subdominio no existe (InvitacionesTest)",
+            "POST /api/v1/invitaciones/{token}/aceptar", "público: el token es la credencial; en otro subdominio no existe (InvitacionesTest)");
 
     @MockBean
     private EmailService emailService;
@@ -121,6 +126,12 @@ class AislamientoEntrePrestamistasTest {
     @Aisla("POST /api/v1/clientes/{id}/reenviar-acceso")
     void reenviarElAccesoDeUnClienteDeOtro() throws Exception {
         rechazado(post("/api/v1/clientes/{id}/reenviar-acceso", b.clienteId()).header("Authorization", a.tokenAdmin()));
+    }
+
+    @Test
+    @Aisla("POST /api/v1/clientes/{id}/invitacion")
+    void invitarAUnClienteDeOtro() throws Exception {
+        rechazado(post("/api/v1/clientes/{id}/invitacion", b.clienteId()).header("Authorization", a.tokenAdmin()));
     }
 
     @Test
@@ -252,6 +263,29 @@ class AislamientoEntrePrestamistasTest {
         assertThat(snapshot(b)).isEqualTo(antes);
     }
 
+    // ----- Configuración del prestamista ----------------------------------------------------------------------
+
+    @Test
+    @Aisla("GET /api/v1/configuracion")
+    @Aisla("PUT /api/v1/configuracion")
+    void cadaAdminVeYCambiaSoloLaConfiguracionDeSuPrestamista() throws Exception {
+        String antes = snapshot(b);
+        mockMvc.perform(put("/api/v1/configuracion").header("Authorization", a.tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"montoMinimo":100,"montoMaximo":777,"tasaMinima":1,"tasaMaxima":50,"plazoMinimo":1,
+                                 "plazoMaximo":10,"diasGraciaMaximo":5,"zonaHoraria":"America/Argentina/Buenos_Aires",
+                                 "nombreVisible":"Préstamos A","firmaMails":"Firma A"}
+                                """))
+                .andExpect(status().isOk());
+        assertThat(snapshot(b)).as("configuración de B").isEqualTo(antes);
+
+        assertThat(leer(get("/api/v1/configuracion"), a.tokenAdmin()).get("montoMaximo").decimalValue())
+                .isEqualByComparingTo("777");
+        assertThat(leer(get("/api/v1/configuracion"), b.tokenAdmin()).get("montoMaximo").decimalValue())
+                .isNotEqualByComparingTo("777");
+    }
+
     // ----- Portal del cliente -----------------------------------------------------------------------------------
 
     @Test
@@ -312,6 +346,39 @@ class AislamientoEntrePrestamistasTest {
     }
 
     /** El intento sobre un recurso de B responde 404 y no cambia nada de B. */
+    @Test
+    @Aisla("GET /api/v1/plataforma/prestamistas")
+    @Aisla("POST /api/v1/plataforma/prestamistas")
+    @Aisla("PUT /api/v1/plataforma/prestamistas/{id}")
+    @Aisla("POST /api/v1/plataforma/prestamistas/{id}/suspender")
+    @Aisla("POST /api/v1/plataforma/prestamistas/{id}/reactivar")
+    @Aisla("POST /api/v1/plataforma/prestamistas/{id}/reenviar-acceso")
+    void unAdminDePrestamistaNoUsaElPanelDeLaPlataforma() throws Exception {
+        String antes = snapshot(b) + prestamista(b);
+        long idB = b.prestamista().id();
+        for (RequestBuilder intento : List.of(
+                get("/api/v1/plataforma/prestamistas").header("Authorization", a.tokenAdmin()),
+                post("/api/v1/plataforma/prestamistas").header("Authorization", a.tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"X\",\"slug\":\"x-intruso\",\"emailAdmin\":\"x@x.test\"}"),
+                put("/api/v1/plataforma/prestamistas/{id}", idB).header("Authorization", a.tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Tomado\"}"),
+                post("/api/v1/plataforma/prestamistas/{id}/suspender", idB).header("Authorization", a.tokenAdmin()),
+                post("/api/v1/plataforma/prestamistas/{id}/reactivar", idB).header("Authorization", a.tokenAdmin()),
+                post("/api/v1/plataforma/prestamistas/{id}/reenviar-acceso", idB)
+                        .header("Authorization", a.tokenAdmin()))) {
+            mockMvc.perform(intento).andExpect(status().isForbidden());
+        }
+        assertThat(snapshot(b) + prestamista(b)).as("B después de los intentos").isEqualTo(antes);
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM prestamistas WHERE slug = 'x-intruso'",
+                Integer.class)).isZero();
+    }
+
+    private String prestamista(Fixture f) {
+        return jdbcTemplate.queryForObject("SELECT x::text FROM prestamistas x WHERE id = ?", String.class,
+                f.prestamista().id());
+    }
+
     private void rechazado(RequestBuilder intento) throws Exception {
         String antes = snapshot(b);
         mockMvc.perform(intento).andExpect(status().isNotFound());
@@ -321,9 +388,9 @@ class AislamientoEntrePrestamistasTest {
     /** Todas las filas de B, como texto (el test corre en el contexto de plataforma: ve todo). */
     private String snapshot(Fixture f) {
         StringBuilder filas = new StringBuilder();
-        for (String tabla : List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios")) {
+        for (String tabla : List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios", "configuracion_prestamista")) {
             filas.append(tabla).append(':').append(jdbcTemplate.queryForObject(
-                    "SELECT coalesce(string_agg(x::text, '|' ORDER BY x.id), '') FROM " + tabla
+                    "SELECT coalesce(string_agg(x::text, '|' ORDER BY x::text), '') FROM " + tabla
                             + " x WHERE prestamista_id = ?", String.class, f.prestamista().id())).append('\n');
         }
         return filas.toString();

@@ -6,14 +6,19 @@ import com.prestapp.application.dto.response.LoginResponse;
 import com.prestapp.application.dto.response.PerfilResponse;
 import com.prestapp.application.security.CurrentUser;
 import com.prestapp.domain.model.Cliente;
+import com.prestapp.domain.model.Prestamista;
+import com.prestapp.domain.model.enums.EstadoPrestamista;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.repository.ClienteRepository;
+import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
-import com.prestapp.application.port.EmisorTokens;
 import com.prestapp.application.port.EnvioMail;
+import com.prestapp.application.service.MailsDelPrestamista;
+import com.prestapp.application.service.Sesiones;
 import com.prestapp.application.exception.AuthenticationFailedException;
 import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.exception.InvalidResetCodeException;
+import com.prestapp.application.exception.PrestamistaSuspendidoException;
 import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -40,10 +45,12 @@ import java.time.LocalDateTime;
 public class AuthUseCase {
 
     private final UsuarioRepository usuarioRepository;
+    private final PrestamistaRepository prestamistaRepository;
     private final ClienteRepository clienteRepository;
-    private final EmisorTokens emisorTokens;
+    private final Sesiones sesiones;
     private final PasswordEncoder passwordEncoder;
     private final EnvioMail envioMail;
+    private final MailsDelPrestamista mails;
     private final LoginAttemptService loginAttemptService;
     private final CurrentUser currentUser;
     private final Clock clock;
@@ -67,14 +74,19 @@ public class AuthUseCase {
      * y cuenta bloqueada responden igual.
      * </p>
      *
+     * @param slugPrestamista prestamista al que entra (subdominio o slug explícito, ya resuelto por el controller)
      * @param request DTO con username y password
      * @return respuesta con token JWT y rol del usuario
      * @throws AuthenticationFailedException si las credenciales son inválidas o la cuenta está bloqueada
+     * @throws PrestamistaSuspendidoException si el prestamista está suspendido
      */
     @OperacionDePlataforma
     @Transactional
-    public LoginResponse login(LoginRequest request) {
-        Usuario usuario = usuarioRepository.findByUsername(request.getUsername()).orElse(null);
+    public LoginResponse login(String slugPrestamista, LoginRequest request) {
+        Usuario usuario = esPanelDePlataforma(slugPrestamista)
+                ? usuarioRepository.findSuperadmin(request.getUsername()).orElse(null)
+                : usuarioRepository.findByPrestamistaIdAndUsername(
+                        prestamistaDelAcceso(slugPrestamista).getId(), request.getUsername()).orElse(null);
 
         if (usuario == null) {
             passwordEncoder.matches(request.getPassword(), hashFicticio());
@@ -91,31 +103,10 @@ public class AuthUseCase {
         }
 
         resetFailedAttempts(usuario);
+        usuario.setUltimoAcceso(LocalDateTime.now(clock));
+        usuarioRepository.save(usuario);
 
-        return emitirSesion(usuario);
-    }
-
-    /**
-     * Arma la respuesta de sesión (token + datos del usuario) para un usuario autenticado.
-     */
-    private LoginResponse emitirSesion(Usuario usuario) {
-        boolean debeCambiar = Boolean.TRUE.equals(usuario.getDebeCambiarPassword());
-        String token = emisorTokens.emitir(
-                usuario.getUsername(),
-                usuario.getRol(),
-                usuario.getPrestamistaId(),
-                usuario.getClienteId(),
-                debeCambiar,
-                usuario.getCredencialesVersion()
-        );
-
-        return LoginResponse.builder()
-                .token(token)
-                .rol(usuario.getRol().name())
-                .username(usuario.getUsername())
-                .displayName(obtenerDisplayName(usuario))
-                .debeCambiarPassword(debeCambiar)
-                .build();
+        return sesiones.emitir(usuario);
     }
 
     private String hashFicticio() {
@@ -145,11 +136,10 @@ public class AuthUseCase {
      * @return sesión nueva (el token anterior puede tener el cambio de contraseña pendiente)
      * @throws BusinessException si la contraseña actual es incorrecta o la nueva es igual
      */
+    @OperacionDePlataforma
     @Transactional
     public LoginResponse cambiarPassword(com.prestapp.application.dto.request.CambiarPasswordRequest request) {
-        String username = currentUser.username();
-        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(currentUser.prestamistaId(), username)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        Usuario usuario = usuarioActual();
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), usuario.getPassword())) {
             throw new BusinessException("La contraseña actual es incorrecta");
@@ -161,7 +151,7 @@ public class AuthUseCase {
         usuario.cambiarPassword(passwordEncoder.encode(request.getNewPassword()));
         usuario.setDebeCambiarPassword(false);
         usuarioRepository.save(usuario);
-        return emitirSesion(usuario);
+        return sesiones.emitir(usuario);
     }
 
     /**
@@ -172,12 +162,17 @@ public class AuthUseCase {
      * por email. Si el usuario no existe no hace nada, para no revelarlo.
      * </p>
      *
+     * @param slugPrestamista prestamista del usuario
      * @param username nombre de usuario que solicita la recuperación
      */
     @OperacionDePlataforma
     @Transactional
-    public void solicitarRecuperacion(String username) {
-        Usuario usuario = usuarioRepository.findByUsername(username).orElse(null);
+    public void solicitarRecuperacion(String slugPrestamista, String username) {
+        if (esPanelDePlataforma(slugPrestamista)) {
+            return;
+        }
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(
+                prestamistaDelAcceso(slugPrestamista).getId(), username).orElse(null);
         if (usuario == null) {
             return;
         }
@@ -192,11 +187,11 @@ public class AuthUseCase {
         if (email != null) {
             // Sale en segundo plano y después del commit: la respuesta no depende del SMTP
             // (tampoco su demora, que permitiría distinguir usuarios existentes).
-            envioMail.enviarDespuesDelCommit(email,
-                    "PrestApp - Recuperación de contraseña",
+            long prestamistaId = usuario.getPrestamistaId();
+            envioMail.enviarDespuesDelCommit(mails.mail(prestamistaId, email, "Recuperación de contraseña",
                     "Tu código de recuperación es: " + codigo
-                            + "\n\nEste código expira en " + MINUTOS_VALIDEZ_CODIGO + " minutos y sirve una sola vez."
-            );
+                            + "\n\nIngresalo en " + mails.enlace(prestamistaId, "/recuperar-password")
+                            + "\n\nEste código expira en " + MINUTOS_VALIDEZ_CODIGO + " minutos y sirve una sola vez."));
         }
     }
 
@@ -208,6 +203,7 @@ public class AuthUseCase {
      * Los intentos fallidos se guardan aunque la operación termine en error ({@code noRollbackFor}).
      * </p>
      *
+     * @param slugPrestamista prestamista del usuario
      * @param username    usuario que pidió la recuperación
      * @param codigo      código recibido por email
      * @param newPassword nueva contraseña
@@ -215,8 +211,12 @@ public class AuthUseCase {
      */
     @OperacionDePlataforma
     @Transactional(noRollbackFor = InvalidResetCodeException.class)
-    public void resetearPassword(String username, String codigo, String newPassword) {
-        Usuario usuario = usuarioRepository.findByUsername(username)
+    public void resetearPassword(String slugPrestamista, String username, String codigo, String newPassword) {
+        if (esPanelDePlataforma(slugPrestamista)) {
+            throw new InvalidResetCodeException();
+        }
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(
+                        prestamistaDelAcceso(slugPrestamista).getId(), username)
                 .orElseThrow(InvalidResetCodeException::new);
 
         if (usuario.getResetToken() == null
@@ -276,10 +276,10 @@ public class AuthUseCase {
      *
      * @return perfil del usuario
      */
+    @OperacionDePlataforma
     @Transactional(readOnly = true)
     public PerfilResponse obtenerPerfil() {
-        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(currentUser.prestamistaId(), currentUser.username())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        Usuario usuario = usuarioActual();
 
         Cliente cliente = usuario.getClienteId() != null
                 ? clienteRepository.findById(usuario.getClienteId()).orElse(null)
@@ -294,15 +294,39 @@ public class AuthUseCase {
     }
 
     /**
-     * Obtiene el nombre para mostrar del usuario.
-     * Para clientes devuelve el nombre del responsable, para admin devuelve "Admin".
+     * El usuario del request: el de su prestamista o, sin prestamista, el superadmin. Para el superadmin hace falta
+     * el contexto de plataforma ({@code @OperacionDePlataforma} en el método; para los demás no cambia nada,
+     * porque manda el prestamista del token).
      */
-    private String obtenerDisplayName(Usuario usuario) {
-        if (usuario.getClienteId() != null) {
-            return clienteRepository.findById(usuario.getClienteId())
-                    .map(c -> c.getResponsable())
-                    .orElse(usuario.getUsername());
+    private Usuario usuarioActual() {
+        Long prestamistaId = currentUser.prestamistaId();
+        return (prestamistaId == null
+                ? usuarioRepository.findSuperadmin(currentUser.username())
+                : usuarioRepository.findByPrestamistaIdAndUsername(prestamistaId, currentUser.username()))
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+    }
+
+    /**
+     * Prestamista al que se entra: tiene que existir y estar activo (su estado es público: no revela nada de sus
+     * usuarios).
+     */
+    private Prestamista prestamistaDelAcceso(String slug) {
+        if (slug == null || slug.isBlank()) {
+            throw new BusinessException("Falta indicar el prestamista");
         }
-        return "Admin";
+        Prestamista prestamista = prestamistaRepository.findBySlug(slug.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("No existe el prestamista '" + slug + "'"));
+        if (prestamista.getEstado() == EstadoPrestamista.SUSPENDIDO) {
+            throw new PrestamistaSuspendidoException();
+        }
+        return prestamista;
+    }
+
+    /**
+     * El subdominio del panel de la plataforma: ahí solo entra SUPERADMIN, que todavía no existe (#75), así que
+     * nadie entra.
+     */
+    private static boolean esPanelDePlataforma(String slug) {
+        return Prestamista.SLUG_PLATAFORMA.equalsIgnoreCase(slug);
     }
 }

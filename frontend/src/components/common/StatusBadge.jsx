@@ -12,6 +12,7 @@ function StatusBadge({ status }) {
     COMPLETADO: 'bg-green-100 text-green-800',
     CANCELADO: 'bg-gray-100 text-gray-800',
     CANCELADA: 'bg-gray-100 text-gray-800',
+    SUSPENDIDO: 'bg-red-100 text-red-800',
   };
 
   const labels = {
@@ -22,6 +23,7 @@ function StatusBadge({ status }) {
     COMPLETADO: 'Completado',
     CANCELADO: 'Cancelado',
     CANCELADA: 'Cancelada',
+    SUSPENDIDO: 'Suspendido',
   };
 
   const style = styles[status] || 'bg-gray-100 text-gray-800';

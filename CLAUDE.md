@@ -54,17 +54,28 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 - Perfil `local` (`backend/src/main/resources/application-local.yml`, gitignored): credenciales SMTP de Gmail. No se activa solo;
   sin él el arranque funciona igual, pero el envío de mails falla.
 - Variables de entorno: ver `.env.example`. En desarrollo son opcionales (hay defaults en `application.yml`). Con el perfil
-  `prod` (`application-prod.yml`) `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_APP_USERNAME`, `DB_APP_PASSWORD`, `JWT_SECRET`, `CORS_ALLOWED_ORIGINS` y `MAIL_*` son
+  `prod` (`application-prod.yml`) `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `DB_APP_USERNAME`, `DB_APP_PASSWORD`, `JWT_SECRET`, `DOMINIO_BASE` y `MAIL_*` son
   obligatorias: si falta una, la app no arranca. `JWT_SECRET` necesita al menos 32 bytes o la app no arranca.
-- `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el admin, o se reemplaza si todavía tiene una contraseña
-  por defecto conocida (la de V5 o `admin123`). Una contraseña elegida nunca se pisa. Sin la variable, el arranque solo loguea un error.
+- `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el SUPERADMIN (usuario `admin`, sin prestamista; entra por
+  `admin.<DOMINIO_BASE>`, o en local por `http://localhost:5173/login?prestamista=admin` (el front manda el slug del `?prestamista=`), y administra prestamistas en `/api/v1/plataforma/prestamistas`), y se reemplaza la del admin heredado
+  del prestamista `inicial` si todavía tiene una por defecto conocida (la de V5 o `admin123`). Una contraseña elegida nunca se pisa. Sin la variable, el arranque solo loguea un error.
   En local, ponela en `application-local.yml`. En tests vale `test-admin-pass`.
+- Mails: armarlos con `MailsDelPrestamista` (remitente = nombre visible del prestamista, su firma, enlaces a `https://<slug>.<DOMINIO_BASE>`;
+  sin dominio base, `app.url-portal`). Nunca un asunto o firma fijos.
+- **Login por prestamista**: el prestamista sale del subdominio (`<slug>.<DOMINIO_BASE>`) o del campo `prestamista` (slug) del
+  body de login y recuperación de contraseña; si vienen los dos, tienen que coincidir. En `localhost` no hay subdominio:
+  se usa `PRESTAMISTA_POR_DEFECTO` (`app.tenancy.prestamista-por-defecto`, default `inicial`, el de V20), así que en
+  desarrollo se entra como siempre. Para entrar a otro prestamista sin subdominio: `http://localhost:5173/login?prestamista=<slug>`
+  (el front lo recuerda en la pestaña y lo manda en login y recuperación; `utils/prestamista.js`). En prod no hay default. En tests `DOMINIO_BASE` es `prestapp.test` (Host
+  `<slug>.prestapp.test`). El subdominio `admin` es el panel de SUPERADMIN y está reservado (V22).
 - **Zona horaria Argentina**: `PrestAppApplication` fija el TZ por defecto en `America/Argentina/Buenos_Aires`. "Hoy" y "ahora" salen del bean `Clock`
-  (zona `app.zona-horaria`): inyectarlo y usar `LocalDate.now(clock)`, nunca `LocalDate.now()` sin reloj. En tests, reemplazarlo
+  (`RelojPorPrestamista`: zona del prestamista vigente, de su configuración; sin prestamista, `app.zona-horaria`): inyectarlo y usar `LocalDate.now(clock)`, nunca `LocalDate.now()` sin reloj. En tests, reemplazarlo
   con un `Clock` fijo `@Primary` en una fecha **pasada** (ver `RelojYReglasTest`): la mora del arranque corre con ese reloj sobre la base compartida. En el front, formatear fechas `yyyy-MM-dd` con
   `utils/formatters.js#formatDate` y no con `new Date(...)`, porque eso corre la fecha un día.
 - `AdminInitializer` crea el admin y, **al arrancar**, marca cuotas vencidas como `EN_MORA` y recalcula estados de préstamos.
-  `NotificationScheduler` repite la detección de mora a las 00:01 y manda recordatorios a las 08:00.
+  `NotificationScheduler` corre cada hora, prestamista por prestamista (`PorCadaPrestamista`: solo ACTIVOS, cada uno con su
+  contexto, su transacción y su zona): la mora en todos (es idempotente) y los recordatorios en los que son las 8 en su zona.
+  En los tests, llamar a `JobsPorPrestamista` (sin ShedLock) en vez de al scheduler.
 - Migraciones: `backend/src/main/resources/db/migration/V<n>__snake_case.sql`. No se editan las existentes (un hook lo bloquea): crear la siguiente `V<n+1>` (`/nueva-migracion`).
 - Lombok: este proyecto **sí usa Lombok** en entidades, DTOs y servicios. Mantener ese estilo (excepción a la preferencia global).
 

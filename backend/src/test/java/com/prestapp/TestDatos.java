@@ -2,6 +2,7 @@ package com.prestapp;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.prestapp.application.service.ConfiguracionPrestamistas;
 import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
@@ -70,9 +71,12 @@ public class TestDatos {
     @Autowired
     private PasswordEncoder passwordEncoder;
 
+    @Autowired
+    private ConfiguracionPrestamistas configuraciones;
+
     /**
-     * Crea un prestamista nuevo, sin datos, con un admin. Necesita el contexto de plataforma
-     * ({@code @IntegrationTest} lo abre por defecto).
+     * Crea un prestamista nuevo, sin datos, con un admin y la configuración por defecto (la plantilla {@code app.*}).
+     * Necesita el contexto de plataforma ({@code @IntegrationTest} lo abre por defecto).
      *
      * @return prestamista y token de su admin
      */
@@ -91,6 +95,7 @@ public class TestDatos {
         String unico = UUID.randomUUID().toString().substring(0, 8);
         long id = prestamistaRepository.save(Prestamista.builder()
                 .nombre("Prestamista " + unico).slug("p-" + unico).build()).getId();
+        configuraciones.crearPorDefecto(id);
         Usuario admin = usuarioRepository.save(Usuario.builder()
                 .prestamistaId(id).username(usernameAdmin).password(passwordEncoder.encode(PASSWORD_ADMIN)).rol(Rol.ADMIN)
                 .build());

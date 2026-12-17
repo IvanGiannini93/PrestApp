@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.security;
 
+import com.prestapp.application.exception.PrestamistaSuspendidoException;
 import com.prestapp.domain.model.enums.EstadoPrestamista;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.PrestamistaRepository;
@@ -41,8 +42,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
     /** Atributo del request con el mensaje del 401, cuando hay uno más preciso que el genérico. */
     static final String ATRIBUTO_MOTIVO_401 = "prestapp.motivo401";
-    static final String MENSAJE_PRESTAMISTA_SUSPENDIDO =
-            "El acceso a este prestamista está suspendido. Comunicate con el administrador.";
+    static final String MENSAJE_PRESTAMISTA_SUSPENDIDO = PrestamistaSuspendidoException.MENSAJE;
 
     private final UsuarioRepository usuarioRepository;
     private final PrestamistaRepository prestamistaRepository;
@@ -95,10 +95,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private boolean tokenVigente(HttpServletRequest request, String token) {
         Long prestamistaId = jwtTokenProvider.getPrestamistaId(token);
         if (prestamistaId == null) {
-            return false;
+            return jwtTokenProvider.getRol(token) == Rol.SUPERADMIN && superadminVigente(token);
         }
         try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.de(prestamistaId)) {
             return credencialesVigentes(prestamistaId, token) && prestamistaActivo(request, prestamistaId);
+        }
+    }
+
+    /**
+     * Token sin prestamista: solo el del superadmin, con sus credenciales vigentes (se busca en el contexto de
+     * plataforma, porque no pertenece a ningún prestamista).
+     */
+    private boolean superadminVigente(String token) {
+        try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.plataforma()) {
+            return usuarioRepository.findSuperadmin(jwtTokenProvider.getUsername(token))
+                    .map(usuario -> usuario.getCredencialesVersion() == jwtTokenProvider.getCredencialesVersion(token))
+                    .orElse(false);
         }
     }
 

@@ -78,8 +78,11 @@ class PrestamistasModeloTest {
                     .as(tabla).isZero();
         }
         assertThat(jdbc.queryForObject(
-                "SELECT prestamista_id FROM usuarios WHERE username = 'admin'", Long.class))
+                "SELECT prestamista_id FROM usuarios WHERE username = 'admin' AND rol = 'ADMIN'", Long.class))
                 .isEqualTo(TestDatos.PRESTAMISTA_INICIAL);
+        // El superadmin (V24, AdminInitializer) es el único usuario sin prestamista.
+        assertThat(jdbc.queryForList("SELECT rol FROM usuarios WHERE prestamista_id IS NULL", String.class))
+                .containsExactly("SUPERADMIN");
     }
 
     @Test

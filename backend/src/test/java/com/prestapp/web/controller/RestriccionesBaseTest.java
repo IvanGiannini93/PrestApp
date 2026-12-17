@@ -63,7 +63,7 @@ class RestriccionesBaseTest {
 
         registrarCliente(email).andExpect(status().isCreated());
 
-        assertThat(usuarioRepository.findByUsername(email)).isPresent();
+        assertThat(usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, email)).isPresent();
     }
 
     @Test
