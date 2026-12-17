@@ -18,6 +18,8 @@ docker compose -f docker-compose.prod.yml ps        # los tres en "healthy"
 ```
 
 - `JWT_SECRET`: `openssl rand -base64 48`.
+- `DOMINIO_BASE`: el dominio de la app (`ejemplo.com`). Cada prestamista entra por su subdominio (`garcia.ejemplo.com`):
+  el DNS y el certificado tienen que cubrir `*.ejemplo.com`. nginx pasa el `Host` original al backend (`proxy_set_header Host $host`).
 - Base de datos: dos usuarios. `DB_USERNAME` / `DB_PASSWORD` es el dueño del esquema (en este compose, el superusuario del
   contenedor): solo lo usa Flyway para migrar. La app se conecta con `DB_APP_USERNAME` / `DB_APP_PASSWORD`, un usuario sin
   privilegios que Flyway crea solo al arrancar, al que le aplica Row Level Security (aislamiento entre prestamistas).

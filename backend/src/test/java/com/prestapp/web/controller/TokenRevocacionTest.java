@@ -1,5 +1,6 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.TestDatos;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.prestapp.IntegrationTest;
 import com.prestapp.domain.model.Usuario;
@@ -73,7 +74,7 @@ class TokenRevocacionTest {
     @Test
     void siElUsuarioYaNoExisteSuTokenDejaDeServir() throws Exception {
         String token = login("clave-inicial");
-        Usuario usuario = usuarioRepository.findByUsername(username).orElseThrow();
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, username).orElseThrow();
         usuario.setUsername(username + "-renombrado");
         usuarioRepository.save(usuario);
 

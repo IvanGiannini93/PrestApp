@@ -25,4 +25,10 @@ public class LoginRequest {
     /** Contraseña del usuario. */
     @NotBlank(message = "La contraseña es obligatoria")
     private String password;
+
+    /**
+     * Slug del prestamista, para clientes sin subdominio (app mobile). Opcional: en la web sale del subdominio; si
+     * vienen los dos, tienen que coincidir.
+     */
+    private String prestamista;
 }

@@ -54,11 +54,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @IntegrationTest
 class AislamientoEntrePrestamistasTest {
 
-    /** Endpoints sin usuario autenticado: no hay prestamista que aislar (hasta #71, que los resuelve por slug). */
+    /** Endpoints sin usuario autenticado (su aislamiento por prestamista lo prueba LoginPorPrestamistaTest). */
     private static final Map<String, String> PUBLICOS = Map.of(
-            "POST /api/v1/auth/login", "público: el usuario todavía no tiene prestamista (#71)",
-            "POST /api/v1/auth/recuperar-password", "público: responde igual exista o no el usuario (#71)",
-            "POST /api/v1/auth/reset-password", "público: autorizado por el token del mail, no por el prestamista (#71)");
+            "POST /api/v1/auth/login", "público: busca el usuario solo dentro del prestamista del subdominio o slug",
+            "POST /api/v1/auth/recuperar-password", "público: busca el usuario solo dentro del prestamista del pedido",
+            "POST /api/v1/auth/reset-password", "público: busca el usuario solo dentro del prestamista del pedido",
+            "GET /api/v1/prestamistas/{slug}", "público: solo nombre y estado del prestamista, sin datos de negocio");
 
     @MockBean
     private EmailService emailService;

@@ -28,6 +28,9 @@ public class Prestamista {
      */
     public static final String SLUG_INICIAL = "inicial";
 
+    /** Subdominio del panel de la plataforma (SUPERADMIN): ningún prestamista puede tenerlo (V22). */
+    public static final String SLUG_PLATAFORMA = "admin";
+
     /** Identificador del prestamista. */
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

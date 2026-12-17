@@ -1,5 +1,6 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.TestDatos;
 import com.prestapp.IntegrationTest;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.model.enums.Rol;
@@ -111,6 +112,6 @@ class AuthLoginTest {
     }
 
     private Usuario usuario() {
-        return usuarioRepository.findByUsername(username).orElseThrow();
+        return usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, username).orElseThrow();
     }
 }

@@ -16,6 +16,8 @@ spring:
     port: 3025
 
 app:
+  tenancy:
+    dominio-base: prestapp.test
   jwt:
     secret: test-secret-key-for-testing-purposes-minimum-256-bits-long-value
     admin-expiration-ms: 3600000

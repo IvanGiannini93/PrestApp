@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.config;
 
+import com.prestapp.TestDatos;
 import com.prestapp.IntegrationTest;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.repository.UsuarioRepository;
@@ -63,6 +64,6 @@ class AdminInitializerTest {
     }
 
     private Usuario admin() {
-        return usuarioRepository.findByUsername(AdminInitializer.ADMIN_USERNAME).orElseThrow();
+        return usuarioRepository.findByPrestamistaIdAndUsername(TestDatos.PRESTAMISTA_INICIAL, AdminInitializer.ADMIN_USERNAME).orElseThrow();
     }
 }

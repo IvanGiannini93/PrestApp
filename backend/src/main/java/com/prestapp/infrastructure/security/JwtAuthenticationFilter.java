@@ -1,5 +1,6 @@
 package com.prestapp.infrastructure.security;
 
+import com.prestapp.application.exception.PrestamistaSuspendidoException;
 import com.prestapp.domain.model.enums.EstadoPrestamista;
 import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.repository.PrestamistaRepository;
@@ -41,8 +42,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private final JwtTokenProvider jwtTokenProvider;
     /** Atributo del request con el mensaje del 401, cuando hay uno más preciso que el genérico. */
     static final String ATRIBUTO_MOTIVO_401 = "prestapp.motivo401";
-    static final String MENSAJE_PRESTAMISTA_SUSPENDIDO =
-            "El acceso a este prestamista está suspendido. Comunicate con el administrador.";
+    static final String MENSAJE_PRESTAMISTA_SUSPENDIDO = PrestamistaSuspendidoException.MENSAJE;
 
     private final UsuarioRepository usuarioRepository;
     private final PrestamistaRepository prestamistaRepository;
