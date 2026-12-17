@@ -56,6 +56,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class AislamientoEntrePrestamistasTest {
 
     /** Endpoints sin usuario autenticado (su aislamiento por prestamista lo prueba LoginPorPrestamistaTest). */
+    /** Tablas con datos de un prestamista: entran en el snapshot y llevan RLS (lo verifica {@link #todaTablaConPrestamistaEstaCubierta}). */
+    private static final List<String> TABLAS_CON_PRESTAMISTA = List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios",
+            "configuracion_prestamista", "invitaciones");
+
     private static final Map<String, String> PUBLICOS = Map.of(
             "POST /api/v1/auth/login", "público: busca el usuario solo dentro del prestamista del subdominio o slug",
             "POST /api/v1/auth/recuperar-password", "público: busca el usuario solo dentro del prestamista del pedido",
@@ -385,10 +389,28 @@ class AislamientoEntrePrestamistasTest {
         assertThat(snapshot(b)).as("datos de B después del intento").isEqualTo(antes);
     }
 
+    @Test
+    void todaTablaConPrestamistaEstaCubierta() {
+        List<String> conColumna = jdbcTemplate.queryForList("""
+                SELECT table_name FROM information_schema.columns
+                WHERE table_schema = 'public' AND column_name = 'prestamista_id' ORDER BY table_name
+                """, String.class);
+        assertThat(conColumna).as("tablas con prestamista_id: sumalas a TABLAS_CON_PRESTAMISTA")
+                .containsExactlyInAnyOrderElementsOf(TABLAS_CON_PRESTAMISTA);
+
+        List<String> sinRls = jdbcTemplate.queryForList("""
+                SELECT c.relname FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+                WHERE n.nspname = 'public' AND c.relname = ANY (?::text[])
+                  AND NOT (c.relrowsecurity AND c.relforcerowsecurity
+                           AND EXISTS (SELECT 1 FROM pg_policy p WHERE p.polrelid = c.oid AND p.polname = 'prestamista_aislado'))
+                """, String.class, "{" + String.join(",", TABLAS_CON_PRESTAMISTA) + "}");
+        assertThat(sinRls).as("tablas sin RLS forzado ni política prestamista_aislado").isEmpty();
+    }
+
     /** Todas las filas de B, como texto (el test corre en el contexto de plataforma: ve todo). */
     private String snapshot(Fixture f) {
         StringBuilder filas = new StringBuilder();
-        for (String tabla : List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios", "configuracion_prestamista")) {
+        for (String tabla : TABLAS_CON_PRESTAMISTA) {
             filas.append(tabla).append(':').append(jdbcTemplate.queryForObject(
                     "SELECT coalesce(string_agg(x::text, '|' ORDER BY x::text), '') FROM " + tabla
                             + " x WHERE prestamista_id = ?", String.class, f.prestamista().id())).append('\n');

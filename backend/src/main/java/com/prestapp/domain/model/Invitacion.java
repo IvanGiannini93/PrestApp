@@ -5,6 +5,7 @@ import lombok.*;
 import org.hibernate.annotations.TenantId;
 
 import java.time.LocalDateTime;
+import java.time.ZoneOffset;
 
 /**
  * Invitación de un cliente a su primer ingreso por enlace o QR. Guarda solo el hash del token; sirve una vez y vence.
@@ -44,14 +45,14 @@ public class Invitacion implements PerteneceAPrestamista {
     @Column(name = "usada_en")
     private LocalDateTime usadaEn;
 
-    /** Fecha de creación. */
+    /** Fecha de creación (UTC). */
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    /** Fecha de creación antes de persistir. */
+    /** Fecha de creación antes de persistir, en UTC como el resto de las fechas de la tabla. */
     @PrePersist
     protected void onCreate() {
-        createdAt = LocalDateTime.now();
+        createdAt = LocalDateTime.now(ZoneOffset.UTC);
     }
 
     /**
