@@ -2,6 +2,7 @@ package com.prestapp.domain.repository;
 
 import com.prestapp.domain.model.Prestamista;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -26,4 +27,9 @@ public interface PrestamistaRepository {
      * @return el prestamista guardado
      */
     Prestamista save(Prestamista prestamista);
+
+    /**
+     * @return todos los prestamistas
+     */
+    List<Prestamista> findAll();
 }

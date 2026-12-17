@@ -125,12 +125,6 @@ public class GlobalExceptionHandler {
     }
 
     /**
-     * Maneja logins rechazados: siempre 401 con el mismo mensaje.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 401
-     */
-    /**
      * Prestamista suspendido: 403 con el mensaje para el usuario.
      *
      * @param ex excepción
@@ -143,6 +137,12 @@ public class GlobalExceptionHandler {
                 .body(ApiResponse.error(ex.getMessage()));
     }
 
+    /**
+     * Maneja logins rechazados: siempre 401 con el mismo mensaje.
+     *
+     * @param ex excepción capturada
+     * @return respuesta HTTP 401
+     */
     @ExceptionHandler(AuthenticationFailedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAuthenticationFailed(AuthenticationFailedException ex) {
         log.warn("Login rechazado");

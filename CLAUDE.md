@@ -56,7 +56,7 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
   desarrollo se entra como siempre. En prod no hay default. En tests `DOMINIO_BASE` es `prestapp.test` (Host
   `<slug>.prestapp.test`). El subdominio `admin` es el panel de SUPERADMIN y está reservado (V22).
 - **Zona horaria Argentina**: `PrestAppApplication` fija el TZ por defecto en `America/Argentina/Buenos_Aires`. "Hoy" y "ahora" salen del bean `Clock`
-  (zona `app.zona-horaria`): inyectarlo y usar `LocalDate.now(clock)`, nunca `LocalDate.now()` sin reloj. En tests, reemplazarlo
+  (`RelojPorPrestamista`: zona del prestamista vigente, de su configuración; sin prestamista, `app.zona-horaria`): inyectarlo y usar `LocalDate.now(clock)`, nunca `LocalDate.now()` sin reloj. En tests, reemplazarlo
   con un `Clock` fijo `@Primary` en una fecha **pasada** (ver `RelojYReglasTest`): la mora del arranque corre con ese reloj sobre la base compartida. En el front, formatear fechas `yyyy-MM-dd` con
   `utils/formatters.js#formatDate` y no con `new Date(...)`, porque eso corre la fecha un día.
 - `AdminInitializer` crea el admin y, **al arrancar**, marca cuotas vencidas como `EN_MORA` y recalcula estados de préstamos.

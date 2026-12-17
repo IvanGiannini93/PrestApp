@@ -39,6 +39,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 /**
@@ -253,6 +254,29 @@ class AislamientoEntrePrestamistasTest {
         assertThat(snapshot(b)).isEqualTo(antes);
     }
 
+    // ----- Configuración del prestamista ----------------------------------------------------------------------
+
+    @Test
+    @Aisla("GET /api/v1/configuracion")
+    @Aisla("PUT /api/v1/configuracion")
+    void cadaAdminVeYCambiaSoloLaConfiguracionDeSuPrestamista() throws Exception {
+        String antes = snapshot(b);
+        mockMvc.perform(put("/api/v1/configuracion").header("Authorization", a.tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"montoMinimo":100,"montoMaximo":777,"tasaMinima":1,"tasaMaxima":50,"plazoMinimo":1,
+                                 "plazoMaximo":10,"diasGraciaMaximo":5,"zonaHoraria":"America/Argentina/Buenos_Aires",
+                                 "nombreVisible":"Préstamos A","firmaMails":"Firma A"}
+                                """))
+                .andExpect(status().isOk());
+        assertThat(snapshot(b)).as("configuración de B").isEqualTo(antes);
+
+        assertThat(leer(get("/api/v1/configuracion"), a.tokenAdmin()).get("montoMaximo").decimalValue())
+                .isEqualByComparingTo("777");
+        assertThat(leer(get("/api/v1/configuracion"), b.tokenAdmin()).get("montoMaximo").decimalValue())
+                .isNotEqualByComparingTo("777");
+    }
+
     // ----- Portal del cliente -----------------------------------------------------------------------------------
 
     @Test
@@ -322,9 +346,9 @@ class AislamientoEntrePrestamistasTest {
     /** Todas las filas de B, como texto (el test corre en el contexto de plataforma: ve todo). */
     private String snapshot(Fixture f) {
         StringBuilder filas = new StringBuilder();
-        for (String tabla : List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios")) {
+        for (String tabla : List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios", "configuracion_prestamista")) {
             filas.append(tabla).append(':').append(jdbcTemplate.queryForObject(
-                    "SELECT coalesce(string_agg(x::text, '|' ORDER BY x.id), '') FROM " + tabla
+                    "SELECT coalesce(string_agg(x::text, '|' ORDER BY x::text), '') FROM " + tabla
                             + " x WHERE prestamista_id = ?", String.class, f.prestamista().id())).append('\n');
         }
         return filas.toString();
