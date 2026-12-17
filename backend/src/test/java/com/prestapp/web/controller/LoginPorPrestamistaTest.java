@@ -1,5 +1,6 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.application.port.Mail;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.prestapp.IntegrationTest;
 import com.prestapp.TestDatos;
@@ -33,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.clearInvocations;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -224,9 +226,11 @@ class LoginPorPrestamistaTest {
         mockMvc.perform(post("/api/v1/auth/recuperar-password").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"username\":\"%s\",\"prestamista\":\"%s\"}".formatted(email, slug)))
                 .andExpect(status().isOk());
-        ArgumentCaptor<String> cuerpo = ArgumentCaptor.forClass(String.class);
-        verify(emailService).enviarDespuesDelCommit(eq(email), anyString(), cuerpo.capture());
-        Matcher m = CODIGO.matcher(cuerpo.getValue());
+        ArgumentCaptor<Mail> mail = ArgumentCaptor.forClass(Mail.class);
+        verify(emailService, atLeastOnce()).enviarDespuesDelCommit(mail.capture());
+        String cuerpo = mail.getAllValues().stream().filter(enviado -> email.equals(enviado.destino()))
+                .reduce((anterior, ultimo) -> ultimo).orElseThrow().cuerpo();
+        Matcher m = CODIGO.matcher(cuerpo);
         assertThat(m.find()).as("el mail trae el código").isTrue();
         return m.group(1);
     }

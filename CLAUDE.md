@@ -50,6 +50,8 @@ cd frontend && npm run format                # Prettier; un hook de Claude Code 
 - `ADMIN_INITIAL_PASSWORD` (`app.admin.initial-password`): con ella se crea el admin, o se reemplaza si todavía tiene una contraseña
   por defecto conocida (la de V5 o `admin123`). Una contraseña elegida nunca se pisa. Sin la variable, el arranque solo loguea un error.
   En local, ponela en `application-local.yml`. En tests vale `test-admin-pass`.
+- Mails: armarlos con `MailsDelPrestamista` (remitente = nombre visible del prestamista, su firma, enlaces a `https://<slug>.<DOMINIO_BASE>`;
+  sin dominio base, `app.url-portal`). Nunca un asunto o firma fijos.
 - **Login por prestamista**: el prestamista sale del subdominio (`<slug>.<DOMINIO_BASE>`) o del campo `prestamista` (slug) del
   body de login y recuperación de contraseña; si vienen los dos, tienen que coincidir. En `localhost` no hay subdominio:
   se usa `PRESTAMISTA_POR_DEFECTO` (`app.tenancy.prestamista-por-defecto`, default `inicial`, el de V20), así que en

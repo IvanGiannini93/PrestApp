@@ -14,6 +14,7 @@ import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.application.port.EmisorTokens;
 import com.prestapp.application.port.EnvioMail;
+import com.prestapp.application.service.MailsDelPrestamista;
 import com.prestapp.application.exception.AuthenticationFailedException;
 import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.exception.InvalidResetCodeException;
@@ -49,6 +50,7 @@ public class AuthUseCase {
     private final EmisorTokens emisorTokens;
     private final PasswordEncoder passwordEncoder;
     private final EnvioMail envioMail;
+    private final MailsDelPrestamista mails;
     private final LoginAttemptService loginAttemptService;
     private final CurrentUser currentUser;
     private final Clock clock;
@@ -206,11 +208,11 @@ public class AuthUseCase {
         if (email != null) {
             // Sale en segundo plano y después del commit: la respuesta no depende del SMTP
             // (tampoco su demora, que permitiría distinguir usuarios existentes).
-            envioMail.enviarDespuesDelCommit(email,
-                    "PrestApp - Recuperación de contraseña",
+            long prestamistaId = usuario.getPrestamistaId();
+            envioMail.enviarDespuesDelCommit(mails.mail(prestamistaId, email, "Recuperación de contraseña",
                     "Tu código de recuperación es: " + codigo
-                            + "\n\nEste código expira en " + MINUTOS_VALIDEZ_CODIGO + " minutos y sirve una sola vez."
-            );
+                            + "\n\nIngresalo en " + mails.enlace(prestamistaId, "/recuperar-password")
+                            + "\n\nEste código expira en " + MINUTOS_VALIDEZ_CODIGO + " minutos y sirve una sola vez."));
         }
     }
 
