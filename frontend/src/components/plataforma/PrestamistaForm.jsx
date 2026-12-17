@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Input from '../common/Input';
 import Button from '../common/Button';
+import Alerta from '../common/Alerta';
 
 /**
  * Sugiere un slug a partir del nombre: minúsculas, sin acentos, con guiones.
@@ -61,9 +62,7 @@ function PrestamistaForm({ onSubmit, onCancel, enviando, error }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>
-      )}
+      {error && <Alerta tipo="error">{error}</Alerta>}
       <Input
         label="Nombre del negocio"
         value={nombre}

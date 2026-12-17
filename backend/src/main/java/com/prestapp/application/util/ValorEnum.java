@@ -4,6 +4,7 @@ import com.prestapp.application.exception.BusinessException;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 /**
@@ -26,15 +27,27 @@ public final class ValorEnum {
      * @throws BusinessException si el valor está vacío o no corresponde a ninguna constante
      */
     public static <E extends Enum<E>> E parsear(Class<E> tipo, String valor, String campo) {
-        if (valor != null && !valor.isBlank()) {
-            String normalizado = valor.trim().toUpperCase(Locale.ROOT);
-            for (E constante : tipo.getEnumConstants()) {
-                if (constante.name().equals(normalizado)) {
-                    return constante;
-                }
-            }
+        return buscar(tipo, valor).orElseThrow(() -> invalido(tipo, valor, campo));
+    }
+
+    /**
+     * Como {@link #parsear}, pero sin error: para quien arma su propio mensaje o restringe los valores admitidos.
+     *
+     * @param tipo  enum destino
+     * @param valor texto recibido
+     * @param <E>   tipo del enum
+     * @return la constante, o vacío si el valor está vacío o no corresponde a ninguna
+     */
+    public static <E extends Enum<E>> Optional<E> buscar(Class<E> tipo, String valor) {
+        if (valor == null || valor.isBlank()) {
+            return Optional.empty();
         }
+        String normalizado = valor.trim().toUpperCase(Locale.ROOT);
+        return Arrays.stream(tipo.getEnumConstants()).filter(constante -> constante.name().equals(normalizado)).findFirst();
+    }
+
+    private static <E extends Enum<E>> BusinessException invalido(Class<E> tipo, String valor, String campo) {
         String validos = Arrays.stream(tipo.getEnumConstants()).map(Enum::name).collect(Collectors.joining(", "));
-        throw new BusinessException("Valor inválido para '" + campo + "': '" + valor + "'. Valores válidos: " + validos);
+        return new BusinessException("Valor inválido para '" + campo + "': '" + valor + "'. Valores válidos: " + validos);
     }
 }

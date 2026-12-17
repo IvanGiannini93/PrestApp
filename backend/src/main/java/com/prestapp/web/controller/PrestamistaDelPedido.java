@@ -1,11 +1,11 @@
 package com.prestapp.web.controller;
 
 import com.prestapp.application.exception.BusinessException;
+import com.prestapp.application.tenant.DominioBase;
+import com.prestapp.domain.model.Prestamista;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
-
-import java.util.Locale;
 
 /**
  * Prestamista al que apunta un pedido público (login, recuperación de contraseña), como slug.
@@ -20,16 +20,16 @@ import java.util.Locale;
 @Component
 public class PrestamistaDelPedido {
 
-    private final String dominioBase;
+    private final DominioBase dominioBase;
     private final String porDefecto;
 
     /**
-     * @param dominioBase dominio de la app sin subdominio (ej. {@code prestapp.com.ar}); vacío = sin subdominios
+     * @param dominioBase dominio de la app, para leer el subdominio del {@code Host}
      * @param porDefecto  slug para pedidos sin subdominio ni campo explícito; vacío = obligatorio indicarlo
      */
-    public PrestamistaDelPedido(@Value("${app.tenancy.dominio-base:}") String dominioBase,
+    public PrestamistaDelPedido(DominioBase dominioBase,
                                 @Value("${app.tenancy.prestamista-por-defecto:}") String porDefecto) {
-        this.dominioBase = normalizar(dominioBase);
+        this.dominioBase = dominioBase;
         this.porDefecto = normalizar(porDefecto);
     }
 
@@ -40,7 +40,7 @@ public class PrestamistaDelPedido {
      * @throws BusinessException si el subdominio y el campo explícito no coinciden
      */
     public String slug(HttpServletRequest request, String explicito) {
-        String delHost = subdominio(request.getServerName());
+        String delHost = subdominio(request);
         String delBody = normalizar(explicito);
         if (delHost != null && delBody != null && !delHost.equals(delBody)) {
             throw new BusinessException("El prestamista indicado no coincide con el del dominio");
@@ -58,23 +58,11 @@ public class PrestamistaDelPedido {
      * @return slug del subdominio, o {@code null} si el host no tiene (app mobile, localhost)
      */
     public String subdominio(HttpServletRequest request) {
-        return subdominio(request.getServerName());
-    }
-
-    private String subdominio(String host) {
-        if (dominioBase == null || host == null) {
-            return null;
-        }
-        String nombre = host.toLowerCase(Locale.ROOT);
-        String sufijo = "." + dominioBase;
-        if (!nombre.endsWith(sufijo)) {
-            return null;
-        }
-        String subdominio = nombre.substring(0, nombre.length() - sufijo.length());
-        return subdominio.isEmpty() || subdominio.contains(".") ? null : subdominio;
+        return dominioBase.subdominio(request.getServerName());
     }
 
     private static String normalizar(String valor) {
-        return valor == null || valor.isBlank() ? null : valor.trim().toLowerCase(Locale.ROOT);
+        String slug = Prestamista.normalizarSlug(valor);
+        return slug.isEmpty() ? null : slug;
     }
 }

@@ -13,6 +13,7 @@ import com.prestapp.domain.repository.CuotaRepository;
 import com.prestapp.domain.repository.PagoRepository;
 import com.prestapp.domain.repository.PrestamoRepository;
 import com.prestapp.application.exception.BusinessException;
+import com.prestapp.application.util.ValorEnum;
 import com.prestapp.application.exception.ConflictException;
 import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.RequiredArgsConstructor;
@@ -23,7 +24,6 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Locale;
 
 /**
  * Registro y anulación de pagos de cuotas.
@@ -160,15 +160,10 @@ public class PagoUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Cuota", cuotaId));
     }
 
-    private MedioPago parsearMedioPago(String valor) {
-        try {
-            MedioPago medio = MedioPago.valueOf(valor.trim().toUpperCase(Locale.ROOT));
-            if (medio != MedioPago.NO_REGISTRADO) {
-                return medio;
-            }
-        } catch (IllegalArgumentException e) {
-            // cae al error de abajo
-        }
-        throw new BusinessException("Medio de pago inválido: usá EFECTIVO, TRANSFERENCIA u OTRO");
+    /** NO_REGISTRADO solo existe para los pagos anteriores al registro del medio: no se acepta en uno nuevo. */
+    private static MedioPago parsearMedioPago(String valor) {
+        return ValorEnum.buscar(MedioPago.class, valor)
+                .filter(medio -> medio != MedioPago.NO_REGISTRADO)
+                .orElseThrow(() -> new BusinessException("Medio de pago inválido: usá EFECTIVO, TRANSFERENCIA u OTRO"));
     }
 }

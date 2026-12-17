@@ -1,13 +1,12 @@
 package com.prestapp.application.usecase;
 
+import com.prestapp.application.tenant.DominioBase;
 import com.prestapp.application.tenant.OperacionDePlataforma;
 import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.repository.PrestamistaRepository;
-import org.springframework.beans.factory.annotation.Value;
+import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-
-import java.util.Locale;
 
 /**
  * Decide para qué dominios el proxy (Caddy con <i>on-demand TLS</i>) puede pedir un certificado: el dominio base,
@@ -15,20 +14,11 @@ import java.util.Locale;
  * HTTPS sin tocar el servidor, y un subdominio inventado no consigue certificado (ni llega a la app).
  */
 @Service
+@RequiredArgsConstructor
 public class CertificadosUseCase {
 
     private final PrestamistaRepository prestamistaRepository;
-    private final String dominioBase;
-
-    /**
-     * @param prestamistaRepository prestamistas
-     * @param dominioBase           dominio de la app sin subdominio ({@code app.tenancy.dominio-base})
-     */
-    public CertificadosUseCase(PrestamistaRepository prestamistaRepository,
-                               @Value("${app.tenancy.dominio-base:}") String dominioBase) {
-        this.prestamistaRepository = prestamistaRepository;
-        this.dominioBase = dominioBase == null ? "" : dominioBase.trim().toLowerCase(Locale.ROOT);
-    }
+    private final DominioBase dominioBase;
 
     /**
      * @param dominio dominio para el que se pide el certificado (el que manda Caddy en {@code ?domain=})
@@ -38,19 +28,11 @@ public class CertificadosUseCase {
     @OperacionDePlataforma
     @Transactional(readOnly = true)
     public boolean permitido(String dominio) {
-        if (dominioBase.isEmpty() || dominio == null) {
-            return false;
-        }
-        String pedido = dominio.trim().toLowerCase(Locale.ROOT);
-        if (pedido.equals(dominioBase)) {
+        if (dominioBase.esElDominio(dominio)) {
             return true;
         }
-        String sufijo = "." + dominioBase;
-        if (!pedido.endsWith(sufijo)) {
-            return false;
-        }
-        String slug = pedido.substring(0, pedido.length() - sufijo.length());
-        if (slug.isEmpty() || slug.contains(".")) {
+        String slug = dominioBase.subdominio(dominio);
+        if (slug == null) {
             return false;
         }
         return slug.equals(Prestamista.SLUG_PLATAFORMA) || prestamistaRepository.findBySlug(slug).isPresent();

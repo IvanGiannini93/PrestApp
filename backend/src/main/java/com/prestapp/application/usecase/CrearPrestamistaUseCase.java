@@ -52,7 +52,7 @@ public class CrearPrestamistaUseCase {
     @OperacionDePlataforma
     @Transactional
     public PrestamistaPlataformaResponse crear(CrearPrestamistaRequest request) {
-        String slug = request.getSlug().trim().toLowerCase(Locale.ROOT);
+        String slug = Prestamista.normalizarSlug(request.getSlug());
         if (Prestamista.SLUGS_RESERVADOS.contains(slug)) {
             throw new BusinessException("El slug '" + slug + "' está reservado: elegí otro");
         }

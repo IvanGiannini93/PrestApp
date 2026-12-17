@@ -6,6 +6,7 @@ import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { MEDIOS_PAGO, getPagosPrestamo } from '../../api/pagoApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
+import { mensajeDeError } from '../../utils/respuestas';
 
 /**
  * Detalle de un préstamo con sus cuotas y el historial de pagos.
@@ -63,7 +64,7 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
       await accion();
       cerrarModales();
     } catch (err) {
-      setErrorModal(err.response?.data?.message || 'No se pudo completar la operación');
+      setErrorModal(mensajeDeError(err, 'No se pudo completar la operación'));
     } finally {
       setEnviando(false);
     }

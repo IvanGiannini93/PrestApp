@@ -7,20 +7,7 @@ import {
   reactivarPrestamista,
   reenviarAccesoAdmin,
 } from '../api/plataformaApi';
-
-/**
- * Mensaje de error de una respuesta del backend: los de validación (`errors`) o el `message`.
- * @param {Object} err - Error de axios
- * @param {string} porDefecto - Mensaje si el backend no manda ninguno
- * @returns {string} Mensaje para mostrar
- */
-function mensajeDeError(err, porDefecto) {
-  const data = err.response?.data;
-  if (data?.errors?.length > 0) {
-    return data.errors.join('. ');
-  }
-  return data?.message || porDefecto;
-}
+import { mensajeDeError } from '../utils/respuestas';
 
 /**
  * Hook del panel de la plataforma: lista de prestamistas y sus acciones (alta, edición, suspensión,

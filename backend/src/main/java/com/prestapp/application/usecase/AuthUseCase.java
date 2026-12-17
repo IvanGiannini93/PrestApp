@@ -1,6 +1,7 @@
 package com.prestapp.application.usecase;
 
 import com.prestapp.application.tenant.OperacionDePlataforma;
+import com.prestapp.application.dto.request.CambiarPasswordRequest;
 import com.prestapp.application.dto.request.LoginRequest;
 import com.prestapp.application.dto.response.LoginResponse;
 import com.prestapp.application.dto.response.PerfilResponse;
@@ -13,6 +14,7 @@ import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.application.port.EnvioMail;
+import com.prestapp.application.service.GeneradorContrasenas;
 import com.prestapp.application.service.MailsDelPrestamista;
 import com.prestapp.application.service.Sesiones;
 import com.prestapp.application.exception.AuthenticationFailedException;
@@ -25,9 +27,9 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.security.SecureRandom;
 import java.time.Clock;
 import java.time.LocalDateTime;
+import java.util.Locale;
 
 /**
  * Caso de uso de autenticación.
@@ -53,14 +55,11 @@ public class AuthUseCase {
     private final MailsDelPrestamista mails;
     private final LoginAttemptService loginAttemptService;
     private final CurrentUser currentUser;
+    private final GeneradorContrasenas generador;
     private final Clock clock;
 
-    static final int LARGO_CODIGO = 8;
     static final int MAX_INTENTOS_CODIGO = 5;
     static final int MINUTOS_VALIDEZ_CODIGO = 15;
-    /** Sin 0/O ni 1/I para que el código se pueda tipear sin confusiones. */
-    private static final String ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-    private static final SecureRandom RANDOM = new SecureRandom();
 
     /** Hash contra el que se compara cuando el usuario no existe, para que la respuesta tarde lo mismo. */
     private volatile String hashFicticio;
@@ -102,7 +101,7 @@ public class AuthUseCase {
             throw new AuthenticationFailedException();
         }
 
-        resetFailedAttempts(usuario);
+        usuario.desbloquear();
         usuario.setUltimoAcceso(LocalDateTime.now(clock));
         usuarioRepository.save(usuario);
 
@@ -117,19 +116,6 @@ public class AuthUseCase {
     }
 
     /**
-     * Reinicia el contador de intentos fallidos tras un login exitoso.
-     *
-     * @param usuario el usuario autenticado exitosamente
-     */
-    private void resetFailedAttempts(Usuario usuario) {
-        if (usuario.getIntentosFallidos() > 0) {
-            usuario.setIntentosFallidos(0);
-            usuario.setBloqueadoHasta(null);
-            usuarioRepository.save(usuario);
-        }
-    }
-
-    /**
      * Cambia la contraseña del usuario autenticado.
      *
      * @param request  DTO con contraseña actual y nueva
@@ -138,7 +124,7 @@ public class AuthUseCase {
      */
     @OperacionDePlataforma
     @Transactional
-    public LoginResponse cambiarPassword(com.prestapp.application.dto.request.CambiarPasswordRequest request) {
+    public LoginResponse cambiarPassword(CambiarPasswordRequest request) {
         Usuario usuario = usuarioActual();
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), usuario.getPassword())) {
@@ -148,8 +134,7 @@ public class AuthUseCase {
             throw new BusinessException("La nueva contraseña tiene que ser distinta de la actual");
         }
 
-        usuario.cambiarPassword(passwordEncoder.encode(request.getNewPassword()));
-        usuario.setDebeCambiarPassword(false);
+        usuario.fijarContrasenaElegida(passwordEncoder.encode(request.getNewPassword()));
         usuarioRepository.save(usuario);
         return sesiones.emitir(usuario);
     }
@@ -157,7 +142,7 @@ public class AuthUseCase {
     /**
      * Solicita la recuperación de contraseña.
      * <p>
-     * Genera un código aleatorio de {@value #LARGO_CODIGO} caracteres con {@link SecureRandom},
+     * Genera un código aleatorio ({@link GeneradorContrasenas#codigoRecuperacion()}),
      * guarda solo su hash con una expiración de {@value #MINUTOS_VALIDEZ_CODIGO} minutos y lo envía
      * por email. Si el usuario no existe no hace nada, para no revelarlo.
      * </p>
@@ -177,7 +162,7 @@ public class AuthUseCase {
             return;
         }
 
-        String codigo = generarCodigoRecuperacion();
+        String codigo = generador.codigoRecuperacion();
         usuario.setResetToken(passwordEncoder.encode(codigo));
         usuario.setResetTokenExpiry(LocalDateTime.now(clock).plusMinutes(MINUTOS_VALIDEZ_CODIGO));
         usuario.setResetTokenIntentos(0);
@@ -225,37 +210,20 @@ public class AuthUseCase {
             throw new InvalidResetCodeException();
         }
 
-        String codigoNormalizado = codigo == null ? "" : codigo.trim().toUpperCase();
+        String codigoNormalizado = codigo == null ? "" : codigo.trim().toUpperCase(Locale.ROOT);
         if (!passwordEncoder.matches(codigoNormalizado, usuario.getResetToken())) {
             int intentos = usuario.getResetTokenIntentos() + 1;
             usuario.setResetTokenIntentos(intentos);
             if (intentos >= MAX_INTENTOS_CODIGO) {
-                invalidarCodigoRecuperacion(usuario);
+                usuario.invalidarCodigoRecuperacion();
             }
             usuarioRepository.save(usuario);
             throw new InvalidResetCodeException();
         }
 
-        usuario.cambiarPassword(passwordEncoder.encode(newPassword));
-        usuario.setDebeCambiarPassword(false);
-        invalidarCodigoRecuperacion(usuario);
-        usuario.setIntentosFallidos(0);
-        usuario.setBloqueadoHasta(null);
+        usuario.fijarContrasenaElegida(passwordEncoder.encode(newPassword));
+        usuario.invalidarCodigoRecuperacion();
         usuarioRepository.save(usuario);
-    }
-
-    private void invalidarCodigoRecuperacion(Usuario usuario) {
-        usuario.setResetToken(null);
-        usuario.setResetTokenExpiry(null);
-        usuario.setResetTokenIntentos(0);
-    }
-
-    private String generarCodigoRecuperacion() {
-        StringBuilder codigo = new StringBuilder(LARGO_CODIGO);
-        for (int i = 0; i < LARGO_CODIGO; i++) {
-            codigo.append(ALFABETO_CODIGO.charAt(RANDOM.nextInt(ALFABETO_CODIGO.length())));
-        }
-        return codigo.toString();
     }
 
     /**
@@ -314,7 +282,7 @@ public class AuthUseCase {
         if (slug == null || slug.isBlank()) {
             throw new BusinessException("Falta indicar el prestamista");
         }
-        Prestamista prestamista = prestamistaRepository.findBySlug(slug.trim().toLowerCase())
+        Prestamista prestamista = prestamistaRepository.findBySlug(Prestamista.normalizarSlug(slug))
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el prestamista '" + slug + "'"));
         if (prestamista.getEstado() == EstadoPrestamista.SUSPENDIDO) {
             throw new PrestamistaSuspendidoException();
@@ -323,8 +291,7 @@ public class AuthUseCase {
     }
 
     /**
-     * El subdominio del panel de la plataforma: ahí solo entra SUPERADMIN, que todavía no existe (#75), así que
-     * nadie entra.
+     * El subdominio del panel de la plataforma: ahí solo entra el SUPERADMIN, que no pertenece a ningún prestamista.
      */
     private static boolean esPanelDePlataforma(String slug) {
         return Prestamista.SLUG_PLATAFORMA.equalsIgnoreCase(slug);

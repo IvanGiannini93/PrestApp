@@ -7,6 +7,7 @@ import StatusBadge from '../../components/common/StatusBadge';
 import PrestamistaForm from '../../components/plataforma/PrestamistaForm';
 import { usePrestamistas } from '../../hooks/usePrestamistas';
 import { formatDate } from '../../utils/formatters';
+import Alerta from '../../components/common/Alerta';
 
 const COLUMNAS = [
   { key: 'nombre', label: 'Prestamista' },
@@ -163,12 +164,14 @@ function PrestamistasPage() {
       </div>
 
       {exito && (
-        <div className="mb-4 bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg text-sm">
+        <Alerta tipo="exito" className="mb-4">
           {exito}
-        </div>
+        </Alerta>
       )}
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>
+        <Alerta tipo="error" className="mb-4">
+          {error}
+        </Alerta>
       )}
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100">
@@ -197,11 +200,7 @@ function PrestamistasPage() {
       <Modal isOpen={!!edicion} onClose={() => setEdicion(null)} title="Editar prestamista">
         {edicion && (
           <form onSubmit={handleEdicion} className="space-y-4">
-            {edicion.error && (
-              <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
-                {edicion.error}
-              </div>
-            )}
+            {edicion.error && <Alerta tipo="error">{edicion.error}</Alerta>}
             <Input
               label="Nombre del negocio"
               value={edicion.nombre}
@@ -226,9 +225,9 @@ function PrestamistasPage() {
         {confirmacion && (
           <div>
             {confirmacion.error && (
-              <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+              <Alerta tipo="error" className="mb-4">
                 {confirmacion.error}
-              </div>
+              </Alerta>
             )}
             <p className="text-gray-600 mb-6">{textos.texto(confirmacion.prestamista)}</p>
             <div className="flex gap-3 justify-end">

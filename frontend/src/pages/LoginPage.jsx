@@ -6,6 +6,8 @@ import { getPrestamistaPublico } from '../api/prestamistaApi';
 import { SLUG_PLATAFORMA, slugDelPrestamista, slugExplicito } from '../utils/prestamista';
 import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
 import logoBanner from '../resources/logos/logo.png';
+import Alerta from '../components/common/Alerta';
+import { mensajeDeError } from '../utils/respuestas';
 
 /**
  * Página de login.
@@ -61,7 +63,7 @@ function LoginPage() {
       authLogin(sesion.token, sesion.user);
       navigate(rutaInicial(sesion.user), { replace: true });
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al iniciar sesión');
+      setError(mensajeDeError(err, 'Error al iniciar sesión'));
     } finally {
       setLoading(false);
     }
@@ -82,18 +84,14 @@ function LoginPage() {
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-5">
-          {errorPrestamista && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
-              {errorPrestamista}
-            </div>
-          )}
+          {errorPrestamista && <Alerta tipo="error">{errorPrestamista}</Alerta>}
           {error && (
-            <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded text-sm">
+            <Alerta tipo="error">
               <p>{error}</p>
               <a href="/recuperar-password" className="text-red-800 underline text-xs mt-1 inline-block">
                 ¿Olvidaste tu contraseña?
               </a>
-            </div>
+            </Alerta>
           )}
 
           <div>

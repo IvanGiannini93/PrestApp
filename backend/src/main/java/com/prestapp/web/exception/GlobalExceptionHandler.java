@@ -11,8 +11,8 @@ import com.prestapp.application.exception.ResourceNotFoundException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
-import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.validation.FieldError;
@@ -25,244 +25,168 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import java.util.List;
 
 /**
- * Manejador global de excepciones.
- * <p>
- * Intercepta todas las excepciones lanzadas por los controladores
- * y las convierte en respuestas HTTP con formato consistente
- * usando {@link ApiResponse}.
- * </p>
- *
- * @author PrestApp Team
- * @version 1.0.0
+ * Convierte las excepciones de los controllers en respuestas {@link ApiResponse} con el código HTTP que corresponde.
+ * Los mensajes de las excepciones de la aplicación ({@code application/exception}) son para el usuario; los de Java o
+ * de librerías se loguean y no se muestran.
  */
 @RestControllerAdvice
 @Slf4j
 public class GlobalExceptionHandler {
 
     /**
-     * Maneja excepciones de recurso no encontrado.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 404
+     * @param ex recurso inexistente (o de otro prestamista)
+     * @return 404
      */
     @ExceptionHandler(ResourceNotFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleResourceNotFound(ResourceNotFoundException ex) {
         log.warn("Recurso no encontrado: {}", ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error(ex.getMessage()));
+        return error(HttpStatus.NOT_FOUND, ex.getMessage());
     }
 
     /**
-     * Maneja excepciones de recurso duplicado.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 409
+     * @param ex recurso duplicado o en conflicto con su estado actual
+     * @return 409
      */
-    @ExceptionHandler(DuplicateResourceException.class)
-    public ResponseEntity<ApiResponse<Void>> handleDuplicateResource(DuplicateResourceException ex) {
-        log.warn("Recurso duplicado: {}", ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error(ex.getMessage()));
-    }
-
-    /**
-     * Maneja conflictos con el estado actual del recurso.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 409
-     */
-    @ExceptionHandler(ConflictException.class)
-    public ResponseEntity<ApiResponse<Void>> handleConflict(ConflictException ex) {
+    @ExceptionHandler({DuplicateResourceException.class, ConflictException.class})
+    public ResponseEntity<ApiResponse<Void>> handleConflict(RuntimeException ex) {
         log.warn("Conflicto: {}", ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error(ex.getMessage()));
+        return error(HttpStatus.CONFLICT, ex.getMessage());
     }
 
     /**
-     * Maneja violaciones de restricciones de la base (por ejemplo, un valor único repetido que
-     * llegó a la base por una carrera entre dos requests).
+     * Restricción de la base violada (por ejemplo, un valor único repetido que llegó a la base por una carrera entre
+     * dos requests).
      *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 409
+     * @param ex excepción de la base
+     * @return 409
      */
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ApiResponse<Void>> handleDataIntegrity(DataIntegrityViolationException ex) {
         log.warn("Restricción de la base violada: {}", ex.getMostSpecificCause().getMessage());
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error("Los datos chocan con un registro existente. Revisá los datos e intentá de nuevo."));
+        return error(HttpStatus.CONFLICT, "Los datos chocan con un registro existente. Revisá los datos e intentá de nuevo.");
     }
 
     /**
-     * Maneja actualizaciones simultáneas del mismo registro (bloqueo optimista).
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 409
+     * @param ex actualización simultánea del mismo registro (bloqueo optimista)
+     * @return 409
      */
     @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
     public ResponseEntity<ApiResponse<Void>> handleOptimisticLock(ObjectOptimisticLockingFailureException ex) {
         log.warn("Actualización concurrente: {}", ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.CONFLICT)
-                .body(ApiResponse.error("Otro usuario modificó estos datos al mismo tiempo. Recargá e intentá de nuevo."));
+        return error(HttpStatus.CONFLICT, "Otro usuario modificó estos datos al mismo tiempo. Recargá e intentá de nuevo.");
     }
 
     /**
-     * Maneja excepciones de reglas de negocio.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 400
+     * @param ex regla de negocio incumplida
+     * @return 400
      */
     @ExceptionHandler(BusinessException.class)
     public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
         log.warn("Error de negocio: {}", ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(ex.getMessage()));
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     /**
-     * Prestamista suspendido: 403 con el mensaje para el usuario.
-     *
-     * @param ex excepción
-     * @return respuesta 403
+     * @param ex prestamista suspendido
+     * @return 403
      */
     @ExceptionHandler(PrestamistaSuspendidoException.class)
     public ResponseEntity<ApiResponse<Void>> handlePrestamistaSuspendido(PrestamistaSuspendidoException ex) {
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error(ex.getMessage()));
+        return error(HttpStatus.FORBIDDEN, ex.getMessage());
     }
 
     /**
-     * Maneja logins rechazados: siempre 401 con el mismo mensaje.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 401
+     * @param ex login rechazado (siempre el mismo mensaje)
+     * @return 401
      */
     @ExceptionHandler(AuthenticationFailedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAuthenticationFailed(AuthenticationFailedException ex) {
         log.warn("Login rechazado");
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error(ex.getMessage()));
+        return error(HttpStatus.UNAUTHORIZED, ex.getMessage());
     }
 
     /**
-     * Maneja códigos de recuperación rechazados: siempre 400 con el mismo mensaje.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 400
+     * @param ex código de recuperación rechazado (siempre el mismo mensaje)
+     * @return 400
      */
     @ExceptionHandler(InvalidResetCodeException.class)
     public ResponseEntity<ApiResponse<Void>> handleInvalidResetCode(InvalidResetCodeException ex) {
         log.warn("Código de recuperación rechazado");
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error(ex.getMessage()));
+        return error(HttpStatus.BAD_REQUEST, ex.getMessage());
     }
 
     /**
-     * Maneja excepciones de argumentos ilegales.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 400
+     * @param ex argumento ilegal: su mensaje es interno (Java o una librería), se loguea pero no se muestra
+     * @return 400
      */
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> handleIllegalArgument(IllegalArgumentException ex) {
-        // El mensaje es interno (Java o una librería): se loguea, pero al cliente no se le muestra.
         log.warn("Argumento inválido", ex);
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("La solicitud tiene datos inválidos"));
+        return error(HttpStatus.BAD_REQUEST, "La solicitud tiene datos inválidos");
     }
 
     /**
-     * Maneja URLs que no corresponden a ningún endpoint (antes caían en el handler genérico como 500).
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 404
+     * @param ex URL que no corresponde a ningún endpoint
+     * @return 404
      */
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ApiResponse<Void>> handleNoResource(NoResourceFoundException ex) {
-        return ResponseEntity
-                .status(HttpStatus.NOT_FOUND)
-                .body(ApiResponse.error("Recurso no encontrado"));
+        return error(HttpStatus.NOT_FOUND, "Recurso no encontrado");
     }
 
     /**
-     * Maneja parámetros de la URL con tipo incorrecto (por ejemplo, {@code ?page=abc}).
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 400
+     * @param ex parámetro de la URL con tipo incorrecto (por ejemplo, {@code ?page=abc})
+     * @return 400
      */
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
     public ResponseEntity<ApiResponse<Void>> handleTypeMismatch(MethodArgumentTypeMismatchException ex) {
         log.warn("Parámetro con tipo incorrecto: {}={}", ex.getName(), ex.getValue());
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Valor inválido para '" + ex.getName() + "'"));
+        return error(HttpStatus.BAD_REQUEST, "Valor inválido para '" + ex.getName() + "'");
     }
 
     /**
-     * Maneja excepciones de validación de Bean Validation.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 400 con lista de errores de validación
+     * @param ex errores de Bean Validation
+     * @return 400 con la lista de errores
      */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException ex) {
         List<String> errors = ex.getBindingResult().getFieldErrors().stream()
                 .map(FieldError::getDefaultMessage)
                 .toList();
-
         log.warn("Error de validación: {}", errors);
-        return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(ApiResponse.error("Error de validación", errors));
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.error("Error de validación", errors));
     }
 
     /**
-     * Maneja excepciones de acceso denegado.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 403
+     * @param ex acceso denegado por rol
+     * @return 403
      */
     @ExceptionHandler(AccessDeniedException.class)
     public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
         log.warn("Acceso denegado: {}", ex.getMessage());
-        return ResponseEntity
-                .status(HttpStatus.FORBIDDEN)
-                .body(ApiResponse.error("Acceso denegado"));
+        return error(HttpStatus.FORBIDDEN, "Acceso denegado");
     }
 
     /**
-     * Maneja la falta de usuario autenticado detectada dentro de la aplicación (ej. {@code CurrentUser}).
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 401
+     * @param ex falta de usuario autenticado detectada dentro de la aplicación (ej. {@code CurrentUser})
+     * @return 401
      */
     @ExceptionHandler(AuthenticationException.class)
     public ResponseEntity<ApiResponse<Void>> handleAuthentication(AuthenticationException ex) {
-        return ResponseEntity
-                .status(HttpStatus.UNAUTHORIZED)
-                .body(ApiResponse.error("La sesión no es válida o venció. Iniciá sesión de nuevo."));
+        return error(HttpStatus.UNAUTHORIZED, "La sesión no es válida o venció. Iniciá sesión de nuevo.");
     }
 
     /**
-     * Maneja cualquier excepción no capturada por los handlers anteriores.
-     *
-     * @param ex excepción capturada
-     * @return respuesta HTTP 500
+     * @param ex cualquier otra excepción
+     * @return 500, sin detalles
      */
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ApiResponse<Void>> handleGeneral(Exception ex) {
         log.error("Error interno del servidor: ", ex);
-        return ResponseEntity
-                .status(HttpStatus.INTERNAL_SERVER_ERROR)
-                .body(ApiResponse.error("Error interno del servidor"));
+        return error(HttpStatus.INTERNAL_SERVER_ERROR, "Error interno del servidor");
+    }
+
+    private static ResponseEntity<ApiResponse<Void>> error(HttpStatus status, String mensaje) {
+        return ResponseEntity.status(status).body(ApiResponse.error(mensaje));
     }
 }

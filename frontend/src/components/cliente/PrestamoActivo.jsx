@@ -1,6 +1,7 @@
 import StatusBadge from '../common/StatusBadge';
 import CuotasPendientes from './CuotasPendientes';
 import { formatCurrency } from '../../utils/formatters';
+import Alerta from '../common/Alerta';
 
 /**
  * Vista de los préstamos vigentes (activos o en mora) del cliente con acordeón de cuotas.
@@ -54,9 +55,9 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
               </div>
 
               {prestamo.estado === 'EN_MORA' && (
-                <div className="mt-4 bg-red-50 border border-red-200 text-red-800 rounded-lg px-4 py-3 text-sm">
+                <Alerta tipo="error" className="mt-4">
                   Tenés cuotas vencidas sin pagar. Comunicate con tu prestamista para regularizar el préstamo.
-                </div>
+                </Alerta>
               )}
 
               <div className="grid grid-cols-2 gap-4 mt-4">

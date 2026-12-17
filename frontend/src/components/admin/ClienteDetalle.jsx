@@ -3,6 +3,8 @@ import QRCode from 'qrcode';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
 import { generarInvitacion } from '../../api/clienteApi';
+import Alerta from '../common/Alerta';
+import { mensajeDeError } from '../../utils/respuestas';
 
 /**
  * Fecha y hora local de un instante UTC del backend (`yyyy-MM-ddTHH:mm:ss`, sin zona).
@@ -43,7 +45,7 @@ function ClienteDetalle({ cliente, onClose }) {
       setInvitacion(datos);
       setCopiado(false);
     } catch (err) {
-      setError(err.response?.data?.message || 'No se pudo generar la invitación');
+      setError(mensajeDeError(err, 'No se pudo generar la invitación'));
     } finally {
       setGenerando(false);
     }
@@ -101,7 +103,9 @@ function ClienteDetalle({ cliente, onClose }) {
             </p>
 
             {error && (
-              <div className="mb-3 bg-red-50 border border-red-200 text-red-700 px-3 py-2 rounded text-sm">{error}</div>
+              <Alerta tipo="error" className="mb-3">
+                {error}
+              </Alerta>
             )}
 
             {invitacion && (

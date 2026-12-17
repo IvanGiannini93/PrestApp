@@ -101,11 +101,6 @@ public class Usuario implements PerteneceAPrestamista {
     }
 
     /**
-     * Verifica si la cuenta está actualmente bloqueada.
-     *
-     * @return true si la cuenta está bloqueada, false en caso contrario
-     */
-    /**
      * Reemplaza la contraseña e invalida los tokens emitidos con la anterior.
      *
      * @param passwordHash hash de la nueva contraseña
@@ -113,6 +108,41 @@ public class Usuario implements PerteneceAPrestamista {
     public void cambiarPassword(String passwordHash) {
         this.password = passwordHash;
         this.credencialesVersion = (credencialesVersion == null ? 0 : credencialesVersion) + 1;
+    }
+
+    /**
+     * Contraseña elegida por el propio usuario (cambio, recuperación o invitación): no tiene que volver a cambiarla y
+     * la cuenta queda desbloqueada.
+     *
+     * @param passwordHash hash de la contraseña elegida
+     */
+    public void fijarContrasenaElegida(String passwordHash) {
+        cambiarPassword(passwordHash);
+        this.debeCambiarPassword = false;
+        desbloquear();
+    }
+
+    /**
+     * Contraseña temporal generada por el sistema (alta o reenvío del acceso): hay que cambiarla al entrar.
+     *
+     * @param passwordHash hash de la contraseña temporal
+     */
+    public void fijarContrasenaTemporal(String passwordHash) {
+        cambiarPassword(passwordHash);
+        this.debeCambiarPassword = true;
+    }
+
+    /** Pone en cero los intentos fallidos de login y levanta el bloqueo. */
+    public void desbloquear() {
+        this.intentosFallidos = 0;
+        this.bloqueadoHasta = null;
+    }
+
+    /** Descarta el código de recuperación vigente y sus intentos. */
+    public void invalidarCodigoRecuperacion() {
+        this.resetToken = null;
+        this.resetTokenExpiry = null;
+        this.resetTokenIntentos = 0;
     }
 
     /**

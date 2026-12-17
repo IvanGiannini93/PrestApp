@@ -11,6 +11,8 @@ import { usePrestamos } from '../../hooks/usePrestamos';
 import { registrarPago, anularPago } from '../../api/pagoApi';
 import { cancelarPrestamo } from '../../api/prestamoApi';
 import { getContadoresPrestamos } from '../../api/reporteApi';
+import Alerta from '../../components/common/Alerta';
+import { mensajeDeError } from '../../utils/respuestas';
 
 /** Búsqueda inicial: sin filtros. */
 const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
@@ -113,7 +115,7 @@ function PrestamosPage() {
       setView('list');
       fetchPrestamos(page, 10, activeTab, filtros);
     } catch (err) {
-      setErrorAccion(err.response?.data?.message || 'No se pudo cancelar el préstamo');
+      setErrorAccion(mensajeDeError(err, 'No se pudo cancelar el préstamo'));
     }
   };
 
@@ -132,9 +134,9 @@ function PrestamosPage() {
     return (
       <>
         {errorAccion && (
-          <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+          <Alerta tipo="error" className="mb-4">
             {errorAccion}
-          </div>
+          </Alerta>
         )}
         <PrestamoDetail
           prestamo={prestamoActual}
@@ -176,12 +178,14 @@ function PrestamosPage() {
       </div>
 
       {error && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">{error}</div>
+        <Alerta tipo="error" className="mb-4">
+          {error}
+        </Alerta>
       )}
       {errorAccion && (
-        <div className="mb-4 bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-sm">
+        <Alerta tipo="error" className="mb-4">
           {errorAccion}
-        </div>
+        </Alerta>
       )}
 
       {/* Modal para nuevo préstamo */}

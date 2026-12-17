@@ -29,22 +29,6 @@ export function validateEmail(email) {
 }
 
 /**
- * Valida que un número esté dentro de un rango.
- * @param {number} value - Valor a validar
- * @param {number} min - Valor mínimo
- * @param {number} max - Valor máximo
- * @param {string} fieldName - Nombre del campo
- * @returns {string|null} Mensaje de error o null si es válido
- */
-export function validateRange(value, min, max, fieldName) {
-  const num = Number(value);
-  if (isNaN(num) || num < min || num > max) {
-    return `${fieldName} debe estar entre ${min} y ${max}`;
-  }
-  return null;
-}
-
-/**
  * Valida un número de teléfono.
  * @param {string} phone - Teléfono a validar
  * @returns {string|null} Mensaje de error o null si es válido
@@ -53,6 +37,25 @@ export function validatePhone(phone) {
   const regex = /^[+]?[\d\s()-]{7,20}$/;
   if (!phone || !regex.test(phone)) {
     return 'Teléfono inválido';
+  }
+  return null;
+}
+
+/** Largo mínimo de una contraseña (el mismo que valida el backend). */
+export const LARGO_MINIMO_CONTRASENA = 6;
+
+/**
+ * Valida una contraseña nueva y su repetición.
+ * @param {string} contrasena - Contraseña elegida
+ * @param {string} repeticion - La misma, escrita de nuevo
+ * @returns {string|null} Mensaje de error o null si es válida
+ */
+export function validarContrasenaNueva(contrasena, repeticion) {
+  if (contrasena.length < LARGO_MINIMO_CONTRASENA) {
+    return `La contraseña debe tener al menos ${LARGO_MINIMO_CONTRASENA} caracteres`;
+  }
+  if (contrasena !== repeticion) {
+    return 'Las contraseñas no coinciden';
   }
   return null;
 }

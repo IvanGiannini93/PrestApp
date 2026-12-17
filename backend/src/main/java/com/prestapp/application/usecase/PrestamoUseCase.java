@@ -22,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Caso de uso para gestión de préstamos.
@@ -130,7 +131,7 @@ public class PrestamoUseCase {
         }
         String limpio = texto.trim();
         if (minusculas) {
-            limpio = limpio.toLowerCase(java.util.Locale.ROOT);
+            limpio = limpio.toLowerCase(Locale.ROOT);
         }
         String escapado = limpio.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return "%" + escapado + "%";

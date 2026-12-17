@@ -43,8 +43,7 @@ public class LoginAttemptService {
         usuarioRepository.findById(usuarioId).ifPresent(usuario -> {
             LocalDateTime ahora = LocalDateTime.now(clock);
             if (bloqueoVencido(usuario, ahora)) {
-                usuario.setIntentosFallidos(0);
-                usuario.setBloqueadoHasta(null);
+                usuario.desbloquear();
             }
 
             int intentos = usuario.getIntentosFallidos() + 1;

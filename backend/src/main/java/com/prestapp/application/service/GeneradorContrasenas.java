@@ -5,26 +5,42 @@ import org.springframework.stereotype.Component;
 import java.security.SecureRandom;
 
 /**
- * Genera contraseñas iniciales aleatorias con {@link SecureRandom}.
+ * Secretos aleatorios para tipear desde un mail, con {@link SecureRandom} y sin caracteres ambiguos (0/O, 1/l/I):
+ * contraseñas temporales y códigos de recuperación.
  */
 @Component
 public class GeneradorContrasenas {
 
-    /** Sin caracteres ambiguos (0/O, 1/l/I) para que se puedan tipear desde el mail. */
-    private static final String ALFABETO = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    private static final String ALFABETO_CONTRASENA = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789";
+    /** Solo mayúsculas: el código se compara sin distinguirlas. */
+    private static final String ALFABETO_CODIGO = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
     static final int LARGO = 12;
+    static final int LARGO_CODIGO = 8;
 
     private final SecureRandom random = new SecureRandom();
 
     /**
-     * Genera una contraseña aleatoria de {@value #LARGO} caracteres.
+     * Genera una contraseña temporal de {@value #LARGO} caracteres.
      *
      * @return contraseña en texto plano (mostrarla o enviarla una sola vez, nunca guardarla así)
      */
     public String generar() {
-        StringBuilder sb = new StringBuilder(LARGO);
-        for (int i = 0; i < LARGO; i++) {
-            sb.append(ALFABETO.charAt(random.nextInt(ALFABETO.length())));
+        return aleatorio(ALFABETO_CONTRASENA, LARGO);
+    }
+
+    /**
+     * Genera un código de recuperación de contraseña de {@value #LARGO_CODIGO} caracteres en mayúsculas.
+     *
+     * @return código en texto plano (enviarlo una sola vez y guardar solo su hash)
+     */
+    public String codigoRecuperacion() {
+        return aleatorio(ALFABETO_CODIGO, LARGO_CODIGO);
+    }
+
+    private String aleatorio(String alfabeto, int largo) {
+        StringBuilder sb = new StringBuilder(largo);
+        for (int i = 0; i < largo; i++) {
+            sb.append(alfabeto.charAt(random.nextInt(alfabeto.length())));
         }
         return sb.toString();
     }

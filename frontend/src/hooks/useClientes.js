@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { getClientes, createCliente } from '../api/clienteApi';
+import { contenidoDePagina, mensajeDeError } from '../utils/respuestas';
 
 /**
  * Hook personalizado para gestión de clientes con paginación.
@@ -16,17 +17,11 @@ export function useClientes() {
     setError(null);
     try {
       const response = await getClientes(page, size);
-      const data = response.data.data;
-      if (data && data.content) {
-        setClientes(data.content);
-        setTotalPages(data.totalPages || 0);
-      } else if (Array.isArray(data)) {
-        setClientes(data);
-      } else {
-        setClientes([]);
-      }
+      const { filas, totalPages: paginas } = contenidoDePagina(response.data.data);
+      setClientes(filas);
+      setTotalPages(paginas);
     } catch (err) {
-      setError(err.response?.data?.message || 'Error al cargar clientes');
+      setError(mensajeDeError(err, 'Error al cargar clientes'));
     } finally {
       setLoading(false);
     }
@@ -39,12 +34,7 @@ export function useClientes() {
       const response = await createCliente(data);
       return response.data;
     } catch (err) {
-      const responseData = err.response?.data;
-      if (responseData?.errors && responseData.errors.length > 0) {
-        setError(responseData.errors.join('. '));
-      } else {
-        setError(responseData?.message || 'Error al crear cliente');
-      }
+      setError(mensajeDeError(err, 'Error al crear cliente'));
       throw err;
     } finally {
       setLoading(false);

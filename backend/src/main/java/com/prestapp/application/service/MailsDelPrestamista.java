@@ -2,6 +2,7 @@ package com.prestapp.application.service;
 
 import com.prestapp.application.config.ConfiguracionDelPrestamista;
 import com.prestapp.application.port.Mail;
+import com.prestapp.application.tenant.DominioBase;
 import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.repository.PrestamistaRepository;
 import org.springframework.beans.factory.annotation.Value;
@@ -17,23 +18,22 @@ public class MailsDelPrestamista {
 
     private final ConfiguracionPrestamistas configuraciones;
     private final PrestamistaRepository prestamistaRepository;
-    private final String dominioBase;
+    private final DominioBase dominioBase;
     private final String urlPortal;
 
     /**
      * @param configuraciones       configuración de cada prestamista (nombre visible y firma)
      * @param prestamistaRepository prestamistas (para el slug)
-     * @param dominioBase           dominio de la app sin subdominio ({@code app.tenancy.dominio-base}); vacío = sin
-     *                              subdominios
+     * @param dominioBase           dominio de la app; sin él, los enlaces van a {@code app.url-portal}
      * @param urlPortal             URL del portal cuando no hay dominio base ({@code app.url-portal})
      */
     public MailsDelPrestamista(ConfiguracionPrestamistas configuraciones,
                                PrestamistaRepository prestamistaRepository,
-                               @Value("${app.tenancy.dominio-base:}") String dominioBase,
+                               DominioBase dominioBase,
                                @Value("${app.url-portal:http://localhost:5173}") String urlPortal) {
         this.configuraciones = configuraciones;
         this.prestamistaRepository = prestamistaRepository;
-        this.dominioBase = dominioBase == null ? "" : dominioBase.trim().toLowerCase();
+        this.dominioBase = dominioBase;
         this.urlPortal = urlPortal.endsWith("/") ? urlPortal.substring(0, urlPortal.length() - 1) : urlPortal;
     }
 
@@ -76,10 +76,9 @@ public class MailsDelPrestamista {
      * @return URL absoluta, como {@link #enlace(long, String)}
      */
     public String enlace(String slug, String ruta) {
-        if (dominioBase.isEmpty()) {
-            return urlPortal + ruta + "?prestamista=" + slug;
-        }
-        return "https://" + slug + "." + dominioBase + ruta;
+        return dominioBase.configurado()
+                ? dominioBase.url(slug, ruta)
+                : urlPortal + ruta + "?prestamista=" + slug;
     }
 
     /**

@@ -104,10 +104,7 @@ public class InvitacionUseCase {
         if (invitacionRepository.marcarUsada(invitacion.getId(), invitaciones.ahora()) == 0) {
             throw new ResourceNotFoundException(INVALIDA);
         }
-        usuario.cambiarPassword(passwordEncoder.encode(password));
-        usuario.setDebeCambiarPassword(false);
-        usuario.setIntentosFallidos(0);
-        usuario.setBloqueadoHasta(null);
+        usuario.fijarContrasenaElegida(passwordEncoder.encode(password));
         usuarioRepository.save(usuario);
         return sesiones.emitir(usuario);
     }
