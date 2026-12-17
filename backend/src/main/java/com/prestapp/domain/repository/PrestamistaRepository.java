@@ -29,6 +29,14 @@ public interface PrestamistaRepository {
     Prestamista save(Prestamista prestamista);
 
     /**
+     * Guarda y escribe el cambio en la base enseguida (para que lo vea una consulta SQL de la misma transacción).
+     *
+     * @param prestamista prestamista a guardar
+     * @return el prestamista guardado
+     */
+    Prestamista saveAndFlush(Prestamista prestamista);
+
+    /**
      * @return todos los prestamistas
      */
     List<Prestamista> findAll();

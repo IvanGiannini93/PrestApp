@@ -8,6 +8,7 @@ import com.prestapp.application.security.CurrentUser;
 import com.prestapp.domain.model.Cliente;
 import com.prestapp.domain.model.Prestamista;
 import com.prestapp.domain.model.enums.EstadoPrestamista;
+import com.prestapp.domain.model.enums.Rol;
 import com.prestapp.domain.model.Usuario;
 import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.PrestamistaRepository;
@@ -83,7 +84,8 @@ public class AuthUseCase {
     @OperacionDePlataforma
     @Transactional
     public LoginResponse login(String slugPrestamista, LoginRequest request) {
-        Usuario usuario = esPanelDePlataforma(slugPrestamista) ? null
+        Usuario usuario = esPanelDePlataforma(slugPrestamista)
+                ? usuarioRepository.findSuperadmin(request.getUsername()).orElse(null)
                 : usuarioRepository.findByPrestamistaIdAndUsername(
                         prestamistaDelAcceso(slugPrestamista).getId(), request.getUsername()).orElse(null);
 
@@ -102,6 +104,8 @@ public class AuthUseCase {
         }
 
         resetFailedAttempts(usuario);
+        usuario.setUltimoAcceso(LocalDateTime.now(clock));
+        usuarioRepository.save(usuario);
 
         return emitirSesion(usuario);
     }
@@ -156,11 +160,10 @@ public class AuthUseCase {
      * @return sesión nueva (el token anterior puede tener el cambio de contraseña pendiente)
      * @throws BusinessException si la contraseña actual es incorrecta o la nueva es igual
      */
+    @OperacionDePlataforma
     @Transactional
     public LoginResponse cambiarPassword(com.prestapp.application.dto.request.CambiarPasswordRequest request) {
-        String username = currentUser.username();
-        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(currentUser.prestamistaId(), username)
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        Usuario usuario = usuarioActual();
 
         if (!passwordEncoder.matches(request.getCurrentPassword(), usuario.getPassword())) {
             throw new BusinessException("La contraseña actual es incorrecta");
@@ -297,10 +300,10 @@ public class AuthUseCase {
      *
      * @return perfil del usuario
      */
+    @OperacionDePlataforma
     @Transactional(readOnly = true)
     public PerfilResponse obtenerPerfil() {
-        Usuario usuario = usuarioRepository.findByPrestamistaIdAndUsername(currentUser.prestamistaId(), currentUser.username())
-                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+        Usuario usuario = usuarioActual();
 
         Cliente cliente = usuario.getClienteId() != null
                 ? clienteRepository.findById(usuario.getClienteId()).orElse(null)
@@ -319,6 +322,9 @@ public class AuthUseCase {
      * Para clientes devuelve el nombre del responsable, para admin devuelve "Admin".
      */
     private String obtenerDisplayName(Usuario usuario) {
+        if (usuario.getRol() == Rol.SUPERADMIN) {
+            return "Plataforma";
+        }
         if (usuario.getClienteId() != null) {
             return clienteRepository.findById(usuario.getClienteId())
                     .map(c -> c.getResponsable())
@@ -331,6 +337,19 @@ public class AuthUseCase {
      * Prestamista al que se entra: tiene que existir y estar activo (su estado es público: no revela nada de sus
      * usuarios).
      */
+    /**
+     * El usuario del request: el de su prestamista o, sin prestamista, el superadmin. Para el superadmin hace falta
+     * el contexto de plataforma ({@code @OperacionDePlataforma} en el método; para los demás no cambia nada,
+     * porque manda el prestamista del token).
+     */
+    private Usuario usuarioActual() {
+        Long prestamistaId = currentUser.prestamistaId();
+        return (prestamistaId == null
+                ? usuarioRepository.findSuperadmin(currentUser.username())
+                : usuarioRepository.findByPrestamistaIdAndUsername(prestamistaId, currentUser.username()))
+                .orElseThrow(() -> new ResourceNotFoundException("Usuario no encontrado"));
+    }
+
     private Prestamista prestamistaDelAcceso(String slug) {
         if (slug == null || slug.isBlank()) {
             throw new BusinessException("Falta indicar el prestamista");

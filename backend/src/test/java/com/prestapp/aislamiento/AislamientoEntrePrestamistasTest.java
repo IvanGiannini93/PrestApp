@@ -337,6 +337,36 @@ class AislamientoEntrePrestamistasTest {
     }
 
     /** El intento sobre un recurso de B responde 404 y no cambia nada de B. */
+    @Test
+    @Aisla("GET /api/v1/plataforma/prestamistas")
+    @Aisla("POST /api/v1/plataforma/prestamistas")
+    @Aisla("PUT /api/v1/plataforma/prestamistas/{id}")
+    @Aisla("POST /api/v1/plataforma/prestamistas/{id}/suspender")
+    @Aisla("POST /api/v1/plataforma/prestamistas/{id}/reactivar")
+    void unAdminDePrestamistaNoUsaElPanelDeLaPlataforma() throws Exception {
+        String antes = snapshot(b) + prestamista(b);
+        long idB = b.prestamista().id();
+        for (RequestBuilder intento : List.of(
+                get("/api/v1/plataforma/prestamistas").header("Authorization", a.tokenAdmin()),
+                post("/api/v1/plataforma/prestamistas").header("Authorization", a.tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"X\",\"slug\":\"x-intruso\",\"emailAdmin\":\"x@x.test\"}"),
+                put("/api/v1/plataforma/prestamistas/{id}", idB).header("Authorization", a.tokenAdmin())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Tomado\"}"),
+                post("/api/v1/plataforma/prestamistas/{id}/suspender", idB).header("Authorization", a.tokenAdmin()),
+                post("/api/v1/plataforma/prestamistas/{id}/reactivar", idB).header("Authorization", a.tokenAdmin()))) {
+            mockMvc.perform(intento).andExpect(status().isForbidden());
+        }
+        assertThat(snapshot(b) + prestamista(b)).as("B después de los intentos").isEqualTo(antes);
+        assertThat(jdbcTemplate.queryForObject("SELECT count(*) FROM prestamistas WHERE slug = 'x-intruso'",
+                Integer.class)).isZero();
+    }
+
+    private String prestamista(Fixture f) {
+        return jdbcTemplate.queryForObject("SELECT x::text FROM prestamistas x WHERE id = ?", String.class,
+                f.prestamista().id());
+    }
+
     private void rechazado(RequestBuilder intento) throws Exception {
         String antes = snapshot(b);
         mockMvc.perform(intento).andExpect(status().isNotFound());

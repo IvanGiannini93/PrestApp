@@ -95,10 +95,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     private boolean tokenVigente(HttpServletRequest request, String token) {
         Long prestamistaId = jwtTokenProvider.getPrestamistaId(token);
         if (prestamistaId == null) {
-            return false;
+            return jwtTokenProvider.getRol(token) == Rol.SUPERADMIN && superadminVigente(token);
         }
         try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.de(prestamistaId)) {
             return credencialesVigentes(prestamistaId, token) && prestamistaActivo(request, prestamistaId);
+        }
+    }
+
+    /**
+     * Token sin prestamista: solo el del superadmin, con sus credenciales vigentes (se busca en el contexto de
+     * plataforma, porque no pertenece a ningún prestamista).
+     */
+    private boolean superadminVigente(String token) {
+        try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.plataforma()) {
+            return usuarioRepository.findSuperadmin(jwtTokenProvider.getUsername(token))
+                    .map(usuario -> usuario.getCredencialesVersion() == jwtTokenProvider.getCredencialesVersion(token))
+                    .orElse(false);
         }
     }
 

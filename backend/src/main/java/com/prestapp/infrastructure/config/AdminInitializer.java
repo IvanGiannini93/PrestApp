@@ -16,8 +16,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 /**
- * Inicializador que asegura un usuario admin sin contraseña por defecto
- * y recalcula estados de préstamos al arrancar.
+ * Al arrancar: crea el superadmin si falta, protege al admin heredado del prestamista inicial de una contraseña
+ * conocida, completa la configuración de los prestamistas y recalcula la mora.
  */
 @Component
 @RequiredArgsConstructor
@@ -49,6 +49,7 @@ public class AdminInitializer implements CommandLineRunner {
     public void run(String... args) {
         // Al arrancar no hay usuario: el admin, la configuración y la mora se revisan en todos los prestamistas.
         try (ContextoPrestamista.Ambito ambito = ContextoPrestamista.plataforma()) {
+            asegurarSuperadmin();
             asegurarAdmin();
             configuraciones.completarFaltantes();
             recalcularEstadosPrestamos();
@@ -56,9 +57,26 @@ public class AdminInitializer implements CommandLineRunner {
     }
 
     /**
-     * Garantiza que exista un admin sin una contraseña conocida públicamente.
+     * Crea el superadmin (usuario {@value #ADMIN_USERNAME}, sin prestamista) con {@code app.admin.initial-password}
+     * si todavía no existe. Si existe, no lo toca; sin la variable, no lo crea y lo avisa en el log.
+     */
+    public void asegurarSuperadmin() {
+        if (usuarioRepository.findSuperadmin(ADMIN_USERNAME).isPresent()) {
+            return;
+        }
+        if (contrasenaInicialAdmin == null || contrasenaInicialAdmin.isBlank()) {
+            log.error("No existe el superadmin y ADMIN_INITIAL_PASSWORD no está definida: no se crea");
+            return;
+        }
+        usuarioRepository.crearSuperadmin(ADMIN_USERNAME, passwordEncoder.encode(contrasenaInicialAdmin));
+        log.info("Superadmin creado con ADMIN_INITIAL_PASSWORD");
+    }
+
+    /**
+     * Protege al admin del prestamista {@code inicial} (el de V5, que existe en toda base): si tiene una contraseña
+     * conocida públicamente, la reemplaza. Ya no lo crea: el usuario de arranque es el superadmin.
      * <ul>
-     *   <li>Si no existe, lo crea con {@code app.admin.initial-password}; si no está configurada, no lo crea.</li>
+     *   <li>Si no existe, no hace nada.</li>
      *   <li>Si existe con una contraseña por defecto conocida (la de V5 o la heredada), la reemplaza por
      *       {@code app.admin.initial-password}; si no está configurada, solo advierte en el log.</li>
      *   <li>Si existe con cualquier otra contraseña, no la toca.</li>
@@ -66,11 +84,14 @@ public class AdminInitializer implements CommandLineRunner {
      */
     public void asegurarAdmin() {
         boolean hayContrasenaInicial = contrasenaInicialAdmin != null && !contrasenaInicialAdmin.isBlank();
-        long prestamistaInicial = prestamistaRepository.findBySlug(Prestamista.SLUG_INICIAL)
-                .orElseThrow(() -> new IllegalStateException("No existe el prestamista inicial (lo crea la migración V20)"))
-                .getId();
+        Long prestamistaInicial = prestamistaRepository.findBySlug(Prestamista.SLUG_INICIAL)
+                .map(Prestamista::getId)
+                .orElse(null);
+        if (prestamistaInicial == null) {
+            return;
+        }
 
-        usuarioRepository.findByPrestamistaIdAndUsername(prestamistaInicial, ADMIN_USERNAME).ifPresentOrElse(
+        usuarioRepository.findByPrestamistaIdAndUsername(prestamistaInicial, ADMIN_USERNAME).ifPresent(
                 admin -> {
                     if (!tieneContrasenaPorDefecto(admin)) {
                         return;
@@ -83,20 +104,6 @@ public class AdminInitializer implements CommandLineRunner {
                         log.error("El admin tiene una contraseña por defecto conocida. "
                                 + "Definí ADMIN_INITIAL_PASSWORD o cambiala desde la app antes de exponerla.");
                     }
-                },
-                () -> {
-                    if (!hayContrasenaInicial) {
-                        log.error("No existe el usuario admin y ADMIN_INITIAL_PASSWORD no está definida: no se crea");
-                        return;
-                    }
-                    Usuario admin = Usuario.builder()
-                            .prestamistaId(prestamistaInicial)
-                            .username(ADMIN_USERNAME)
-                            .password(passwordEncoder.encode(contrasenaInicialAdmin))
-                            .rol(Rol.ADMIN)
-                            .build();
-                    usuarioRepository.save(admin);
-                    log.info("Usuario admin creado con ADMIN_INITIAL_PASSWORD");
                 }
         );
     }

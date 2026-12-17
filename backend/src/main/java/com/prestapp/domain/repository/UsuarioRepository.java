@@ -46,4 +46,21 @@ public interface UsuarioRepository {
      * @return usuario encontrado o vacío
      */
     Optional<Usuario> findById(Long id);
+
+    /**
+     * El superadmin (sin prestamista) con ese usuario. Necesita el contexto de plataforma.
+     *
+     * @param username usuario
+     * @return el superadmin, si existe
+     */
+    Optional<Usuario> findSuperadmin(String username);
+
+    /**
+     * Crea el superadmin. Va por SQL y no por {@code save}: Hibernate le pondría el prestamista del contexto
+     * ({@code @TenantId}) y el superadmin no tiene ninguno. Necesita el contexto de plataforma.
+     *
+     * @param username     usuario
+     * @param passwordHash contraseña ya codificada
+     */
+    void crearSuperadmin(String username, String passwordHash);
 }
