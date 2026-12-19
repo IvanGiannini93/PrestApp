@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useFormularioNuevo } from '../../hooks/useFormularioNuevo';
 import PrestamoForm from '../../components/admin/PrestamoForm';
 import PrestamoList from '../../components/admin/PrestamoList';
-import PrestamoDetail from '../../components/admin/PrestamoDetail';
 import Pagination from '../../components/common/Pagination';
 import Tabs from '../../components/common/Tabs';
 import Modal from '../../components/common/Modal';
@@ -10,7 +10,6 @@ import CancelarPrestamoModal from '../../components/admin/CancelarPrestamoModal'
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { usePrestamos } from '../../hooks/usePrestamos';
-import { registrarPago, anularPago } from '../../api/pagoApi';
 import { cancelarPrestamo } from '../../api/prestamoApi';
 import { getContadoresPrestamos } from '../../api/reporteApi';
 import { mensajeDeError } from '../../utils/respuestas';
@@ -20,8 +19,15 @@ import EstadoVacio from '../../components/common/EstadoVacio';
 import { useAvisos } from '../../hooks/useAvisos';
 import { formatCurrency } from '../../utils/formatters';
 
-/** Búsqueda inicial: sin filtros. */
-const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
+/** Campos de búsqueda: cada uno es un parámetro de la URL. */
+const CAMPOS_DE_BUSQUEDA = ['nombre', 'apellido', 'documento'];
+
+/**
+ * Búsqueda escrita en la URL.
+ * @param {URLSearchParams} params - Parámetros de la URL
+ * @returns {{ nombre: string, apellido: string, documento: string }} Búsqueda
+ */
+const busquedaDe = (params) => Object.fromEntries(CAMPOS_DE_BUSQUEDA.map((c) => [c, params.get(c) || '']));
 
 const TABS = [
   { key: 'ACTIVO', label: 'Activos', vacio: 'No hay préstamos activos' },
@@ -35,30 +41,62 @@ const TABS = [
  * Página de gestión de préstamos (admin) con filtro por estado.
  */
 function PrestamosPage() {
-  const { prestamos, prestamoActual, loading, error, totalPages, fetchPrestamos, fetchPrestamo, addPrestamo } =
-    usePrestamos();
+  const { prestamos, loading, error, totalPages, fetchPrestamos, addPrestamo } = usePrestamos();
   const { abierto: showForm, abrir: abrirForm, cerrar: cerrarForm } = useFormularioNuevo();
-  const [page, setPage] = useState(0);
-  const [view, setView] = useState('list');
-  const [activeTab, setActiveTab] = useState('ACTIVO');
+  const navigate = useNavigate();
+  // Pestaña, búsqueda y página viven en la URL: recargar o volver del detalle deja la lista como estaba.
+  const [params, setParams] = useSearchParams();
+  const activeTab = TABS.some((t) => t.key === params.get('estado')) ? params.get('estado') : 'ACTIVO';
+  const page = Math.max(0, Number(params.get('pagina') || 1) - 1);
+  const filtrosUrl = params.toString();
   const [cancelId, setCancelId] = useState(null);
   const { avisar } = useAvisos();
   const [counters, setCounters] = useState({});
-  const [search, setSearch] = useState(BUSQUEDA_VACIA);
-  // Filtros que se mandan al backend: siguen a `search` con un debounce, para no pedir en cada tecla.
-  const [filtros, setFiltros] = useState(BUSQUEDA_VACIA);
+  // Lo que se escribe; pasa a la URL (y al backend) con un debounce, para no pedir en cada tecla.
+  const [search, setSearch] = useState(() => busquedaDe(params));
+  const filtros = busquedaDe(params);
+
+  /**
+   * Cambia parámetros de la URL. Cambiar pestaña o página suma una entrada al historial; escribir no.
+   * @param {Object} cambios - Parámetro → valor (vacío lo saca)
+   * @param {boolean} reemplazar - Reemplaza la entrada actual del historial
+   */
+  const cambiarUrl = useCallback(
+    (cambios, reemplazar = false) => {
+      setParams(
+        (previos) => {
+          const nuevos = new URLSearchParams(previos);
+          Object.entries(cambios).forEach(([clave, valor]) =>
+            valor ? nuevos.set(clave, valor) : nuevos.delete(clave)
+          );
+          return nuevos;
+        },
+        { replace: reemplazar }
+      );
+    },
+    [setParams]
+  );
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setFiltros(search);
-      setPage(0);
+      const actual = busquedaDe(new URLSearchParams(window.location.search));
+      if (CAMPOS_DE_BUSQUEDA.every((c) => actual[c] === search[c])) return;
+      cambiarUrl({ ...search, pagina: '' }, true);
     }, 300);
     return () => clearTimeout(timer);
-  }, [search]);
+  }, [search, cambiarUrl]);
+
+  // Si la URL cambia por fuera del buscador (atrás, adelante), el texto la sigue.
+  useEffect(() => {
+    const enUrl = busquedaDe(new URLSearchParams(filtrosUrl));
+    setSearch((actual) => (CAMPOS_DE_BUSQUEDA.every((c) => actual[c] === enUrl[c]) ? actual : enUrl));
+  }, [filtrosUrl]);
 
   useEffect(() => {
-    fetchPrestamos(page, 10, activeTab, filtros);
-  }, [fetchPrestamos, page, activeTab, filtros]);
+    fetchPrestamos(page, 10, activeTab, busquedaDe(new URLSearchParams(filtrosUrl)));
+  }, [fetchPrestamos, page, activeTab, filtrosUrl]);
+
+  const recargarLista = () => fetchPrestamos(page, 10, activeTab, filtros);
 
   // Los contadores solo cambian al crear, pagar, anular o cancelar: se piden al montar y después de esas acciones,
   // no cada vez que cambia la página, la pestaña o la búsqueda.
@@ -78,17 +116,15 @@ function PrestamosPage() {
 
   const hayBusqueda = Object.values(filtros).some((v) => v.trim() !== '');
 
-  const handleTabChange = (tab) => {
-    setActiveTab(tab);
-    setPage(0);
-  };
+  const handleTabChange = (tab) => cambiarUrl({ estado: tab === 'ACTIVO' ? '' : tab, pagina: '' });
+  const cambiarPagina = (nueva) => cambiarUrl({ pagina: nueva > 0 ? String(nueva + 1) : '' });
 
   // Si falla, el error lo muestra el formulario (no se captura acá).
   const handleCrear = async (data) => {
     const { data: prestamo } = await addPrestamo(data);
     cerrarForm();
     cargarContadores();
-    fetchPrestamos(page, 10, activeTab, filtros);
+    recargarLista();
     avisar(
       `Creaste el préstamo de ${formatCurrency(prestamo.monto)} para ${prestamo.clienteNombre} ${prestamo.clienteApellido}`,
       {
@@ -97,36 +133,14 @@ function PrestamosPage() {
     );
   };
 
-  const handleSelect = (prestamo) => {
-    fetchPrestamo(prestamo.id);
-    setView('detail');
-  };
-
-  // Los errores los muestra el modal de PrestamoDetail: acá no se capturan.
-  const handlePagar = async (cuotaId, medioPago) => {
-    await registrarPago(cuotaId, medioPago);
-    const cuota = prestamoActual.cuotas.find((c) => c.id === cuotaId);
-    avisar(
-      `Cobraste ${formatCurrency(cuota.monto)} de ${prestamoActual.clienteNombre} ${prestamoActual.clienteApellido}, cuota ${cuota.numeroCuota}`
-    );
-    fetchPrestamo(prestamoActual.id);
-    cargarContadores();
-  };
-
-  const handleAnular = async (pagoId, motivo) => {
-    await anularPago(pagoId, motivo);
-    avisar('Anulaste el pago: la cuota vuelve a quedar impaga');
-    fetchPrestamo(prestamoActual.id);
-    cargarContadores();
-  };
+  const handleSelect = (prestamo) => navigate(`/admin/prestamos/${prestamo.id}`);
 
   const handleCancelar = async (prestamoId) => {
     try {
       await cancelarPrestamo(prestamoId);
       avisar('Cancelaste el préstamo');
       cargarContadores();
-      setView('list');
-      fetchPrestamos(page, 10, activeTab, filtros);
+      recargarLista();
     } catch (err) {
       avisar(mensajeDeError(err, 'No se pudo cancelar el préstamo'), { tipo: 'error' });
     }
@@ -143,28 +157,6 @@ function PrestamosPage() {
     }
   };
 
-  // Va en las dos vistas: el (+) de la barra inferior puede abrirlo también desde el detalle.
-  const formularioNuevo = (
-    <Modal isOpen={showForm} onClose={cerrarForm} title="Crear Préstamo" variante="formulario">
-      <PrestamoForm onSubmit={handleCrear} loading={loading} />
-    </Modal>
-  );
-
-  if (view === 'detail' && prestamoActual) {
-    return (
-      <>
-        <PrestamoDetail
-          prestamo={prestamoActual}
-          onPagar={handlePagar}
-          onAnular={handleAnular}
-          onCancelar={handleCancelar}
-          onBack={() => setView('list')}
-        />
-        {formularioNuevo}
-      </>
-    );
-  }
-
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
@@ -174,7 +166,9 @@ function PrestamosPage() {
         </Button>
       </div>
 
-      {formularioNuevo}
+      <Modal isOpen={showForm} onClose={cerrarForm} title="Crear Préstamo" variante="formulario">
+        <PrestamoForm onSubmit={handleCrear} loading={loading} />
+      </Modal>
 
       {/* Búsqueda + Tabs */}
       <div className="mb-4 space-y-3">
@@ -205,7 +199,7 @@ function PrestamosPage() {
         <Contenido
           cargando={loading}
           error={error}
-          onReintentar={() => fetchPrestamos(page, 10, activeTab, filtros)}
+          onReintentar={recargarLista}
           vacio={prestamos.length === 0}
           estadoVacio={
             hayBusqueda ? (
@@ -226,7 +220,7 @@ function PrestamosPage() {
           <PrestamoList prestamos={prestamos} onSelect={handleSelect} onCancelar={handleCancelarFromList} />
         </Contenido>
       </div>
-      <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
+      <Pagination currentPage={page} totalPages={totalPages} onPageChange={cambiarPagina} />
 
       {/* Modal de confirmación de cancelación */}
       <CancelarPrestamoModal isOpen={!!cancelId} onClose={() => setCancelId(null)} onConfirmar={confirmarCancelacion} />
