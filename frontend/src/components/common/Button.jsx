@@ -1,11 +1,11 @@
 import { LoaderCircle } from 'lucide-react';
 
 const VARIANTES = {
-  principal: 'bg-marca hover:bg-marca-fuerte text-white',
+  principal: 'bg-marca hover:bg-marca-fuerte text-sobre-marca',
   secundario: 'bg-superficie border border-borde-campo hover:bg-fondo-suave text-texto',
   texto: 'text-marca hover:bg-marca-suave',
   textoPeligro: 'text-peligro hover:bg-error-fondo',
-  peligro: 'bg-peligro hover:bg-peligro-fuerte text-white',
+  peligro: 'bg-peligro hover:bg-peligro-fuerte text-sobre-marca',
 };
 
 /** Todos miden al menos 44 px de alto (alto de toque mínimo); la acción principal de una pantalla, 48. */

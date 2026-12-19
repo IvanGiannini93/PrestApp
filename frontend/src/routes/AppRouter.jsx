@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import LoginPage from '../pages/LoginPage';
 import InvitacionPage from '../pages/InvitacionPage';
@@ -18,6 +19,9 @@ import PrestamistasPage from '../pages/plataforma/PrestamistasPage';
 import PerfilPage from '../pages/PerfilPage';
 import CambiarPasswordPage from '../pages/CambiarPasswordPage';
 
+// Catálogo de componentes: solo en desarrollo (no entra al build de producción).
+const UiPage = import.meta.env.DEV ? lazy(() => import('../pages/UiPage')) : null;
+
 /**
  * Router principal de la aplicación.
  * Define las rutas públicas y protegidas por rol.
@@ -28,6 +32,16 @@ function AppRouter() {
       <Route path="/login" element={<LoginPage />} />
       <Route path="/recuperar-password" element={<RecuperarPasswordPage />} />
       <Route path="/invitacion/:token" element={<InvitacionPage />} />
+      {UiPage && (
+        <Route
+          path="/ui"
+          element={
+            <Suspense fallback={null}>
+              <UiPage />
+            </Suspense>
+          }
+        />
+      )}
       <Route
         path="/cambiar-password-inicial"
         element={

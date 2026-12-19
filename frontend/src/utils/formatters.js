@@ -60,6 +60,18 @@ export function diasHasta(dateString) {
 }
 
 /**
+ * Fecha local `yyyy-MM-dd` a tantos días de hoy (negativo: en el pasado).
+ * @param {number} dias - Días desde hoy (0 = hoy)
+ * @returns {string} Fecha en formato ISO
+ */
+export function fechaEnDias(dias = 0) {
+  const fecha = new Date();
+  fecha.setDate(fecha.getDate() + dias);
+  const dosCifras = (n) => String(n).padStart(2, '0');
+  return `${fecha.getFullYear()}-${dosCifras(fecha.getMonth() + 1)}-${dosCifras(fecha.getDate())}`;
+}
+
+/**
  * Monto sin formato (`10000.5`, como lo guarda un formulario) → texto para editar con separador de miles (`10.000,5`).
  * Respeta lo que se está escribiendo: una coma final o ceros decimales se conservan.
  * @param {string|number} valor - Monto con punto decimal, o vacío

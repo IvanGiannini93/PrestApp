@@ -17,6 +17,7 @@ export const colores = {
   fondo: '#F7F9F8', // fondo de página
   'fondo-suave': '#F3F4F6', // fondos secundarios: cabecera de tabla, hover, pestañas
   superficie: '#FFFFFF', // tarjetas, modales, campos
+  'sobre-marca': '#FFFFFF', // texto e íconos sobre marca o peligro
   foco: '#1D4ED8', // contorno de foco, igual para todas las marcas (6,70:1)
   peligro: '#B91C1C', // acción irreversible (6,47:1 con blanco)
   'peligro-fuerte': '#991B1B', // hover de peligro
