@@ -59,7 +59,6 @@ export default [
       'src/components/admin/ClienteDetalle.jsx',
       'src/components/admin/PrestamoDetail.jsx',
       'src/components/admin/PrestamoForm.jsx',
-      'src/components/cliente/HistorialPrestamos.jsx',
       'src/pages/CambiarPasswordPage.jsx',
       'src/pages/LoginPage.jsx',
       'src/pages/admin/ClientesPage.jsx',

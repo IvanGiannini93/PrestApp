@@ -29,3 +29,24 @@ export const getMiPrestamoDetalle = (id) => api.get(`/mi-prestamo/${id}`);
  * @returns {Promise} Respuesta con la lista de préstamos
  */
 export const getMiHistorial = (estado = 'COMPLETADO') => api.get('/mi-historial', { params: { estado } });
+
+/**
+ * Detalle de cada préstamo de una lista, con sus cuotas ordenadas por número.
+ * @param {Array} prestamos - Préstamos sin cuotas (de `getMiPrestamo` o `getMiHistorial`)
+ * @returns {Promise<Array>} Los mismos préstamos, con `cuotas`
+ */
+export const conCuotas = (prestamos) =>
+  Promise.all(
+    prestamos.map((p) =>
+      getMiPrestamoDetalle(p.id).then((res) => {
+        const detalle = res.data.data;
+        return { ...detalle, cuotas: [...(detalle.cuotas || [])].sort((a, b) => a.numeroCuota - b.numeroCuota) };
+      })
+    )
+  );
+
+/**
+ * Préstamos vigentes del cliente con sus cuotas.
+ * @returns {Promise<Array>} Préstamos con `cuotas`
+ */
+export const getMisPrestamosVigentes = async () => conCuotas((await getMiPrestamo()).data.data || []);

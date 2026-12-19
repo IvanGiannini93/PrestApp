@@ -39,7 +39,7 @@ export const NAVEGACION = {
     cuenta: '/cliente',
     principal: [
       { to: '/cliente/mi-prestamo', label: 'Inicio', icono: House, barra: true },
-      { to: '/cliente/historial', label: 'Historial', icono: ReceiptText, barra: true },
+      { to: '/cliente/pagos', label: 'Pagos', icono: ReceiptText, barra: true },
     ],
   },
 };

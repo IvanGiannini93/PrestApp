@@ -1,5 +1,5 @@
 import StatusBadge from '../common/StatusBadge';
-import { cuantoFalta, formatCurrency, formatFechaLarga } from '../../utils/formatters';
+import { cuantoFalta, diasHasta, formatCurrency, formatFechaLarga } from '../../utils/formatters';
 
 /**
  * Lo primero que ve el cliente: cuánto paga y cuándo. Si hay una cuota atrasada, ocupa este lugar.
@@ -22,7 +22,7 @@ function ProximaCuota({ cuota, totalCuotas }) {
       </div>
       <p className="text-monto text-texto mt-1">{formatCurrency(cuota.monto)}</p>
       <p className="text-cuerpo text-texto first-letter:uppercase">
-        {atrasada ? 'Venció el' : 'Vence el'} {formatFechaLarga(cuota.fechaVencimiento)}
+        {diasHasta(cuota.fechaVencimiento) < 0 ? 'Venció el' : 'Vence el'} {formatFechaLarga(cuota.fechaVencimiento)}
       </p>
       <p className="text-apoyo text-texto-secundario mt-1">
         Cuota {cuota.numeroCuota} de {totalCuotas} · {cuantoFalta(cuota.fechaVencimiento)}
