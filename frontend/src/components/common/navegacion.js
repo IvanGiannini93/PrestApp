@@ -2,12 +2,11 @@ import {
   Banknote,
   Building2,
   ChartColumn,
+  CircleUser,
   House,
-  Lock,
   HandCoins,
   ReceiptText,
   Settings,
-  User,
   Users,
 } from 'lucide-react';
 
@@ -15,7 +14,7 @@ import {
  * Navegación de cada rol: la única lista que alimenta la barra lateral (desde 1024 px) y la inferior (debajo).
  * - `principal`: secciones; las que tienen `barra` van en la barra inferior y el resto, en «Más».
  * - `nuevo`: acción destacada en el centro de la barra inferior (opcional).
- * - `cuenta`: prefijo de las rutas de perfil y contraseña.
+ * - `cuenta`: prefijo de las rutas de la cuenta (datos, contraseña y cierre de sesión, en `<prefijo>/cuenta`).
  */
 export const NAVEGACION = {
   ADMIN: {
@@ -46,17 +45,11 @@ export const NAVEGACION = {
 };
 
 /**
- * Navegación del rol del usuario, con los enlaces de cuenta armados.
+ * Navegación del rol del usuario, con el enlace a su cuenta armado.
  * @param {string} rol - Rol de la sesión (sin rol conocido, el del cliente)
- * @returns {{ subtitulo: string, principal: Array, nuevo?: Object, cuenta: Array }} Navegación del rol
+ * @returns {{ subtitulo: string, principal: Array, nuevo?: Object, cuenta: Object }} Navegación del rol
  */
 export function navegacionDe(rol) {
   const { cuenta, ...resto } = NAVEGACION[rol] || NAVEGACION.CLIENTE;
-  return {
-    ...resto,
-    cuenta: [
-      { to: `${cuenta}/perfil`, label: 'Perfil', icono: User },
-      { to: `${cuenta}/cambiar-password`, label: 'Cambiar contraseña', icono: Lock },
-    ],
-  };
+  return { ...resto, cuenta: { to: `${cuenta}/cuenta`, label: 'Cuenta', icono: CircleUser } };
 }

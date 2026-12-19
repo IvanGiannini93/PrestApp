@@ -1,18 +1,16 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { LogOut } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import EnlaceNav from './EnlaceNav';
 import logo from '../../resources/logos/logo.png';
 import { rutaInicial } from '../../utils/session';
 
 /**
- * Barra lateral (desde 1024 px): marca, secciones, cuenta y sesión.
+ * Barra lateral (desde 1024 px): marca, secciones y la cuenta.
  * @param {Object} props
  * @param {Object} props.navegacion - Navegación del rol (`navegacionDe`)
- * @param {Function} props.onCerrarSesion - Pide confirmar el cierre de sesión
  */
-function Sidebar({ navegacion, onCerrarSesion }) {
+function Sidebar({ navegacion }) {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [logoLoaded, setLogoLoaded] = useState(false);
@@ -50,17 +48,7 @@ function Sidebar({ navegacion, onCerrarSesion }) {
       <div className="mx-5 border-t border-borde"></div>
 
       <div className="py-3">
-        {navegacion.cuenta.map((enlace) => (
-          <EnlaceNav key={enlace.to} enlace={enlace} lugar="lateral" />
-        ))}
-        <button
-          type="button"
-          onClick={onCerrarSesion}
-          className="flex items-center gap-3 px-5 min-h-11 py-3 text-apoyo text-peligro hover:text-peligro-fuerte hover:bg-error-fondo w-full text-left transition-colors border-l-[3px] border-l-transparent"
-        >
-          <LogOut size={20} aria-hidden="true" />
-          <span>Cerrar sesión</span>
-        </button>
+        <EnlaceNav enlace={navegacion.cuenta} lugar="lateral" />
       </div>
 
       <div className="px-5 py-4 border-t border-borde bg-fondo">

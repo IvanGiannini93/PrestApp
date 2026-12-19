@@ -17,7 +17,7 @@ import ConfiguracionPage from '../pages/admin/ConfiguracionPage';
 import MiPrestamoPage from '../pages/cliente/MiPrestamoPage';
 import MiHistorialPage from '../pages/cliente/MiHistorialPage';
 import PrestamistasPage from '../pages/plataforma/PrestamistasPage';
-import PerfilPage from '../pages/PerfilPage';
+import CuentaPage from '../pages/CuentaPage';
 import CambiarPasswordPage from '../pages/CambiarPasswordPage';
 
 // Catálogo de componentes: solo en desarrollo (no entra al build de producción).
@@ -26,7 +26,7 @@ const UiPage = import.meta.env.DEV ? lazy(() => import('../pages/UiPage')) : nul
 /** Pantallas con sesión: cada una con la guardia de su rol y el Layout. */
 const RUTAS_CON_SESION = [
   { path: '/plataforma/prestamistas', Guardia: SuperadminRoute, Pagina: PrestamistasPage },
-  { path: '/plataforma/perfil', Guardia: SuperadminRoute, Pagina: PerfilPage },
+  { path: '/plataforma/cuenta', Guardia: SuperadminRoute, Pagina: CuentaPage },
   { path: '/plataforma/cambiar-password', Guardia: SuperadminRoute, Pagina: CambiarPasswordPage },
   { path: '/admin/dashboard', Guardia: AdminRoute, Pagina: DashboardPage },
   { path: '/admin/clientes/:id?', Guardia: AdminRoute, Pagina: ClientesPage },
@@ -34,11 +34,11 @@ const RUTAS_CON_SESION = [
   { path: '/admin/prestamos/:id', Guardia: AdminRoute, Pagina: PrestamoDetallePage },
   { path: '/admin/reportes', Guardia: AdminRoute, Pagina: ReportesPage },
   { path: '/admin/configuracion', Guardia: AdminRoute, Pagina: ConfiguracionPage },
-  { path: '/admin/perfil', Guardia: AdminRoute, Pagina: PerfilPage },
+  { path: '/admin/cuenta', Guardia: AdminRoute, Pagina: CuentaPage },
   { path: '/admin/cambiar-password', Guardia: AdminRoute, Pagina: CambiarPasswordPage },
   { path: '/cliente/mi-prestamo', Guardia: ClienteRoute, Pagina: MiPrestamoPage },
   { path: '/cliente/historial', Guardia: ClienteRoute, Pagina: MiHistorialPage },
-  { path: '/cliente/perfil', Guardia: ClienteRoute, Pagina: PerfilPage },
+  { path: '/cliente/cuenta', Guardia: ClienteRoute, Pagina: CuentaPage },
   { path: '/cliente/cambiar-password', Guardia: ClienteRoute, Pagina: CambiarPasswordPage },
 ];
 
@@ -71,6 +71,10 @@ function AppRouter() {
         }
       />
 
+      {/* Perfil pasó a ser Cuenta: los enlaces viejos siguen andando. */}
+      {['plataforma', 'admin', 'cliente'].map((rol) => (
+        <Route key={rol} path={`/${rol}/perfil`} element={<Navigate to={`/${rol}/cuenta`} replace />} />
+      ))}
       {RUTAS_CON_SESION.map(({ path, Guardia, Pagina }) => (
         <Route
           key={path}

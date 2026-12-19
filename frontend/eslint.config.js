@@ -63,7 +63,6 @@ export default [
       'src/components/cliente/PrestamoActivo.jsx',
       'src/pages/CambiarPasswordPage.jsx',
       'src/pages/LoginPage.jsx',
-      'src/pages/PerfilPage.jsx',
       'src/pages/admin/ClientesPage.jsx',
       'src/pages/admin/ConfiguracionPage.jsx',
       'src/pages/admin/DashboardPage.jsx',
