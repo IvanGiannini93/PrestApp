@@ -11,6 +11,7 @@ import Layout from '../components/common/Layout';
 import DashboardPage from '../pages/admin/DashboardPage';
 import ClientesPage from '../pages/admin/ClientesPage';
 import PrestamosPage from '../pages/admin/PrestamosPage';
+import PrestamoDetallePage from '../pages/admin/PrestamoDetallePage';
 import ReportesPage from '../pages/admin/ReportesPage';
 import ConfiguracionPage from '../pages/admin/ConfiguracionPage';
 import MiPrestamoPage from '../pages/cliente/MiPrestamoPage';
@@ -21,6 +22,25 @@ import CambiarPasswordPage from '../pages/CambiarPasswordPage';
 
 // Catálogo de componentes: solo en desarrollo (no entra al build de producción).
 const UiPage = import.meta.env.DEV ? lazy(() => import('../pages/UiPage')) : null;
+
+/** Pantallas con sesión: cada una con la guardia de su rol y el Layout. */
+const RUTAS_CON_SESION = [
+  { path: '/plataforma/prestamistas', Guardia: SuperadminRoute, Pagina: PrestamistasPage },
+  { path: '/plataforma/perfil', Guardia: SuperadminRoute, Pagina: PerfilPage },
+  { path: '/plataforma/cambiar-password', Guardia: SuperadminRoute, Pagina: CambiarPasswordPage },
+  { path: '/admin/dashboard', Guardia: AdminRoute, Pagina: DashboardPage },
+  { path: '/admin/clientes/:id?', Guardia: AdminRoute, Pagina: ClientesPage },
+  { path: '/admin/prestamos', Guardia: AdminRoute, Pagina: PrestamosPage },
+  { path: '/admin/prestamos/:id', Guardia: AdminRoute, Pagina: PrestamoDetallePage },
+  { path: '/admin/reportes', Guardia: AdminRoute, Pagina: ReportesPage },
+  { path: '/admin/configuracion', Guardia: AdminRoute, Pagina: ConfiguracionPage },
+  { path: '/admin/perfil', Guardia: AdminRoute, Pagina: PerfilPage },
+  { path: '/admin/cambiar-password', Guardia: AdminRoute, Pagina: CambiarPasswordPage },
+  { path: '/cliente/mi-prestamo', Guardia: ClienteRoute, Pagina: MiPrestamoPage },
+  { path: '/cliente/historial', Guardia: ClienteRoute, Pagina: MiHistorialPage },
+  { path: '/cliente/perfil', Guardia: ClienteRoute, Pagina: PerfilPage },
+  { path: '/cliente/cambiar-password', Guardia: ClienteRoute, Pagina: CambiarPasswordPage },
+];
 
 /**
  * Router principal de la aplicación.
@@ -51,151 +71,19 @@ function AppRouter() {
         }
       />
 
-      {/* Rutas Plataforma (SUPERADMIN) */}
-      <Route
-        path="/plataforma/prestamistas"
-        element={
-          <SuperadminRoute>
-            <Layout>
-              <PrestamistasPage />
-            </Layout>
-          </SuperadminRoute>
-        }
-      />
-      <Route
-        path="/plataforma/perfil"
-        element={
-          <SuperadminRoute>
-            <Layout>
-              <PerfilPage />
-            </Layout>
-          </SuperadminRoute>
-        }
-      />
-      <Route
-        path="/plataforma/cambiar-password"
-        element={
-          <SuperadminRoute>
-            <Layout>
-              <CambiarPasswordPage />
-            </Layout>
-          </SuperadminRoute>
-        }
-      />
-
-      {/* Rutas Admin */}
-      <Route
-        path="/admin/dashboard"
-        element={
-          <AdminRoute>
-            <Layout>
-              <DashboardPage />
-            </Layout>
-          </AdminRoute>
-        }
-      />
-      <Route
-        path="/admin/clientes"
-        element={
-          <AdminRoute>
-            <Layout>
-              <ClientesPage />
-            </Layout>
-          </AdminRoute>
-        }
-      />
-      <Route
-        path="/admin/prestamos"
-        element={
-          <AdminRoute>
-            <Layout>
-              <PrestamosPage />
-            </Layout>
-          </AdminRoute>
-        }
-      />
-      <Route
-        path="/admin/reportes"
-        element={
-          <AdminRoute>
-            <Layout>
-              <ReportesPage />
-            </Layout>
-          </AdminRoute>
-        }
-      />
-      <Route
-        path="/admin/configuracion"
-        element={
-          <AdminRoute>
-            <Layout>
-              <ConfiguracionPage />
-            </Layout>
-          </AdminRoute>
-        }
-      />
-      <Route
-        path="/admin/perfil"
-        element={
-          <AdminRoute>
-            <Layout>
-              <PerfilPage />
-            </Layout>
-          </AdminRoute>
-        }
-      />
-      <Route
-        path="/admin/cambiar-password"
-        element={
-          <AdminRoute>
-            <Layout>
-              <CambiarPasswordPage />
-            </Layout>
-          </AdminRoute>
-        }
-      />
-
-      {/* Rutas Cliente */}
-      <Route
-        path="/cliente/mi-prestamo"
-        element={
-          <ClienteRoute>
-            <Layout>
-              <MiPrestamoPage />
-            </Layout>
-          </ClienteRoute>
-        }
-      />
-      <Route
-        path="/cliente/historial"
-        element={
-          <ClienteRoute>
-            <Layout>
-              <MiHistorialPage />
-            </Layout>
-          </ClienteRoute>
-        }
-      />
-      <Route
-        path="/cliente/perfil"
-        element={
-          <ClienteRoute>
-            <Layout>
-              <PerfilPage />
-            </Layout>
-          </ClienteRoute>
-        }
-      />
-      <Route
-        path="/cliente/cambiar-password"
-        element={
-          <ClienteRoute>
-            <Layout>
-              <CambiarPasswordPage />
-            </Layout>
-          </ClienteRoute>
-        }
-      />
+      {RUTAS_CON_SESION.map(({ path, Guardia, Pagina }) => (
+        <Route
+          key={path}
+          path={path}
+          element={
+            <Guardia>
+              <Layout>
+                <Pagina />
+              </Layout>
+            </Guardia>
+          }
+        />
+      ))}
 
       {/* Redirect */}
       <Route path="*" element={<Navigate to="/login" replace />} />

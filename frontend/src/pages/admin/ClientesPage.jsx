@@ -1,4 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect } from 'react';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { useCarga } from '../../hooks/useCarga';
+import { useVolver } from '../../hooks/useVolver';
+import { getCliente } from '../../api/clienteApi';
 import { useFormularioNuevo } from '../../hooks/useFormularioNuevo';
 import ClienteForm from '../../components/admin/ClienteForm';
 import ClienteList from '../../components/admin/ClienteList';
@@ -19,8 +23,31 @@ function ClientesPage() {
   const { clientes, loading, error, totalPages, fetchClientes, addCliente } = useClientes();
   const { abierto: showForm, abrir: abrirForm, cerrar: cerrarForm } = useFormularioNuevo();
   const { avisar } = useAvisos();
-  const [page, setPage] = useState(0);
-  const [seleccionado, setSeleccionado] = useState(null);
+  const navigate = useNavigate();
+  // La página vive en la URL y la ficha abierta en la ruta (`/admin/clientes/:id`): se pueden recargar y compartir.
+  const [params, setParams] = useSearchParams();
+  const page = Math.max(0, Number(params.get('pagina') || 1) - 1);
+  const { id } = useParams();
+  const cerrarFicha = useVolver(`/admin/clientes${window.location.search}`);
+  const cargarCliente = useCallback(
+    () => (id ? getCliente(id).then((res) => res.data.data) : Promise.resolve(null)),
+    [id]
+  );
+  const { datos: seleccionado, error: errorCliente } = useCarga(cargarCliente, 'No se pudo abrir el cliente');
+
+  useEffect(() => {
+    if (!errorCliente) return;
+    avisar(errorCliente, { tipo: 'error' });
+    navigate(`/admin/clientes${window.location.search}`, { replace: true });
+  }, [errorCliente, avisar, navigate]);
+
+  const cambiarPagina = (nueva) => {
+    const nuevos = new URLSearchParams(params);
+    if (nueva > 0) nuevos.set('pagina', String(nueva + 1));
+    else nuevos.delete('pagina');
+    setParams(nuevos);
+  };
+  const abrirFicha = (cliente) => navigate(`/admin/clientes/${cliente.id}${window.location.search}`);
 
   useEffect(() => {
     fetchClientes(page, 10);
@@ -63,11 +90,11 @@ function ClientesPage() {
             />
           }
         >
-          <ClienteList clientes={clientes} onSelect={setSeleccionado} />
+          <ClienteList clientes={clientes} onSelect={abrirFicha} />
         </Contenido>
       </div>
-      <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
-      <ClienteDetalle cliente={seleccionado} onClose={() => setSeleccionado(null)} />
+      <Pagination currentPage={page} totalPages={totalPages} onPageChange={cambiarPagina} />
+      <ClienteDetalle cliente={id ? seleccionado : null} onClose={cerrarFicha} />
     </div>
   );
 }
