@@ -50,6 +50,51 @@ export default [
     },
   },
   {
+    // Colores solo con los tokens de src/theme/tokens.js (bg-marca, text-texto-secundario, bg-exito-fondo...):
+    // nada de paletas de Tailwind (gray-500, primary-600, white) ni hexadecimales sueltos.
+    files: ['src/**/*.{js,jsx}'],
+    ignores: [
+      'src/theme/**',
+      // Pantallas que todavía no se rediseñaron (v2.1.0): cada ticket saca de acá las que toca.
+      'src/components/admin/ClienteDetalle.jsx',
+      'src/components/admin/CuotaList.jsx',
+      'src/components/admin/PagoHistorial.jsx',
+      'src/components/admin/PrestamoDetail.jsx',
+      'src/components/admin/PrestamoForm.jsx',
+      'src/components/admin/PrestamoList.jsx',
+      'src/components/cliente/HistorialPrestamos.jsx',
+      'src/components/cliente/PrestamoActivo.jsx',
+      'src/pages/CambiarPasswordPage.jsx',
+      'src/pages/LoginPage.jsx',
+      'src/pages/PerfilPage.jsx',
+      'src/pages/admin/ClientesPage.jsx',
+      'src/pages/admin/ConfiguracionPage.jsx',
+      'src/pages/admin/DashboardPage.jsx',
+      'src/pages/admin/PrestamosPage.jsx',
+      'src/pages/admin/ReportesPage.jsx',
+      'src/pages/cliente/MiPrestamoPage.jsx',
+      'src/pages/plataforma/PrestamistasPage.jsx',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...['Literal', 'TemplateElement'].flatMap((nodo) => {
+          const valor = nodo === 'Literal' ? 'value' : 'value.raw';
+          return [
+            {
+              selector: `${nodo}[${valor}=/\\b(bg|text|border|ring|from|to|via|divide|outline|fill|stroke|placeholder|shadow)-(gray|slate|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose|primary|white|black)\\b/]`,
+              message: 'Usá un token de color (src/theme/tokens.js), no la paleta de Tailwind.',
+            },
+            {
+              selector: `${nodo}[${valor}=/#[0-9a-fA-F]{3,8}\\b/]`,
+              message: 'Usá un token de color (src/theme/tokens.js), no un hexadecimal.',
+            },
+          ];
+        }),
+      ],
+    },
+  },
+  {
     files: ['*.config.js'],
     languageOptions: { globals: { ...globals.node } },
   },

@@ -18,6 +18,9 @@ const ESTADOS = {
   SUSPENDIDO: { texto: 'Suspendido', color: 'neutro', icono: Ban },
 };
 
+/** Estados que tienen texto propio (para la página /ui). */
+export const ESTADOS_CONOCIDOS = Object.keys(ESTADOS);
+
 const VENCE_HOY = { texto: 'Vence hoy', color: 'aviso', icono: Clock };
 
 /**
