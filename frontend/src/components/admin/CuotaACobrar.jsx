@@ -9,10 +9,19 @@ import { formatCurrency } from '../../utils/formatters';
  * @param {number|string} props.monto - Monto a cobrar
  * @param {string} props.detalle - Línea de apoyo («cuota 1 de 4», «10 días de atraso»)
  * @param {Function} props.onCobrar - Abre el cobro
+ * @param {string} [props.etiquetaCobrar='Cobrar'] - Texto del botón (con varias cuotas atrasadas, cuál se cobra)
  * @param {boolean} [props.buscando] - Mientras se prepara el cobro
  * @param {string|null} [props.whatsapp] - Enlace de WhatsApp (solo atrasadas con teléfono)
  */
-function CuotaACobrar({ cliente, monto, detalle, onCobrar, buscando = false, whatsapp = null }) {
+function CuotaACobrar({
+  cliente,
+  monto,
+  detalle,
+  onCobrar,
+  etiquetaCobrar = 'Cobrar',
+  buscando = false,
+  whatsapp = null,
+}) {
   return (
     <li className="px-5 py-4 space-y-3">
       <div className="flex items-start justify-between gap-3">
@@ -35,8 +44,8 @@ function CuotaACobrar({ cliente, monto, detalle, onCobrar, buscando = false, wha
             WhatsApp
           </Button>
         )}
-        <Button size="sm" onClick={onCobrar} cargando={buscando} aria-label={`Cobrar a ${cliente}`}>
-          Cobrar
+        <Button size="sm" onClick={onCobrar} cargando={buscando} aria-label={`${etiquetaCobrar} a ${cliente}`}>
+          {etiquetaCobrar}
         </Button>
       </div>
     </li>

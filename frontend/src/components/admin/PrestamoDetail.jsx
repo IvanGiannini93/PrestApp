@@ -1,29 +1,49 @@
 import { useEffect, useState } from 'react';
+import { ArrowLeft, Ban, ChevronDown, MessageCircle, Phone } from 'lucide-react';
 import CuotaList from './CuotaList';
 import PagoHistorial from './PagoHistorial';
-import StatusBadge from '../common/StatusBadge';
-import Modal, { AccionesModal } from '../common/Modal';
+import CobrarCuotaModal from './CobrarCuotaModal';
 import CancelarPrestamoModal from './CancelarPrestamoModal';
+import StatusBadge from '../common/StatusBadge';
+import MenuAcciones from '../common/MenuAcciones';
+import Modal, { AccionesModal } from '../common/Modal';
 import Button from '../common/Button';
 import Alerta from '../common/Alerta';
 import Input from '../common/Input';
-import CobrarCuotaModal from './CobrarCuotaModal';
 import { getPagosPrestamo } from '../../api/pagoApi';
-import { formatCurrency, formatDate } from '../../utils/formatters';
+import { diasHasta, enlaceWhatsApp, formatCurrency, formatDate } from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
-import { ArrowLeft } from 'lucide-react';
 
 /**
- * Detalle de un préstamo con sus cuotas y el historial de pagos.
+ * Sección plegable del detalle.
  * @param {Object} props
- * @param {Object} props.prestamo - Datos del préstamo
+ * @param {string} props.titulo - Lo que se ve plegado
+ * @param {React.ReactNode} props.children - Contenido
+ */
+function Plegable({ titulo, children }) {
+  return (
+    <details className="group bg-superficie border border-borde rounded-tarjeta overflow-hidden">
+      <summary className="flex items-center justify-between gap-3 px-5 min-h-14 cursor-pointer list-none text-cuerpo text-texto">
+        {titulo}
+        <ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+      </summary>
+      <div className="border-t border-borde">{children}</div>
+    </details>
+  );
+}
+
+/**
+ * Detalle de un préstamo: quién debe, cómo contactarlo, cuánto debe, sus cuotas con «Cobrar» en la que toca y, plegados,
+ * el historial de pagos y los datos secundarios. Cancelar va en el menú (⋮).
+ * @param {Object} props
+ * @param {Object} props.prestamo - Préstamo con cuotas y `cliente` (`razonSocial`, `telefono`)
  * @param {Function} props.onCobrado - Después de cobrar una cuota (para recargar)
  * @param {Function} props.onAnular - `(pagoId, motivo) => Promise`; si falla, el error se muestra en el modal
  * @param {Function} props.onCancelar - Callback al cancelar el préstamo
  * @param {Function} props.onBack - Callback para volver
  */
 function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
-  const [showCancelModal, setShowCancelModal] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
   const [pagos, setPagos] = useState([]);
   const [cuotaAPagar, setCuotaAPagar] = useState(null);
   const [pagoAAnular, setPagoAAnular] = useState(null);
@@ -40,8 +60,16 @@ function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
 
   if (!prestamo) return null;
 
-  const canCancel = prestamo.estado !== 'COMPLETADO' && prestamo.estado !== 'CANCELADO';
+  const vigente = prestamo.estado !== 'COMPLETADO' && prestamo.estado !== 'CANCELADO';
   const pagosVigentes = Object.fromEntries(pagos.filter((p) => !p.anulado).map((p) => [p.cuotaId, p]));
+  const cliente = `${prestamo.clienteNombre} ${prestamo.clienteApellido ?? ''}`.trim();
+  const telefono = prestamo.cliente?.telefono;
+  // Las fechas yyyy-MM-dd se ordenan bien como texto.
+  const masVieja = prestamo.cuotas
+    ?.filter((c) => c.estado === 'EN_MORA')
+    .map((c) => c.fechaVencimiento)
+    .sort()[0];
+  const diasAtraso = masVieja ? -diasHasta(masVieja) : 0;
 
   const abrirAnulacion = (pago) => {
     setPagoAAnular(pago);
@@ -49,89 +77,117 @@ function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
     setErrorModal('');
   };
 
-  const cerrarModales = () => {
-    setCuotaAPagar(null);
-    setPagoAAnular(null);
-    setErrorModal('');
-  };
-
-  const ejecutar = async (accion) => {
+  const anular = async () => {
     setEnviando(true);
     setErrorModal('');
     try {
-      await accion();
-      cerrarModales();
+      await onAnular(pagoAAnular.id, motivo.trim());
+      setPagoAAnular(null);
     } catch (err) {
-      setErrorModal(mensajeDeError(err, 'No se pudo completar la operación'));
+      setErrorModal(mensajeDeError(err, 'No se pudo anular el pago'));
     } finally {
       setEnviando(false);
     }
   };
 
   return (
-    <div>
-      <Button variant="texto" icono={ArrowLeft} onClick={onBack} className="mb-4 -ml-4">
-        Volver a la lista
-      </Button>
-
-      <div className="bg-white rounded-lg shadow p-6 mb-6">
-        <div className="flex justify-between items-start">
-          <div>
-            <h3 className="text-xl font-bold text-texto">{prestamo.clienteNombre}</h3>
-            <p className="text-texto-secundario">Préstamo #{prestamo.id}</p>
-          </div>
-          <StatusBadge status={prestamo.estado} />
-        </div>
-
-        <div className="grid grid-cols-3 md:grid-cols-5 gap-4 mt-4">
-          <div>
-            <p className="text-sm text-texto-secundario">Monto</p>
-            <p className="font-semibold">{formatCurrency(prestamo.monto)}</p>
-          </div>
-          <div>
-            <p className="text-sm text-texto-secundario">Saldo Restante</p>
-            <p className="font-semibold">{formatCurrency(prestamo.saldoRestante)}</p>
-          </div>
-          <div>
-            <p className="text-sm text-texto-secundario">Tasa</p>
-            <p className="font-semibold">{prestamo.tasaInteres}%</p>
-          </div>
-          <div>
-            <p className="text-sm text-texto-secundario">Primer cobro</p>
-            <p className="font-semibold">{formatDate(prestamo.fechaInicio)}</p>
-          </div>
-          <div>
-            <p className="text-sm text-texto-secundario">Creado</p>
-            <p className="font-semibold">{formatDate(prestamo.createdAt)}</p>
-          </div>
-        </div>
-
-        <div className="mt-4 flex gap-4 text-sm">
-          <span className="text-green-600">Pagadas: {prestamo.cuotasPagadas}</span>
-          <span className="text-yellow-600">Pendientes: {prestamo.cuotasPendientes}</span>
-          <span className="text-texto-secundario">Total: {prestamo.totalCuotas}</span>
-        </div>
+    <div className="max-w-3xl space-y-4">
+      <div className="flex items-center justify-between">
+        <Button variant="texto" icono={ArrowLeft} onClick={onBack} className="-ml-4">
+          Préstamos
+        </Button>
+        {vigente && (
+          <MenuAcciones
+            etiqueta={`Más acciones para el préstamo de ${cliente}`}
+            opciones={[
+              { etiqueta: 'Cancelar préstamo', icono: Ban, peligro: true, onClick: () => setCancelando(true) },
+            ]}
+          />
+        )}
       </div>
+
+      <section className="bg-superficie border border-borde rounded-tarjeta p-5 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div className="min-w-0">
+            <h1 className="text-titulo text-texto">{cliente}</h1>
+            {prestamo.cliente?.razonSocial && (
+              <p className="text-apoyo text-texto-secundario">{prestamo.cliente.razonSocial}</p>
+            )}
+          </div>
+          {diasAtraso > 0 ? (
+            <span className="inline-flex items-center rounded-full bg-error-fondo px-3 py-1 text-apoyo font-medium text-error">
+              {diasAtraso} {diasAtraso === 1 ? 'día' : 'días'} de atraso
+            </span>
+          ) : (
+            <StatusBadge status={prestamo.estado} />
+          )}
+        </div>
+
+        {telefono && (
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secundario" icono={Phone} href={`tel:${telefono.replace(/[^\d+]/g, '')}`}>
+              Llamar
+            </Button>
+            <Button
+              variant="secundario"
+              icono={MessageCircle}
+              href={enlaceWhatsApp(telefono, `Hola ${prestamo.clienteNombre}, te escribo por tu préstamo.`)}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              WhatsApp
+            </Button>
+          </div>
+        )}
+
+        <dl className="flex justify-between gap-3 border-t border-borde pt-4">
+          <div>
+            <dt className="text-minimo uppercase tracking-wider text-texto-secundario">Debe</dt>
+            <dd className="text-cuerpo font-semibold text-texto sm:text-seccion">
+              {formatCurrency(prestamo.saldoRestante)}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-minimo uppercase tracking-wider text-texto-secundario">Pagó</dt>
+            <dd className="text-cuerpo font-semibold text-texto sm:text-seccion">
+              {prestamo.cuotasPagadas} de {prestamo.totalCuotas}
+            </dd>
+          </div>
+          <div>
+            <dt className="text-minimo uppercase tracking-wider text-texto-secundario">Prestado</dt>
+            <dd className="text-cuerpo font-semibold text-texto sm:text-seccion">{formatCurrency(prestamo.monto)}</dd>
+          </div>
+        </dl>
+      </section>
 
       {prestamo.cuotas && (
         <CuotaList
           cuotas={prestamo.cuotas}
-          onPagar={canCancel ? setCuotaAPagar : null}
+          onPagar={vigente ? setCuotaAPagar : null}
           pagosVigentes={pagosVigentes}
           onAnular={prestamo.estado !== 'CANCELADO' ? abrirAnulacion : null}
         />
       )}
 
-      <PagoHistorial pagos={pagos} />
+      <Plegable titulo={`Historial de pagos (${pagos.length})`}>
+        <PagoHistorial pagos={pagos} />
+      </Plegable>
 
-      {/* Botón cancelar */}
-      {canCancel && (
-        <div className="mt-6">
-          <Button variant="peligro" onClick={() => setShowCancelModal(true)}>
-            Cancelar Préstamo
-          </Button>
-        </div>
-      )}
+      <Plegable titulo="Más datos del préstamo">
+        <dl className="divide-y divide-borde text-apoyo">
+          {[
+            ['Tasa', `${prestamo.tasaInteres}%`],
+            ['Primer cobro', formatDate(prestamo.fechaInicio)],
+            ['Creado', formatDate(prestamo.createdAt)],
+            ['Préstamo', `#${prestamo.id}`],
+          ].map(([dato, valor]) => (
+            <div key={dato} className="flex justify-between gap-3 px-5 py-3">
+              <dt className="text-texto-secundario">{dato}</dt>
+              <dd className="text-texto">{valor}</dd>
+            </div>
+          ))}
+        </dl>
+      </Plegable>
 
       <CobrarCuotaModal
         cuota={cuotaAPagar}
@@ -143,13 +199,12 @@ function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
         }}
       />
 
-      {/* Modal de anulación */}
       <Modal
         isOpen={!!pagoAAnular}
-        onClose={cerrarModales}
-        title={`Anular pago de la cuota #${pagoAAnular?.numeroCuota ?? ''}`}
+        onClose={() => setPagoAAnular(null)}
+        title={`Anular pago de la cuota ${pagoAAnular?.numeroCuota ?? ''}`}
       >
-        <p className="text-sm text-texto-secundario mb-4">
+        <p className="text-apoyo text-texto-secundario mb-4">
           La cuota vuelve a quedar pendiente (o en mora, si ya venció) y el monto vuelve al saldo del préstamo.
         </p>
         <Input
@@ -168,25 +223,20 @@ function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
           </Alerta>
         )}
         <AccionesModal>
-          <Button variant="secundario" onClick={cerrarModales} disabled={enviando}>
+          <Button variant="secundario" onClick={() => setPagoAAnular(null)} disabled={enviando}>
             Volver
           </Button>
-          <Button
-            variant="peligro"
-            onClick={() => ejecutar(() => onAnular(pagoAAnular.id, motivo.trim()))}
-            disabled={enviando || !motivo.trim()}
-          >
+          <Button variant="peligro" onClick={anular} disabled={enviando || !motivo.trim()}>
             {enviando ? 'Anulando...' : 'Anular pago'}
           </Button>
         </AccionesModal>
       </Modal>
 
-      {/* Modal de confirmación de cancelación */}
       <CancelarPrestamoModal
-        isOpen={showCancelModal}
-        onClose={() => setShowCancelModal(false)}
+        prestamo={cancelando ? prestamo : null}
+        onClose={() => setCancelando(false)}
         onConfirmar={() => {
-          setShowCancelModal(false);
+          setCancelando(false);
           onCancelar && onCancelar(prestamo.id);
         }}
       />

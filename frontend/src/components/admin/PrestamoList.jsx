@@ -16,7 +16,7 @@ const COLUMNAS = [
  * @param {Object} props
  * @param {Array} props.prestamos - Lista de préstamos (no vacía)
  * @param {Function} props.onSelect - Abre el detalle (recibe el préstamo)
- * @param {Function} props.onCancelar - Pide cancelar (recibe el ID)
+ * @param {Function} props.onCancelar - Pide cancelar (recibe el préstamo)
  */
 function PrestamoList({ prestamos, onSelect, onCancelar }) {
   const nombre = (p) => `${p.clienteNombre} ${p.clienteApellido}`;
@@ -42,7 +42,7 @@ function PrestamoList({ prestamos, onSelect, onCancelar }) {
       <MenuAcciones
         etiqueta={`Más acciones para el préstamo de ${nombre(p)}`}
         opciones={[
-          cancelable && { etiqueta: 'Cancelar préstamo', icono: Ban, peligro: true, onClick: () => onCancelar(p.id) },
+          cancelable && { etiqueta: 'Cancelar préstamo', icono: Ban, peligro: true, onClick: () => onCancelar(p) },
         ]}
       />
     );

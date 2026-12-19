@@ -42,6 +42,8 @@ function atrasoDe(prestamo) {
     prestamo,
     cuota: cuotas[0],
     total,
+    // El total es de todas; el cobro, de a una, empezando por la más vieja.
+    etiquetaCobrar: cuotas.length === 1 ? 'Cobrar' : `Cobrar cuota ${cuotas[0].numeroCuota}`,
     detalle: `${cuotas.length === 1 ? `Cuota ${cuotas[0].numeroCuota}` : `${cuotas.length} cuotas`} · ${dias} ${dias === 1 ? 'día' : 'días'} de atraso`,
     whatsapp: enlaceWhatsApp(
       prestamo.clienteTelefono,
@@ -180,6 +182,7 @@ function DashboardPage() {
                   monto={a.total}
                   detalle={a.detalle}
                   onCobrar={() => setCobro({ prestamo: a.prestamo, cuota: a.cuota })}
+                  etiquetaCobrar={a.etiquetaCobrar}
                   whatsapp={a.whatsapp}
                 />
               ))}

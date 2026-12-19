@@ -49,7 +49,7 @@ function PrestamosPage() {
   const activeTab = TABS.some((t) => t.key === params.get('estado')) ? params.get('estado') : 'ACTIVO';
   const page = Math.max(0, Number(params.get('pagina') || 1) - 1);
   const filtrosUrl = params.toString();
-  const [cancelId, setCancelId] = useState(null);
+  const [aCancelar, setACancelar] = useState(null);
   const { avisar } = useAvisos();
   const [counters, setCounters] = useState({});
   // Lo que se escribe; pasa a la URL (y al backend) con un debounce, para no pedir en cada tecla.
@@ -146,14 +146,14 @@ function PrestamosPage() {
     }
   };
 
-  const handleCancelarFromList = (prestamoId) => {
-    setCancelId(prestamoId);
+  const handleCancelarFromList = (prestamo) => {
+    setACancelar(prestamo);
   };
 
   const confirmarCancelacion = async () => {
-    if (cancelId) {
-      await handleCancelar(cancelId);
-      setCancelId(null);
+    if (aCancelar) {
+      await handleCancelar(aCancelar.id);
+      setACancelar(null);
     }
   };
 
@@ -223,7 +223,11 @@ function PrestamosPage() {
       <Pagination currentPage={page} totalPages={totalPages} onPageChange={cambiarPagina} />
 
       {/* Modal de confirmación de cancelación */}
-      <CancelarPrestamoModal isOpen={!!cancelId} onClose={() => setCancelId(null)} onConfirmar={confirmarCancelacion} />
+      <CancelarPrestamoModal
+        prestamo={aCancelar}
+        onClose={() => setACancelar(null)}
+        onConfirmar={confirmarCancelacion}
+      />
     </div>
   );
 }

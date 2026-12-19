@@ -8,6 +8,7 @@ import { useCarga } from '../../hooks/useCarga';
 import { useVolver } from '../../hooks/useVolver';
 import { anularPago } from '../../api/pagoApi';
 import { cancelarPrestamo, getPrestamo } from '../../api/prestamoApi';
+import { getCliente } from '../../api/clienteApi';
 import { mensajeDeError } from '../../utils/respuestas';
 
 /**
@@ -18,7 +19,12 @@ function PrestamoDetallePage() {
   const { id } = useParams();
   const volver = useVolver('/admin/prestamos');
   const { avisar } = useAvisos();
-  const cargar = useCallback(() => getPrestamo(id).then((res) => res.data.data), [id]);
+  // El cliente trae el comercio y el teléfono, que el préstamo no tiene.
+  const cargar = useCallback(async () => {
+    const prestamo = (await getPrestamo(id)).data.data;
+    const cliente = (await getCliente(prestamo.clienteId)).data.data;
+    return { ...prestamo, cliente };
+  }, [id]);
   const { datos: prestamo, cargando, error, recargar } = useCarga(cargar, 'No se pudo cargar el préstamo');
 
   // Los errores de anular los muestra el modal de PrestamoDetail: acá no se capturan.
