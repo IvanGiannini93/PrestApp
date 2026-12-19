@@ -6,6 +6,8 @@ import ClienteDetalle from '../../components/admin/ClienteDetalle';
 import Pagination from '../../components/common/Pagination';
 import { useClientes } from '../../hooks/useClientes';
 import Alerta from '../../components/common/Alerta';
+import { UserPlus, X } from 'lucide-react';
+import AccionCircular from '../../components/common/AccionCircular';
 
 /**
  * Página de gestión de clientes (admin).
@@ -38,25 +40,11 @@ function ClientesPage() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-texto">Clientes</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex flex-col items-center gap-1 group">
-          <div className="w-12 h-12 rounded-full border-2 border-primary-300 flex items-center justify-center group-hover:bg-primary-50 group-hover:border-primary-500 transition-all">
-            {showForm ? (
-              <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"
-                />
-              </svg>
-            )}
-          </div>
-          <span className="text-xs text-texto-secundario font-medium">{showForm ? 'Cancelar' : 'Nuevo Cliente'}</span>
-        </button>
+        <AccionCircular
+          icono={showForm ? X : UserPlus}
+          etiqueta={showForm ? 'Cancelar' : 'Nuevo Cliente'}
+          onClick={() => setShowForm(!showForm)}
+        />
       </div>
 
       {successMsg && (
@@ -78,10 +66,9 @@ function ClientesPage() {
             <button
               onClick={() => setShowForm(false)}
               className="absolute top-4 right-4 text-texto-secundario hover:text-texto-secundario"
+              aria-label="Cerrar"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X size={24} aria-hidden="true" />
             </button>
             <h3 className="text-lg font-semibold text-texto mb-6">Registrar Cliente</h3>
             <ClienteForm onSubmit={handleSubmit} loading={loading} />

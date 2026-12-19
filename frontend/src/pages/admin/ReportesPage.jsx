@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { CircleCheck, Clock, TriangleAlert } from 'lucide-react';
 import {
   PieChart,
   Pie,
@@ -113,7 +114,7 @@ function ReportesPage() {
                 <p className="text-2xl font-bold text-green-600">{formatCurrency(reporte?.montoPagadas || 0)}</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center">
-                <span className="text-lg">✓</span>
+                <CircleCheck size={20} className="text-exito" aria-hidden="true" />
               </div>
             </div>
             <p className="text-xs text-texto-secundario mt-1">{reporte?.cantidadPagadas || 0} cuotas cobradas</p>
@@ -125,7 +126,7 @@ function ReportesPage() {
                 <p className="text-2xl font-bold text-yellow-600">{formatCurrency(reporte?.montoPendientes || 0)}</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-yellow-50 flex items-center justify-center">
-                <span className="text-lg">⏳</span>
+                <Clock size={20} className="text-aviso" aria-hidden="true" />
               </div>
             </div>
             <p className="text-xs text-texto-secundario mt-1">{reporte?.cantidadPendientes || 0} cuotas por cobrar</p>
@@ -137,7 +138,7 @@ function ReportesPage() {
                 <p className="text-2xl font-bold text-red-600">{formatCurrency(reporte?.montoVencidas || 0)}</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
-                <span className="text-lg">⚠</span>
+                <TriangleAlert size={20} className="text-error" aria-hidden="true" />
               </div>
             </div>
             <p className="text-xs text-texto-secundario mt-1">{reporte?.cantidadVencidas || 0} cuotas vencidas</p>

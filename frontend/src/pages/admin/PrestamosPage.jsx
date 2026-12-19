@@ -13,6 +13,8 @@ import { cancelarPrestamo } from '../../api/prestamoApi';
 import { getContadoresPrestamos } from '../../api/reporteApi';
 import Alerta from '../../components/common/Alerta';
 import { mensajeDeError } from '../../utils/respuestas';
+import { HandCoins, X } from 'lucide-react';
+import AccionCircular from '../../components/common/AccionCircular';
 
 /** Búsqueda inicial: sin filtros. */
 const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
@@ -156,25 +158,11 @@ function PrestamosPage() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-texto">Préstamos</h2>
-        <button onClick={() => setShowForm(!showForm)} className="flex flex-col items-center gap-1 group">
-          <div className="w-12 h-12 rounded-full border-2 border-primary-300 flex items-center justify-center group-hover:bg-primary-50 group-hover:border-primary-500 transition-all">
-            {showForm ? (
-              <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M6 18L18 6M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg className="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  strokeWidth={1.5}
-                  d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-                />
-              </svg>
-            )}
-          </div>
-          <span className="text-xs text-texto-secundario font-medium">{showForm ? 'Cancelar' : 'Nuevo Préstamo'}</span>
-        </button>
+        <AccionCircular
+          icono={showForm ? X : HandCoins}
+          etiqueta={showForm ? 'Cancelar' : 'Nuevo Préstamo'}
+          onClick={() => setShowForm(!showForm)}
+        />
       </div>
 
       {error && (
@@ -196,10 +184,9 @@ function PrestamosPage() {
             <button
               onClick={() => setShowForm(false)}
               className="absolute top-4 right-4 text-texto-secundario hover:text-texto-secundario"
+              aria-label="Cerrar"
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-              </svg>
+              <X size={24} aria-hidden="true" />
             </button>
             <h3 className="text-lg font-semibold text-texto mb-6">Crear Préstamo</h3>
             <PrestamoForm onSubmit={handleCrear} loading={loading} />

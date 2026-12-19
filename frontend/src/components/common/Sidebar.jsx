@@ -1,5 +1,17 @@
 import { useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import {
+  Banknote,
+  Building2,
+  ChartColumn,
+  House,
+  Lock,
+  LogOut,
+  ReceiptText,
+  Settings,
+  User,
+  Users,
+} from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import Modal from './Modal';
 import Button from './Button';
@@ -24,18 +36,18 @@ function Sidebar() {
   const homeRoute = rutaInicial(user);
 
   const adminLinks = [
-    { to: '/admin/dashboard', label: 'Home', icon: '🏠' },
-    { to: '/admin/clientes', label: 'Clientes', icon: '👥' },
-    { to: '/admin/prestamos', label: 'Préstamos', icon: '💰' },
-    { to: '/admin/reportes', label: 'Reportes', icon: '📈' },
-    { to: '/admin/configuracion', label: 'Configuración', icon: '⚙️' },
+    { to: '/admin/dashboard', label: 'Home', icon: House },
+    { to: '/admin/clientes', label: 'Clientes', icon: Users },
+    { to: '/admin/prestamos', label: 'Préstamos', icon: Banknote },
+    { to: '/admin/reportes', label: 'Reportes', icon: ChartColumn },
+    { to: '/admin/configuracion', label: 'Configuración', icon: Settings },
   ];
 
-  const plataformaLinks = [{ to: '/plataforma/prestamistas', label: 'Prestamistas', icon: '🏢' }];
+  const plataformaLinks = [{ to: '/plataforma/prestamistas', label: 'Prestamistas', icon: Building2 }];
 
   const clienteLinks = [
-    { to: '/cliente/mi-prestamo', label: 'Home', icon: '🏠' },
-    { to: '/cliente/historial', label: 'Historial', icon: '📋' },
+    { to: '/cliente/mi-prestamo', label: 'Home', icon: House },
+    { to: '/cliente/historial', label: 'Historial', icon: ReceiptText },
   ];
 
   const links = { SUPERADMIN: plataformaLinks, ADMIN: adminLinks }[user?.rol] || clienteLinks;
@@ -82,7 +94,7 @@ function Sidebar() {
       <nav className="flex-1 py-4 space-y-0.5">
         {links.map((link) => (
           <NavLink key={link.to} to={link.to} className={linkClass}>
-            <span className="text-cuerpo">{link.icon}</span>
+            <link.icon size={20} aria-hidden="true" />
             <span>{link.label}</span>
           </NavLink>
         ))}
@@ -94,18 +106,18 @@ function Sidebar() {
       {/* Opciones de cuenta */}
       <div className="py-3">
         <NavLink to={`${cuenta}/perfil`} className={accountLinkClass}>
-          <span>👤</span>
+          <User size={20} aria-hidden="true" />
           <span>Perfil</span>
         </NavLink>
         <NavLink to={`${cuenta}/cambiar-password`} className={accountLinkClass}>
-          <span>🔒</span>
+          <Lock size={20} aria-hidden="true" />
           <span>Cambiar contraseña</span>
         </NavLink>
         <button
           onClick={() => setShowLogoutModal(true)}
           className="flex items-center gap-3 px-5 py-3 text-apoyo text-peligro hover:text-peligro-fuerte hover:bg-error-fondo w-full text-left transition-all border-l-[3px] border-l-transparent"
         >
-          <span>🚪</span>
+          <LogOut size={20} aria-hidden="true" />
           <span>Cerrar sesión</span>
         </button>
       </div>

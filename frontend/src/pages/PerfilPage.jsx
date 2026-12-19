@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { getPerfil } from '../api/authApi';
 import { formatDate } from '../utils/formatters';
+import { User } from 'lucide-react';
 
 /**
  * Nombre a mostrar: razón social (empresa), nombre y apellido (persona) o, si no hay datos de cliente, el usuario.
@@ -35,7 +36,7 @@ function PerfilPage() {
         <div className="space-y-4">
           <div className="flex items-center gap-4 mb-6">
             <div className="w-16 h-16 rounded-full bg-primary-100 flex items-center justify-center">
-              <span className="text-2xl">👤</span>
+              <User size={32} className="text-marca" aria-hidden="true" />
             </div>
             <div>
               <p className="text-lg font-bold text-texto">{nombreVisible(perfil)}</p>
