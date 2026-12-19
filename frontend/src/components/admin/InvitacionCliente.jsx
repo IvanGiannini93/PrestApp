@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
+import { Copy, MessageCircle, Printer, RefreshCw } from 'lucide-react';
 import Button from '../common/Button';
 import Input from '../common/Input';
+import Modal, { AccionesModal } from '../common/Modal';
+import { enlaceWhatsApp } from '../../utils/formatters';
 import { generarInvitacion } from '../../api/clienteApi';
 import Alerta from '../common/Alerta';
 import { mensajeDeError } from '../../utils/respuestas';
@@ -16,9 +19,11 @@ function fechaHoraLocal(utc) {
 }
 
 /**
- * Invitación al portal de un cliente: enlace de un solo uso y su QR, para mandar, mostrar o imprimir.
+ * Invitación al portal de un cliente: enlace de un solo uso para mandar por WhatsApp (lo principal), mostrar como QR,
+ * copiar o imprimir. Generar otro enlace anula el anterior, así que es secundario y pide confirmación. El backend no
+ * dice si ya hay una invitación vigente (B8): la primera vez se avisa que una anterior dejaría de servir.
  * @param {Object} props
- * @param {Object} props.cliente - Cliente (`id`, `nombreCompleto`)
+ * @param {Object} props.cliente - Cliente (`id`, `nombre`, `nombreCompleto`, `telefono`)
  */
 function InvitacionCliente({ cliente }) {
   const [invitacion, setInvitacion] = useState(null);
@@ -26,6 +31,7 @@ function InvitacionCliente({ cliente }) {
   const [error, setError] = useState('');
   const [generando, setGenerando] = useState(false);
   const [copiado, setCopiado] = useState(false);
+  const [confirmando, setConfirmando] = useState(false);
 
   useEffect(() => {
     setInvitacion(null);
@@ -35,6 +41,7 @@ function InvitacionCliente({ cliente }) {
   }, [cliente]);
 
   const generar = async () => {
+    setConfirmando(false);
     setGenerando(true);
     setError('');
     try {
@@ -81,38 +88,82 @@ function InvitacionCliente({ cliente }) {
     imagen.onload = () => ventana.print();
   };
 
+  const mensaje = invitacion
+    ? `Hola ${cliente.nombre || cliente.nombreCompleto}, te paso el enlace para entrar a ver tu préstamo: ${invitacion.url} (vence el ${fechaHoraLocal(invitacion.expiraEn)}).`
+    : '';
+
   return (
-    <section id="invitacion" className="bg-superficie border border-borde rounded-tarjeta p-5">
-      <h2 className="text-seccion text-texto mb-1">Invitación al portal</h2>
-      <p className="text-apoyo text-texto-secundario mb-3">
-        Un enlace de un solo uso para que el cliente elija su contraseña y entre. Generar uno nuevo anula el anterior.
-      </p>
+    <section id="invitacion" className="bg-superficie border border-borde rounded-tarjeta p-5 space-y-3">
+      <div>
+        <h2 className="text-seccion text-texto">Invitación al portal</h2>
+        <p className="text-apoyo text-texto-secundario">
+          Un enlace de un solo uso para que el cliente elija su contraseña y vea su préstamo.
+        </p>
+      </div>
 
-      {error && (
-        <Alerta tipo="error" className="mb-3">
-          {error}
-        </Alerta>
-      )}
+      {error && <Alerta tipo="error">{error}</Alerta>}
 
-      {invitacion && (
-        <div className="text-center space-y-2 mb-3">
-          <img src={qr} alt="QR de la invitación" className="mx-auto w-48 h-48" />
-          <Input readOnly value={invitacion.url} onFocus={(e) => e.target.select()} aria-label="Enlace de invitación" />
-          <p className="text-minimo text-texto-secundario">Vence el {fechaHoraLocal(invitacion.expiraEn)}</p>
-          <div className="flex gap-2 justify-center">
-            <Button type="button" variant="secundario" onClick={copiar}>
+      {invitacion ? (
+        <>
+          <Button
+            href={enlaceWhatsApp(cliente.telefono, mensaje, true)}
+            target="_blank"
+            rel="noopener noreferrer"
+            icono={MessageCircle}
+            size="lg"
+            className="w-full"
+          >
+            Enviar por WhatsApp
+          </Button>
+          <div className="text-center space-y-2">
+            <img src={qr} alt="QR de la invitación" className="mx-auto w-48 h-48" />
+            <p className="text-minimo text-texto-secundario">
+              Para mostrarlo en tu celular. Vence el {fechaHoraLocal(invitacion.expiraEn)}.
+            </p>
+            <Input
+              readOnly
+              value={invitacion.url}
+              onFocus={(e) => e.target.select()}
+              aria-label="Enlace de invitación"
+            />
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="secundario" icono={Copy} onClick={copiar}>
               {copiado ? 'Copiado' : 'Copiar enlace'}
             </Button>
-            <Button type="button" variant="secundario" onClick={imprimir}>
+            <Button variant="secundario" icono={Printer} onClick={imprimir}>
               Imprimir QR
             </Button>
           </div>
-        </div>
+          <Button variant="texto" icono={RefreshCw} onClick={() => setConfirmando(true)} disabled={generando}>
+            Generar otro enlace
+          </Button>
+        </>
+      ) : (
+        <>
+          <Button onClick={generar} cargando={generando} className="w-full">
+            Crear enlace de invitación
+          </Button>
+          <p className="text-minimo text-texto-secundario">
+            Si ya le habías mandado uno, ese deja de servir y vale el nuevo.
+          </p>
+        </>
       )}
 
-      <Button type="button" onClick={generar} disabled={generando} className="w-full">
-        {generando ? 'Generando…' : invitacion ? 'Generar otro enlace' : 'Generar enlace y QR'}
-      </Button>
+      <Modal isOpen={confirmando} onClose={() => setConfirmando(false)} title="¿Generar otro enlace?">
+        <p className="text-cuerpo text-texto">
+          El enlace que ya creaste deja de servir: si se lo mandaste a {cliente.nombre || cliente.nombreCompleto}, no va
+          a poder entrar con ese.
+        </p>
+        <AccionesModal>
+          <Button variant="secundario" onClick={() => setConfirmando(false)}>
+            Volver
+          </Button>
+          <Button variant="peligro" onClick={generar}>
+            Generar otro
+          </Button>
+        </AccionesModal>
+      </Modal>
     </section>
   );
 }
