@@ -7,7 +7,8 @@ import CancelarPrestamoModal from './CancelarPrestamoModal';
 import Button from '../common/Button';
 import Alerta from '../common/Alerta';
 import Input from '../common/Input';
-import { MEDIOS_PAGO, getPagosPrestamo } from '../../api/pagoApi';
+import CobrarCuotaModal from './CobrarCuotaModal';
+import { getPagosPrestamo } from '../../api/pagoApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
 import { ArrowLeft } from 'lucide-react';
@@ -16,16 +17,15 @@ import { ArrowLeft } from 'lucide-react';
  * Detalle de un préstamo con sus cuotas y el historial de pagos.
  * @param {Object} props
  * @param {Object} props.prestamo - Datos del préstamo
- * @param {Function} props.onPagar - `(cuotaId, medioPago) => Promise`; si falla, el error se muestra en el modal
+ * @param {Function} props.onCobrado - Después de cobrar una cuota (para recargar)
  * @param {Function} props.onAnular - `(pagoId, motivo) => Promise`; si falla, el error se muestra en el modal
  * @param {Function} props.onCancelar - Callback al cancelar el préstamo
  * @param {Function} props.onBack - Callback para volver
  */
-function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
+function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [pagos, setPagos] = useState([]);
   const [cuotaAPagar, setCuotaAPagar] = useState(null);
-  const [medioPago, setMedioPago] = useState('EFECTIVO');
   const [pagoAAnular, setPagoAAnular] = useState(null);
   const [motivo, setMotivo] = useState('');
   const [enviando, setEnviando] = useState(false);
@@ -42,12 +42,6 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
 
   const canCancel = prestamo.estado !== 'COMPLETADO' && prestamo.estado !== 'CANCELADO';
   const pagosVigentes = Object.fromEntries(pagos.filter((p) => !p.anulado).map((p) => [p.cuotaId, p]));
-
-  const abrirPago = (cuota) => {
-    setCuotaAPagar(cuota);
-    setMedioPago('EFECTIVO');
-    setErrorModal('');
-  };
 
   const abrirAnulacion = (pago) => {
     setPagoAAnular(pago);
@@ -122,7 +116,7 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
       {prestamo.cuotas && (
         <CuotaList
           cuotas={prestamo.cuotas}
-          onPagar={canCancel ? abrirPago : null}
+          onPagar={canCancel ? setCuotaAPagar : null}
           pagosVigentes={pagosVigentes}
           onAnular={prestamo.estado !== 'CANCELADO' ? abrirAnulacion : null}
         />
@@ -139,39 +133,15 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
         </div>
       )}
 
-      {/* Modal de pago */}
-      <Modal isOpen={!!cuotaAPagar} onClose={cerrarModales} title={`Pagar cuota #${cuotaAPagar?.numeroCuota ?? ''}`}>
-        <p className="text-texto-secundario mb-4">
-          Monto: <span className="font-semibold">{formatCurrency(cuotaAPagar?.monto)}</span>
-        </p>
-        <Input
-          as="select"
-          label="Medio de pago"
-          id="medioPago"
-          value={medioPago}
-          onChange={(e) => setMedioPago(e.target.value)}
-          className="mb-4"
-        >
-          {MEDIOS_PAGO.map((m) => (
-            <option key={m.value} value={m.value}>
-              {m.label}
-            </option>
-          ))}
-        </Input>
-        {errorModal && (
-          <Alerta tipo="error" className="mb-4">
-            {errorModal}
-          </Alerta>
-        )}
-        <AccionesModal>
-          <Button variant="secundario" onClick={cerrarModales} disabled={enviando}>
-            Volver
-          </Button>
-          <Button onClick={() => ejecutar(() => onPagar(cuotaAPagar.id, medioPago))} disabled={enviando}>
-            {enviando ? 'Registrando...' : 'Registrar pago'}
-          </Button>
-        </AccionesModal>
-      </Modal>
+      <CobrarCuotaModal
+        cuota={cuotaAPagar}
+        prestamo={prestamo}
+        onClose={() => setCuotaAPagar(null)}
+        onCobrado={() => {
+          setCuotaAPagar(null);
+          onCobrado();
+        }}
+      />
 
       {/* Modal de anulación */}
       <Modal

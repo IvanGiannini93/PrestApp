@@ -6,9 +6,8 @@ import Esqueleto from '../../components/common/Esqueleto';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useCarga } from '../../hooks/useCarga';
 import { useVolver } from '../../hooks/useVolver';
-import { registrarPago, anularPago } from '../../api/pagoApi';
+import { anularPago } from '../../api/pagoApi';
 import { cancelarPrestamo, getPrestamo } from '../../api/prestamoApi';
-import { formatCurrency } from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
 
 /**
@@ -22,15 +21,7 @@ function PrestamoDetallePage() {
   const cargar = useCallback(() => getPrestamo(id).then((res) => res.data.data), [id]);
   const { datos: prestamo, cargando, error, recargar } = useCarga(cargar, 'No se pudo cargar el préstamo');
 
-  // Los errores de cobrar y anular los muestra el modal de PrestamoDetail: acá no se capturan.
-  const handlePagar = async (cuotaId, medioPago) => {
-    await registrarPago(cuotaId, medioPago);
-    const cuota = prestamo.cuotas.find((c) => c.id === cuotaId);
-    avisar(
-      `Cobraste ${formatCurrency(cuota.monto)} de ${prestamo.clienteNombre} ${prestamo.clienteApellido}, cuota ${cuota.numeroCuota}`
-    );
-    recargar();
-  };
+  // Los errores de anular los muestra el modal de PrestamoDetail: acá no se capturan.
 
   const handleAnular = async (pagoId, motivo) => {
     await anularPago(pagoId, motivo);
@@ -62,7 +53,7 @@ function PrestamoDetallePage() {
   return (
     <PrestamoDetail
       prestamo={prestamo}
-      onPagar={handlePagar}
+      onCobrado={recargar}
       onAnular={handleAnular}
       onCancelar={handleCancelar}
       onBack={volver}
