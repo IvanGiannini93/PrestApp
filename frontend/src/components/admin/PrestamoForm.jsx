@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import Input from '../common/Input';
 import Button from '../common/Button';
 import { AccionesModal } from '../common/Modal';
-import { getClientes } from '../../api/clienteApi';
+import { getTodosLosClientes } from '../../api/clienteApi';
 import { formatCurrency } from '../../utils/formatters';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
@@ -10,12 +10,6 @@ import { useCarga } from '../../hooks/useCarga';
 import Alerta from '../common/Alerta';
 
 /** Campo → palabras con que el backend lo nombra en sus errores (reglas del prestamista, cliente inexistente). */
-const cargarClientes = () =>
-  getClientes(0, 1000).then((res) => {
-    const data = res.data.data;
-    return data.content || data || [];
-  });
-
 const CLAVES_DEL_SERVIDOR = {
   clienteId: ['cliente'],
   monto: ['monto'],
@@ -32,10 +26,11 @@ const CLAVES_DEL_SERVIDOR = {
  * @param {Object} props
  * @param {Function} props.onSubmit - `(datos) => Promise`; si falla, el error queda en el formulario, junto al campo
  * @param {boolean} props.loading - Estado de carga
+ * @param {string} [props.clienteInicial] - Cliente ya elegido (al crear desde su ficha)
  */
-function PrestamoForm({ onSubmit, loading }) {
+function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
   const [form, setForm] = useState({
-    clienteId: '',
+    clienteId: clienteInicial,
     monto: '',
     tasaInteres: '',
     plazo: '',
@@ -51,7 +46,7 @@ function PrestamoForm({ onSubmit, loading }) {
   );
 
   const { datos: clientesCargados, error: errorClientes } = useCarga(
-    cargarClientes,
+    getTodosLosClientes,
     'No se pudieron cargar los clientes'
   );
   const clientes = clientesCargados || [];

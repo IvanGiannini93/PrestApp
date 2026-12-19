@@ -39,6 +39,8 @@ function PrestamosPage() {
   const estado = TABS.some((t) => t.key === params.get('estado')) ? params.get('estado') : 'ACTIVO';
   const page = Math.max(0, Number(params.get('pagina') || 1) - 1);
   const busqueda = params.get('q') || '';
+  // Desde la ficha de un cliente el formulario se abre con él elegido (`?nuevo=true&cliente=<id>`).
+  const clienteInicial = params.get('cliente') || '';
   // Lo que se escribe; pasa a la URL (y al backend) con un debounce, para no pedir en cada tecla.
   const [texto, setTexto] = useState(busqueda);
   const [counters, setCounters] = useState({});
@@ -107,10 +109,15 @@ function PrestamosPage() {
   const cambiarPagina = (nueva) => cambiarUrl({ pagina: nueva > 0 ? String(nueva + 1) : '' });
   const abrirDetalle = (prestamo) => navigate(`/admin/prestamos/${prestamo.id}`);
 
+  const cerrarFormulario = () => {
+    cerrarForm();
+    if (clienteInicial) cambiarUrl({ cliente: '' }, true);
+  };
+
   // Si falla, el error lo muestra el formulario (no se captura acá).
   const handleCrear = async (data) => {
     const { data: prestamo } = await addPrestamo(data);
-    cerrarForm();
+    cerrarFormulario();
     cargarContadores();
     recargarLista();
     avisar(
@@ -128,8 +135,8 @@ function PrestamosPage() {
         </Button>
       </div>
 
-      <Modal isOpen={showForm} onClose={cerrarForm} title="Nuevo préstamo" variante="formulario">
-        <PrestamoForm onSubmit={handleCrear} loading={loading} />
+      <Modal isOpen={showForm} onClose={cerrarFormulario} title="Nuevo préstamo" variante="formulario">
+        <PrestamoForm key={clienteInicial} onSubmit={handleCrear} loading={loading} clienteInicial={clienteInicial} />
       </Modal>
 
       <div className="space-y-3">
