@@ -11,15 +11,15 @@ import { formatDate } from '../../utils/formatters';
 import Alerta from '../../components/common/Alerta';
 import Contenido from '../../components/common/Contenido';
 import EstadoVacio from '../../components/common/EstadoVacio';
-import { Building2 } from 'lucide-react';
+import { Ban, Building2, Pencil, RotateCcw, Send } from 'lucide-react';
+import MenuAcciones from '../../components/common/MenuAcciones';
 
 const COLUMNAS = [
-  { key: 'nombre', label: 'Prestamista' },
-  { key: 'estado', label: 'Estado' },
+  { key: 'nombre', label: 'Prestamista', tarjeta: 'titulo' },
+  { key: 'estado', label: 'Estado', tarjeta: 'esquina' },
   { key: 'clientes', label: 'Clientes' },
   { key: 'prestamosActivos', label: 'Préstamos activos' },
   { key: 'ultimoAcceso', label: 'Último acceso' },
-  { key: 'acciones', label: '' },
 ];
 
 /** Textos de cada acción que pide confirmación. */
@@ -107,7 +107,7 @@ function PrestamistasPage() {
         return (
           <div>
             <p className="font-medium text-texto">{p.nombre}</p>
-            <a href={p.url} target="_blank" rel="noreferrer" className="text-xs text-primary-600 hover:underline">
+            <a href={p.url} target="_blank" rel="noreferrer" className="text-minimo text-marca hover:underline">
               {p.slug}
             </a>
           </div>
@@ -116,42 +116,40 @@ function PrestamistasPage() {
         return <StatusBadge status={p.estado} />;
       case 'ultimoAcceso':
         return p.ultimoAcceso ? formatDate(p.ultimoAcceso) : 'Nunca';
-      case 'acciones':
-        return (
-          <div className="flex gap-1 justify-end">
-            <Button
-              variant="texto"
-              size="sm"
-              onClick={() => setEdicion({ prestamista: p, nombre: p.nombre, enviando: false, error: '' })}
-            >
-              Editar
-            </Button>
-            <Button variant="texto" size="sm" onClick={() => setConfirmacion({ accion: 'reenviar', prestamista: p })}>
-              Reenviar acceso
-            </Button>
-            {p.estado === 'SUSPENDIDO' ? (
-              <Button
-                variant="texto"
-                size="sm"
-                onClick={() => setConfirmacion({ accion: 'reactivar', prestamista: p })}
-              >
-                Reactivar
-              </Button>
-            ) : (
-              <Button
-                variant="textoPeligro"
-                size="sm"
-                onClick={() => setConfirmacion({ accion: 'suspender', prestamista: p })}
-              >
-                Suspender
-              </Button>
-            )}
-          </div>
-        );
       default:
         return p[key];
     }
   };
+
+  const acciones = (p) => (
+    <MenuAcciones
+      etiqueta={`Acciones para ${p.nombre}`}
+      opciones={[
+        {
+          etiqueta: 'Editar',
+          icono: Pencil,
+          onClick: () => setEdicion({ prestamista: p, nombre: p.nombre, enviando: false, error: '' }),
+        },
+        {
+          etiqueta: 'Reenviar acceso',
+          icono: Send,
+          onClick: () => setConfirmacion({ accion: 'reenviar', prestamista: p }),
+        },
+        p.estado === 'SUSPENDIDO'
+          ? {
+              etiqueta: 'Reactivar',
+              icono: RotateCcw,
+              onClick: () => setConfirmacion({ accion: 'reactivar', prestamista: p }),
+            }
+          : {
+              etiqueta: 'Suspender',
+              icono: Ban,
+              peligro: true,
+              onClick: () => setConfirmacion({ accion: 'suspender', prestamista: p }),
+            },
+      ]}
+    />
+  );
 
   const textos = confirmacion ? CONFIRMACIONES[confirmacion.accion] : null;
 
@@ -180,7 +178,7 @@ function PrestamistasPage() {
             />
           }
         >
-          <Table columns={COLUMNAS} data={prestamistas} renderCell={renderCell} />
+          <Table columns={COLUMNAS} data={prestamistas} renderCell={renderCell} acciones={acciones} />
         </Contenido>
       </div>
 
