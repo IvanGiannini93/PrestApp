@@ -6,6 +6,7 @@ import Input from '../../components/common/Input';
 import StatusBadge from '../../components/common/StatusBadge';
 import PrestamistaForm from '../../components/plataforma/PrestamistaForm';
 import { usePrestamistas } from '../../hooks/usePrestamistas';
+import { useAvisos } from '../../hooks/useAvisos';
 import { formatDate } from '../../utils/formatters';
 import Alerta from '../../components/common/Alerta';
 
@@ -52,7 +53,7 @@ const CONFIRMACIONES = {
 function PrestamistasPage() {
   const { prestamistas, loading, error, fetchPrestamistas, crear, editar, suspender, reactivar, reenviarAcceso } =
     usePrestamistas();
-  const [exito, setExito] = useState('');
+  const { avisar } = useAvisos();
   const [alta, setAlta] = useState({ abierta: false, enviando: false, error: '' });
   const [edicion, setEdicion] = useState(null);
   const [confirmacion, setConfirmacion] = useState(null);
@@ -60,11 +61,6 @@ function PrestamistasPage() {
   useEffect(() => {
     fetchPrestamistas();
   }, [fetchPrestamistas]);
-
-  const avisar = (mensaje) => {
-    setExito(mensaje);
-    setTimeout(() => setExito(''), 4000);
-  };
 
   const handleAlta = async (data) => {
     setAlta({ abierta: true, enviando: true, error: '' });
@@ -163,11 +159,6 @@ function PrestamistasPage() {
         <Button onClick={() => setAlta({ abierta: true, enviando: false, error: '' })}>Nuevo prestamista</Button>
       </div>
 
-      {exito && (
-        <Alerta tipo="exito" className="mb-4">
-          {exito}
-        </Alerta>
-      )}
       {error && (
         <Alerta tipo="error" className="mb-4">
           {error}

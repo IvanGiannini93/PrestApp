@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
+import { AvisosProvider } from './context/AvisosContext';
 import AppRouter from './routes/AppRouter';
 import logoSrc from './resources/logos/logo.png';
 
@@ -18,7 +19,9 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AppRouter />
+        <AvisosProvider>
+          <AppRouter />
+        </AvisosProvider>
       </AuthProvider>
     </BrowserRouter>
   );

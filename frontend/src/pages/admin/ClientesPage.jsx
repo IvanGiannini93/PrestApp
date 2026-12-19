@@ -9,6 +9,7 @@ import Pagination from '../../components/common/Pagination';
 import { useClientes } from '../../hooks/useClientes';
 import Alerta from '../../components/common/Alerta';
 import { UserPlus } from 'lucide-react';
+import { useAvisos } from '../../hooks/useAvisos';
 
 /**
  * Página de gestión de clientes (admin).
@@ -17,7 +18,7 @@ function ClientesPage() {
   const { clientes, loading, error, totalPages, fetchClientes, addCliente } = useClientes();
   const [searchParams] = useSearchParams();
   const [showForm, setShowForm] = useState(searchParams.get('nuevo') === 'true');
-  const [successMsg, setSuccessMsg] = useState('');
+  const { avisar } = useAvisos();
   const [page, setPage] = useState(0);
   const [seleccionado, setSeleccionado] = useState(null);
 
@@ -25,16 +26,12 @@ function ClientesPage() {
     fetchClientes(page, 10);
   }, [fetchClientes, page]);
 
+  // Si falla, el error lo muestra el formulario, junto al campo (no se captura acá).
   const handleSubmit = async (data) => {
-    try {
-      await addCliente(data);
-      setShowForm(false);
-      setSuccessMsg('Cliente registrado exitosamente');
-      fetchClientes(page, 10);
-      setTimeout(() => setSuccessMsg(''), 3000);
-    } catch (err) {
-      // error handled by hook
-    }
+    await addCliente(data);
+    setShowForm(false);
+    fetchClientes(page, 10);
+    avisar(`Registraste a ${data.nombre} ${data.apellido}`);
   };
 
   return (
@@ -46,11 +43,6 @@ function ClientesPage() {
         </Button>
       </div>
 
-      {successMsg && (
-        <Alerta tipo="exito" className="mb-4">
-          {successMsg}
-        </Alerta>
-      )}
       {error && (
         <Alerta tipo="error" className="mb-4">
           {error}

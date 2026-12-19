@@ -2,10 +2,18 @@ import { useState } from 'react';
 import Input from '../common/Input';
 import Button from '../common/Button';
 import { AccionesModal } from '../common/Modal';
+import Alerta from '../common/Alerta';
+import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
 import { validateRequired, validateEmail, validatePhone } from '../../utils/validators';
 
+/** Campos que el backend puede rechazar por repetidos (documento o email ya registrados). */
+const CLAVES_DEL_SERVIDOR = { documento: ['documento'], email: ['email'], telefono: ['teléfono', 'telefono'] };
+
 /**
- * Formulario de alta de clientes.
+ * Formulario de alta de clientes. Los errores del servidor (ej. documento repetido) se muestran junto al campo.
+ * @param {Object} props
+ * @param {Function} props.onSubmit - `(datos) => Promise`; si falla, el error queda en el formulario
+ * @param {boolean} props.loading - Estado de carga
  */
 function ClienteForm({ onSubmit, loading }) {
   const [form, setForm] = useState({
@@ -16,7 +24,12 @@ function ClienteForm({ onSubmit, loading }) {
     email: '',
     razonSocial: '',
   });
-  const [errors, setErrors] = useState({});
+  const {
+    errores: errors,
+    setErrores: setErrors,
+    errorGeneral,
+    enviar,
+  } = useEnvioFormulario(CLAVES_DEL_SERVIDOR, 'No se pudo registrar el cliente');
 
   const validate = () => {
     const newErrors = {};
@@ -34,7 +47,7 @@ function ClienteForm({ onSubmit, loading }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (validate()) {
-      onSubmit(form);
+      enviar(() => onSubmit(form));
     }
   };
 
@@ -45,6 +58,7 @@ function ClienteForm({ onSubmit, loading }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
+      {errorGeneral && <Alerta tipo="error">{errorGeneral}</Alerta>}
       {/* Datos personales */}
       <div>
         <p className="text-sm font-medium text-texto-secundario mb-3">Datos personales</p>

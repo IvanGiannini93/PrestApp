@@ -5,6 +5,7 @@ import StatusBadge from '../common/StatusBadge';
 import Modal, { AccionesModal } from '../common/Modal';
 import CancelarPrestamoModal from './CancelarPrestamoModal';
 import Button from '../common/Button';
+import Alerta from '../common/Alerta';
 import Input from '../common/Input';
 import { MEDIOS_PAGO, getPagosPrestamo } from '../../api/pagoApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
@@ -157,7 +158,11 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
             </option>
           ))}
         </Input>
-        {errorModal && <p className="text-sm text-red-600 mb-4">{errorModal}</p>}
+        {errorModal && (
+          <Alerta tipo="error" className="mb-4">
+            {errorModal}
+          </Alerta>
+        )}
         <AccionesModal>
           <Button variant="secundario" onClick={cerrarModales} disabled={enviando}>
             Volver
@@ -187,7 +192,11 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
           rows={3}
           className="mb-4"
         />
-        {errorModal && <p className="text-sm text-red-600 mb-4">{errorModal}</p>}
+        {errorModal && (
+          <Alerta tipo="error" className="mb-4">
+            {errorModal}
+          </Alerta>
+        )}
         <AccionesModal>
           <Button variant="secundario" onClick={cerrarModales} disabled={enviando}>
             Volver

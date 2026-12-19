@@ -16,6 +16,8 @@ import { getContadoresPrestamos } from '../../api/reporteApi';
 import Alerta from '../../components/common/Alerta';
 import { mensajeDeError } from '../../utils/respuestas';
 import { HandCoins } from 'lucide-react';
+import { useAvisos } from '../../hooks/useAvisos';
+import { formatCurrency } from '../../utils/formatters';
 
 /** Búsqueda inicial: sin filtros. */
 const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
@@ -40,8 +42,7 @@ function PrestamosPage() {
   const [view, setView] = useState('list');
   const [activeTab, setActiveTab] = useState('ACTIVO');
   const [cancelId, setCancelId] = useState(null);
-  // Error de una acción (cancelar): el hook solo maneja los errores de carga y alta.
-  const [errorAccion, setErrorAccion] = useState('');
+  const { avisar } = useAvisos();
   const [counters, setCounters] = useState({});
   const [search, setSearch] = useState(BUSQUEDA_VACIA);
   // Filtros que se mandan al backend: siguen a `search` con un debounce, para no pedir en cada tecla.
@@ -80,19 +81,21 @@ function PrestamosPage() {
     setPage(0);
   };
 
+  // Si falla, el error lo muestra el formulario (no se captura acá).
   const handleCrear = async (data) => {
-    try {
-      await addPrestamo(data);
-      setShowForm(false);
-      cargarContadores();
-      fetchPrestamos(page, 10, activeTab, filtros);
-    } catch (err) {
-      /* handled by hook */
-    }
+    const { data: prestamo } = await addPrestamo(data);
+    setShowForm(false);
+    cargarContadores();
+    fetchPrestamos(page, 10, activeTab, filtros);
+    avisar(
+      `Creaste el préstamo de ${formatCurrency(prestamo.monto)} para ${prestamo.clienteNombre} ${prestamo.clienteApellido}`,
+      {
+        accion: { etiqueta: 'Ver préstamo', onClick: () => handleSelect(prestamo) },
+      }
+    );
   };
 
   const handleSelect = (prestamo) => {
-    setErrorAccion('');
     fetchPrestamo(prestamo.id);
     setView('detail');
   };
@@ -100,25 +103,30 @@ function PrestamosPage() {
   // Los errores los muestra el modal de PrestamoDetail: acá no se capturan.
   const handlePagar = async (cuotaId, medioPago) => {
     await registrarPago(cuotaId, medioPago);
+    const cuota = prestamoActual.cuotas.find((c) => c.id === cuotaId);
+    avisar(
+      `Cobraste ${formatCurrency(cuota.monto)} de ${prestamoActual.clienteNombre} ${prestamoActual.clienteApellido}, cuota ${cuota.numeroCuota}`
+    );
     fetchPrestamo(prestamoActual.id);
     cargarContadores();
   };
 
   const handleAnular = async (pagoId, motivo) => {
     await anularPago(pagoId, motivo);
+    avisar('Anulaste el pago: la cuota vuelve a quedar impaga');
     fetchPrestamo(prestamoActual.id);
     cargarContadores();
   };
 
   const handleCancelar = async (prestamoId) => {
-    setErrorAccion('');
     try {
       await cancelarPrestamo(prestamoId);
+      avisar('Cancelaste el préstamo');
       cargarContadores();
       setView('list');
       fetchPrestamos(page, 10, activeTab, filtros);
     } catch (err) {
-      setErrorAccion(mensajeDeError(err, 'No se pudo cancelar el préstamo'));
+      avisar(mensajeDeError(err, 'No se pudo cancelar el préstamo'), { tipo: 'error' });
     }
   };
 
@@ -135,23 +143,13 @@ function PrestamosPage() {
 
   if (view === 'detail' && prestamoActual) {
     return (
-      <>
-        {errorAccion && (
-          <Alerta tipo="error" className="mb-4">
-            {errorAccion}
-          </Alerta>
-        )}
-        <PrestamoDetail
-          prestamo={prestamoActual}
-          onPagar={handlePagar}
-          onAnular={handleAnular}
-          onCancelar={handleCancelar}
-          onBack={() => {
-            setErrorAccion('');
-            setView('list');
-          }}
-        />
-      </>
+      <PrestamoDetail
+        prestamo={prestamoActual}
+        onPagar={handlePagar}
+        onAnular={handleAnular}
+        onCancelar={handleCancelar}
+        onBack={() => setView('list')}
+      />
     );
   }
 
@@ -169,12 +167,6 @@ function PrestamosPage() {
           {error}
         </Alerta>
       )}
-      {errorAccion && (
-        <Alerta tipo="error" className="mb-4">
-          {errorAccion}
-        </Alerta>
-      )}
-
       {/* Modal para nuevo préstamo */}
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Crear Préstamo" variante="formulario">
         <PrestamoForm onSubmit={handleCrear} loading={loading} />

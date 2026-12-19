@@ -4,6 +4,8 @@ import Button from '../../components/common/Button';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useAuth } from '../../hooks/useAuth';
 import Alerta from '../../components/common/Alerta';
+import { useAvisos } from '../../hooks/useAvisos';
+import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
 
 /** Zonas horarias que se ofrecen en la lista (se puede escribir cualquier otra zona IANA). */
 const ZONAS_SUGERIDAS = [
@@ -33,12 +35,30 @@ const NUMERICOS = [
  * Configuración del prestamista (admin): reglas de préstamo, zona horaria, nombre visible y firma de los mails.
  * Los cambios rigen desde el próximo préstamo.
  */
+/** Campo → palabras con que el backend lo nombra en sus errores (las más específicas primero). */
+const CLAVES_DEL_SERVIDOR = {
+  montoMinimo: ['monto mínimo'],
+  montoMaximo: ['monto máximo'],
+  tasaMinima: ['tasa mínima'],
+  tasaMaxima: ['tasa máxima'],
+  plazoMinimo: ['plazo mínimo'],
+  plazoMaximo: ['plazo máximo'],
+  diasGraciaMaximo: ['gracia'],
+  zonaHoraria: ['zona'],
+  nombreVisible: ['nombre visible'],
+  firmaMails: ['firma'],
+};
+
 function ConfiguracionPage() {
   const { configuracion, loading, error, guardar } = useConfiguracion();
   const { user, login, token } = useAuth();
   const [form, setForm] = useState(null);
   const [guardando, setGuardando] = useState(false);
-  const [mensaje, setMensaje] = useState({ tipo: '', texto: '' });
+  const { avisar } = useAvisos();
+  const { errores, setErrores, errorGeneral, enviar } = useEnvioFormulario(
+    CLAVES_DEL_SERVIDOR,
+    'No se pudo guardar la configuración'
+  );
 
   useEffect(() => {
     if (configuracion) {
@@ -46,28 +66,28 @@ function ConfiguracionPage() {
     }
   }, [configuracion]);
 
-  const cambiar = (campo) => (e) => setForm({ ...form, [campo]: e.target.value });
+  const cambiar = (campo) => (e) => {
+    setForm({ ...form, [campo]: e.target.value });
+    if (errores[campo]) setErrores({ ...errores, [campo]: null });
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setGuardando(true);
-    setMensaje({ tipo: '', texto: '' });
+    setErrores({});
     const datos = { ...form };
     NUMERICOS.forEach((campo) => {
       datos[campo] = Number(datos[campo]);
     });
-    try {
+    await enviar(async () => {
       const guardada = await guardar(datos);
       // El nombre visible se muestra en el encabezado: actualizarlo en la sesión.
       if (user && guardada.nombreVisible !== user.prestamista) {
         login(token, { ...user, prestamista: guardada.nombreVisible });
       }
-      setMensaje({ tipo: 'ok', texto: 'Configuración guardada. Rige desde el próximo préstamo.' });
-    } catch (err) {
-      setMensaje({ tipo: 'error', texto: err.message });
-    } finally {
-      setGuardando(false);
-    }
+      avisar('Guardaste la configuración. Rige desde el próximo préstamo.');
+    });
+    setGuardando(false);
   };
 
   if (loading && !form) {
@@ -84,12 +104,6 @@ function ConfiguracionPage() {
     <div className="max-w-3xl">
       <h2 className="text-2xl font-bold text-texto mb-6">Configuración</h2>
 
-      {mensaje.texto && (
-        <Alerta tipo={mensaje.tipo === 'ok' ? 'exito' : 'error'} className="mb-4">
-          {mensaje.texto}
-        </Alerta>
-      )}
-
       <form onSubmit={handleSubmit} className="space-y-6">
         <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
           <h3 className="font-semibold text-texto">Reglas de préstamo</h3>
@@ -99,7 +113,9 @@ function ConfiguracionPage() {
               type="monto"
               min="0.01"
               value={form.montoMinimo}
+              id="montoMinimo"
               onChange={cambiar('montoMinimo')}
+              error={errores.montoMinimo}
               required
             />
             <Input
@@ -107,7 +123,9 @@ function ConfiguracionPage() {
               type="monto"
               min="0.01"
               value={form.montoMaximo}
+              id="montoMaximo"
               onChange={cambiar('montoMaximo')}
+              error={errores.montoMaximo}
               required
             />
             <Input
@@ -117,7 +135,9 @@ function ConfiguracionPage() {
               min="0.01"
               max="999.99"
               value={form.tasaMinima}
+              id="tasaMinima"
               onChange={cambiar('tasaMinima')}
+              error={errores.tasaMinima}
               required
             />
             <Input
@@ -127,7 +147,9 @@ function ConfiguracionPage() {
               min="0.01"
               max="999.99"
               value={form.tasaMaxima}
+              id="tasaMaxima"
               onChange={cambiar('tasaMaxima')}
+              error={errores.tasaMaxima}
               required
             />
             <Input
@@ -136,7 +158,9 @@ function ConfiguracionPage() {
               min="1"
               max="3650"
               value={form.plazoMinimo}
+              id="plazoMinimo"
               onChange={cambiar('plazoMinimo')}
+              error={errores.plazoMinimo}
               required
             />
             <Input
@@ -145,7 +169,9 @@ function ConfiguracionPage() {
               min="1"
               max="3650"
               value={form.plazoMaximo}
+              id="plazoMaximo"
               onChange={cambiar('plazoMaximo')}
+              error={errores.plazoMaximo}
               required
             />
             <Input
@@ -154,7 +180,9 @@ function ConfiguracionPage() {
               min="0"
               max="365"
               value={form.diasGraciaMaximo}
+              id="diasGraciaMaximo"
               onChange={cambiar('diasGraciaMaximo')}
+              error={errores.diasGraciaMaximo}
               required
             />
           </div>
@@ -167,7 +195,9 @@ function ConfiguracionPage() {
               label="Zona (define el «hoy» de vencimientos, mora y recordatorios)"
               list="zonas-sugeridas"
               value={form.zonaHoraria}
+              id="zonaHoraria"
               onChange={cambiar('zonaHoraria')}
+              error={errores.zonaHoraria}
               required
             />
             <datalist id="zonas-sugeridas">
@@ -183,7 +213,9 @@ function ConfiguracionPage() {
           <Input
             label="Nombre visible (remitente, asunto y encabezado)"
             value={form.nombreVisible}
+            id="nombreVisible"
             onChange={cambiar('nombreVisible')}
+            error={errores.nombreVisible}
             maxLength={100}
             required
           />
@@ -194,11 +226,13 @@ function ConfiguracionPage() {
             rows={3}
             value={form.firmaMails}
             onChange={cambiar('firmaMails')}
+            error={errores.firmaMails}
             maxLength={100}
             required
           />
         </section>
 
+        {errorGeneral && <Alerta tipo="error">{errorGeneral}</Alerta>}
         <div className="flex justify-end">
           <Button type="submit" disabled={guardando}>
             {guardando ? 'Guardando...' : 'Guardar configuración'}
