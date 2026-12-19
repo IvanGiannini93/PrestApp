@@ -1,70 +1,55 @@
-import { Eye, X } from 'lucide-react';
-import Button from '../common/Button';
+import { Ban } from 'lucide-react';
+import Table from '../common/Table';
+import MenuAcciones from '../common/MenuAcciones';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 
+const COLUMNAS = [
+  { key: 'cliente', label: 'Cliente', tarjeta: 'titulo' },
+  { key: 'monto', label: 'Monto' },
+  { key: 'cuotas', label: 'Cuotas pagadas' },
+  { key: 'estado', label: 'Estado', tarjeta: 'esquina' },
+];
+
 /**
- * Lista de préstamos con acciones inline.
+ * Lista de préstamos: se abre el detalle tocando la fila; cancelar va en el menú de la fila.
  * @param {Object} props
  * @param {Array} props.prestamos - Lista de préstamos (no vacía)
- * @param {Function} props.onSelect - Callback al ver detalle
- * @param {Function} props.onCancelar - Callback al cancelar
+ * @param {Function} props.onSelect - Abre el detalle (recibe el préstamo)
+ * @param {Function} props.onCancelar - Pide cancelar (recibe el ID)
  */
 function PrestamoList({ prestamos, onSelect, onCancelar }) {
-  return (
-    <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cliente</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Monto</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cuotas</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Estado</th>
-            <th className="px-6 py-3 text-center text-xs font-medium text-texto-secundario uppercase">Acciones</th>
-          </tr>
-        </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
-          {prestamos.map((prestamo) => {
-            const canCancel = prestamo.estado !== 'COMPLETADO' && prestamo.estado !== 'CANCELADO';
-            return (
-              <tr key={prestamo.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 text-sm font-medium text-texto">
-                  {prestamo.clienteNombre} {prestamo.clienteApellido}
-                </td>
-                <td className="px-6 py-4 text-sm text-texto">{formatCurrency(prestamo.monto)}</td>
-                <td className="px-6 py-4 text-sm text-texto-secundario">
-                  {prestamo.cuotasPagadas}/{prestamo.totalCuotas}
-                </td>
-                <td className="px-6 py-4">
-                  <StatusBadge status={prestamo.estado} />
-                </td>
-                <td className="px-6 py-4">
-                  <div className="flex justify-center gap-2">
-                    <Button variant="secundario" size="sm" icono={Eye} onClick={() => onSelect(prestamo)}>
-                      Detalle
-                    </Button>
+  const nombre = (p) => `${p.clienteNombre} ${p.clienteApellido}`;
 
-                    {canCancel && onCancelar && (
-                      <Button
-                        variant="textoPeligro"
-                        size="sm"
-                        icono={X}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          onCancelar(prestamo.id);
-                        }}
-                      >
-                        Cancelar
-                      </Button>
-                    )}
-                  </div>
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
+  const renderCell = (p, key) => {
+    switch (key) {
+      case 'cliente':
+        return nombre(p);
+      case 'monto':
+        return formatCurrency(p.monto);
+      case 'cuotas':
+        return `${p.cuotasPagadas} de ${p.totalCuotas}`;
+      case 'estado':
+        return <StatusBadge status={p.estado} />;
+      default:
+        return p[key];
+    }
+  };
+
+  const acciones = (p) => {
+    const cancelable = onCancelar && p.estado !== 'COMPLETADO' && p.estado !== 'CANCELADO';
+    return (
+      <MenuAcciones
+        etiqueta={`Más acciones para el préstamo de ${nombre(p)}`}
+        opciones={[
+          cancelable && { etiqueta: 'Cancelar préstamo', icono: Ban, peligro: true, onClick: () => onCancelar(p.id) },
+        ]}
+      />
+    );
+  };
+
+  return (
+    <Table columns={COLUMNAS} data={prestamos} renderCell={renderCell} onRowClick={onSelect} acciones={acciones} />
   );
 }
 

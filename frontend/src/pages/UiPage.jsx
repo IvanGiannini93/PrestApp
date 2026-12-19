@@ -1,11 +1,12 @@
 import { useState } from 'react';
-import { Plus, Search, Users } from 'lucide-react';
+import { Ban, Pencil, Plus, Search, Users } from 'lucide-react';
 import Alerta from '../components/common/Alerta';
 import Button from '../components/common/Button';
 import Contenido from '../components/common/Contenido';
 import Esqueleto from '../components/common/Esqueleto';
 import EstadoVacio from '../components/common/EstadoVacio';
 import Input from '../components/common/Input';
+import MenuAcciones from '../components/common/MenuAcciones';
 import Modal, { AccionesModal } from '../components/common/Modal';
 import Pagination from '../components/common/Pagination';
 import StatusBadge from '../components/common/StatusBadge';
@@ -18,10 +19,8 @@ import { fechaEnDias } from '../utils/formatters';
 
 /** Componentes de la sección 3 del diagnóstico que todavía no existen, con el ticket que los trae. */
 const PENDIENTES = [
-  ['Table como tarjetas debajo de 1024 px', '2.2'],
   ['Pestaña y filtros en la URL; Pagination con «Cargar más»', '2.3'],
   ['Tarjeta de cuota (admin y cliente)', '3.1 y 3.4'],
-  ['Menú de acciones', '4.1'],
 ];
 
 /** Escala tipográfica: las clases van completas para que Tailwind las encuentre. */
@@ -237,15 +236,25 @@ function UiPage() {
         <Pagination currentPage={pagina} totalPages={5} onPageChange={setPagina} />
       </Seccion>
 
-      <Seccion titulo="Table">
+      <Seccion titulo="Table y menú de acciones">
         <Table
           columns={[
             { key: 'cliente', label: 'Cliente' },
             { key: 'monto', label: 'Monto' },
-            { key: 'estado', label: 'Estado' },
+            { key: 'estado', label: 'Estado', tarjeta: 'esquina' },
           ]}
           data={FILAS}
           renderCell={(fila, key) => (key === 'estado' ? <StatusBadge status={fila.estado} /> : fila[key])}
+          onRowClick={(fila) => avisar(`Abriste ${fila.cliente}`)}
+          acciones={(fila) => (
+            <MenuAcciones
+              etiqueta={`Más acciones para ${fila.cliente}`}
+              opciones={[
+                { etiqueta: 'Editar', icono: Pencil, onClick: () => {} },
+                { etiqueta: 'Cancelar préstamo', icono: Ban, peligro: true, onClick: () => {} },
+              ]}
+            />
+          )}
         />
       </Seccion>
 

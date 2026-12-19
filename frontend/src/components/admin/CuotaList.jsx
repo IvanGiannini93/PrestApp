@@ -1,10 +1,21 @@
+import { Undo2 } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import Button from '../common/Button';
+import Table from '../common/Table';
+import MenuAcciones from '../common/MenuAcciones';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { etiquetaMedioPago } from '../../api/pagoApi';
 
+const COLUMNAS = [
+  { key: 'numeroCuota', label: 'Cuota', tarjeta: 'titulo' },
+  { key: 'monto', label: 'Monto' },
+  { key: 'fechaVencimiento', label: 'Vencimiento' },
+  { key: 'pago', label: 'Pago' },
+  { key: 'estado', label: 'Estado', tarjeta: 'esquina' },
+];
+
 /**
- * Lista de cuotas con botón de pago.
+ * Cuotas de un préstamo: «Pagar» siempre a la vista en las que se deben; anular un pago va en el menú de la fila.
  * @param {Object} props
  * @param {Array} props.cuotas - Lista de cuotas
  * @param {Function} props.onPagar - Callback al pagar (recibe la cuota)
@@ -16,58 +27,58 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
     return <p className="text-texto-secundario text-center py-4">No hay cuotas</p>;
   }
 
+  const ordenadas = [...cuotas].sort((a, b) => a.numeroCuota - b.numeroCuota);
+
+  const renderCell = (cuota, key) => {
+    switch (key) {
+      case 'numeroCuota':
+        return `Cuota ${cuota.numeroCuota}`;
+      case 'monto':
+        return <span className="font-medium">{formatCurrency(cuota.monto)}</span>;
+      case 'fechaVencimiento':
+        return formatDate(cuota.fechaVencimiento);
+      case 'pago':
+        if (!cuota.fechaPago) return '-';
+        return (
+          <>
+            {formatDate(cuota.fechaPago)}
+            {pagosVigentes[cuota.id] && (
+              <span className="block text-minimo text-texto-secundario">
+                {etiquetaMedioPago(pagosVigentes[cuota.id].medioPago)}
+              </span>
+            )}
+          </>
+        );
+      case 'estado':
+        return <StatusBadge status={cuota.estado} fechaVencimiento={cuota.fechaVencimiento} />;
+      default:
+        return cuota[key];
+    }
+  };
+
+  const acciones = (cuota) => {
+    if ((cuota.estado === 'PENDIENTE' || cuota.estado === 'EN_MORA') && onPagar) {
+      return (
+        <Button size="sm" onClick={() => onPagar(cuota)}>
+          Pagar
+        </Button>
+      );
+    }
+    const pago = pagosVigentes[cuota.id];
+    if (cuota.estado === 'PAGADA' && pago && onAnular) {
+      return (
+        <MenuAcciones
+          etiqueta={`Más acciones para la cuota ${cuota.numeroCuota}`}
+          opciones={[{ etiqueta: 'Anular pago', icono: Undo2, peligro: true, onClick: () => onAnular(pago) }]}
+        />
+      );
+    }
+    return null;
+  };
+
   return (
-    <div className="bg-white rounded-lg shadow overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
-          <tr>
-            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">#</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Monto</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Vencimiento</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Pago</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Estado</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Acción</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-gray-200">
-          {[...cuotas]
-            .sort((a, b) => a.numeroCuota - b.numeroCuota)
-            .map((cuota) => (
-              <tr key={cuota.id}>
-                <td className="px-4 py-3 text-sm">{cuota.numeroCuota}</td>
-                <td className="px-4 py-3 text-sm font-medium">{formatCurrency(cuota.monto)}</td>
-                <td className="px-4 py-3 text-sm">{formatDate(cuota.fechaVencimiento)}</td>
-                <td className="px-4 py-3 text-sm">
-                  {cuota.fechaPago ? formatDate(cuota.fechaPago) : '-'}
-                  {pagosVigentes[cuota.id] && (
-                    <span className="block text-xs text-texto-secundario">
-                      {etiquetaMedioPago(pagosVigentes[cuota.id].medioPago)}
-                    </span>
-                  )}
-                </td>
-                <td className="px-4 py-3">
-                  <StatusBadge status={cuota.estado} fechaVencimiento={cuota.fechaVencimiento} />
-                </td>
-                <td className="px-4 py-3">
-                  {(cuota.estado === 'PENDIENTE' || cuota.estado === 'EN_MORA') && onPagar && (
-                    <Button variant="principal" onClick={() => onPagar(cuota)} className="text-xs px-2 py-1">
-                      Pagar
-                    </Button>
-                  )}
-                  {cuota.estado === 'PAGADA' && pagosVigentes[cuota.id] && onAnular && (
-                    <Button
-                      variant="secundario"
-                      onClick={() => onAnular(pagosVigentes[cuota.id])}
-                      className="text-xs px-2 py-1"
-                    >
-                      Anular
-                    </Button>
-                  )}
-                </td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
+    <div className="bg-superficie border border-borde rounded-tarjeta overflow-hidden">
+      <Table columns={COLUMNAS} data={ordenadas} renderCell={renderCell} acciones={acciones} />
     </div>
   );
 }

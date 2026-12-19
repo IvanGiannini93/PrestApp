@@ -57,11 +57,8 @@ export default [
       'src/theme/**',
       // Pantallas que todavía no se rediseñaron (v2.1.0): cada ticket saca de acá las que toca.
       'src/components/admin/ClienteDetalle.jsx',
-      'src/components/admin/CuotaList.jsx',
-      'src/components/admin/PagoHistorial.jsx',
       'src/components/admin/PrestamoDetail.jsx',
       'src/components/admin/PrestamoForm.jsx',
-      'src/components/admin/PrestamoList.jsx',
       'src/components/cliente/HistorialPrestamos.jsx',
       'src/components/cliente/PrestamoActivo.jsx',
       'src/pages/CambiarPasswordPage.jsx',
