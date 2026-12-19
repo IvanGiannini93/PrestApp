@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import PrestamoDetail from '../../components/admin/PrestamoDetail';
 import Contenido from '../../components/common/Contenido';
 import Esqueleto from '../../components/common/Esqueleto';
@@ -17,7 +17,6 @@ import { mensajeDeError } from '../../utils/respuestas';
  */
 function PrestamoDetallePage() {
   const { id } = useParams();
-  const navigate = useNavigate();
   const volver = useVolver('/admin/prestamos');
   const { avisar } = useAvisos();
   const cargar = useCallback(() => getPrestamo(id).then((res) => res.data.data), [id]);
@@ -43,7 +42,7 @@ function PrestamoDetallePage() {
     try {
       await cancelarPrestamo(prestamoId);
       avisar('Cancelaste el préstamo');
-      navigate('/admin/prestamos', { replace: true });
+      volver();
     } catch (err) {
       avisar(mensajeDeError(err, 'No se pudo cancelar el préstamo'), { tipo: 'error' });
     }
