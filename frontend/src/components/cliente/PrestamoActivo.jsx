@@ -1,27 +1,48 @@
+import { useCallback } from 'react';
 import StatusBadge from '../common/StatusBadge';
+import Contenido from '../common/Contenido';
+import EstadoVacio from '../common/EstadoVacio';
+import { useCarga } from '../../hooks/useCarga';
+import { getMiPrestamoDetalle } from '../../api/portalApi';
+import { CircleCheck } from 'lucide-react';
 import CuotasPendientes from './CuotasPendientes';
 import { formatCurrency } from '../../utils/formatters';
 import Alerta from '../common/Alerta';
 
 /**
+ * Cuotas pendientes de un préstamo desplegado: se cargan al desplegarlo.
+ * @param {Object} props
+ * @param {number} props.prestamoId - Préstamo del cliente
+ */
+function CuotasDelPrestamo({ prestamoId }) {
+  const cargar = useCallback(
+    () =>
+      getMiPrestamoDetalle(prestamoId).then((res) => (res.data.data.cuotas || []).filter((c) => c.estado !== 'PAGADA')),
+    [prestamoId]
+  );
+  const { datos, cargando, error, recargar } = useCarga(cargar, 'No se pudieron cargar las cuotas');
+  return (
+    <Contenido
+      cargando={cargando}
+      error={error}
+      onReintentar={recargar}
+      vacio={datos?.length === 0}
+      estadoVacio={<EstadoVacio icono={CircleCheck} titulo="No tenés cuotas pendientes en este préstamo" />}
+    >
+      <CuotasPendientes cuotas={datos} />
+    </Contenido>
+  );
+}
+
+/**
  * Vista de los préstamos vigentes (activos o en mora) del cliente con acordeón de cuotas.
  * Al hacer click en un préstamo se despliegan sus cuotas pendientes.
  * @param {Object} props
- * @param {Array} props.prestamos - Lista de préstamos vigentes
+ * @param {Array} props.prestamos - Lista de préstamos vigentes (no vacía)
  * @param {Function} props.onSelect - Callback al hacer click en un préstamo
  * @param {number|null} props.expandedId - ID del préstamo expandido
- * @param {Array} props.cuotas - Cuotas del préstamo expandido
- * @param {boolean} props.loadingCuotas - Si está cargando cuotas
  */
-function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas }) {
-  if (!prestamos || prestamos.length === 0) {
-    return (
-      <div className="text-center py-12 bg-white rounded-lg shadow">
-        <p className="text-texto-secundario text-lg">No tenés préstamos vigentes</p>
-      </div>
-    );
-  }
-
+function PrestamoActivo({ prestamos, onSelect, expandedId }) {
   const frecuenciaLabels = {
     DIARIA: 'Diaria',
     SEMANAL: 'Semanal',
@@ -91,11 +112,7 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
             {isExpanded && (
               <div className="border-t border-gray-200 bg-gray-50 p-4">
                 <h4 className="text-sm font-semibold text-texto mb-3">Cuotas Pendientes</h4>
-                {loadingCuotas ? (
-                  <p className="text-sm text-texto-secundario">Cargando cuotas...</p>
-                ) : (
-                  <CuotasPendientes cuotas={cuotas} />
-                )}
+                <CuotasDelPrestamo prestamoId={prestamo.id} />
               </div>
             )}
           </div>

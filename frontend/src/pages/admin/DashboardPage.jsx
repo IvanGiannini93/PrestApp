@@ -1,33 +1,61 @@
-import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { CalendarCheck, ChartColumn, HandCoins, UserPlus } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useCarga } from '../../hooks/useCarga';
 import { getProximasCuotas, getReporteCobranza } from '../../api/reporteApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import StatusBadge from '../../components/common/StatusBadge';
-import { ChartColumn, HandCoins, UserPlus } from 'lucide-react';
 import Button from '../../components/common/Button';
+import Table from '../../components/common/Table';
+import Contenido from '../../components/common/Contenido';
+import Esqueleto from '../../components/common/Esqueleto';
+import EstadoVacio from '../../components/common/EstadoVacio';
+
+const cargarReporte = () => getReporteCobranza().then((res) => res.data.data);
+const cargarProximas = () => getProximasCuotas(5).then((res) => res.data.data || []);
+
+const METRICAS = [
+  { titulo: 'Cobrado', monto: 'montoPagadas', cantidad: 'cantidadPagadas', color: 'text-exito' },
+  { titulo: 'Pendiente', monto: 'montoPendientes', cantidad: 'cantidadPendientes', color: 'text-aviso' },
+  { titulo: 'Vencido', monto: 'montoVencidas', cantidad: 'cantidadVencidas', color: 'text-error' },
+];
+
+const COLUMNAS_CUOTAS = [
+  { key: 'clienteNombre', label: 'Cliente' },
+  { key: 'cuota', label: 'Cuota' },
+  { key: 'monto', label: 'Monto' },
+  { key: 'fechaVencimiento', label: 'Vencimiento' },
+  { key: 'estado', label: 'Estado' },
+];
+
+/** Celdas de la tabla de próximas cuotas. */
+const celdaCuota = (cuota, columna) => {
+  switch (columna) {
+    case 'cuota':
+      return `#${cuota.numeroCuota} de ${cuota.totalCuotas}`;
+    case 'monto':
+      return <span className="font-semibold">{formatCurrency(cuota.monto)}</span>;
+    case 'fechaVencimiento':
+      return formatDate(cuota.fechaVencimiento);
+    case 'estado':
+      return <StatusBadge status={cuota.estado} />;
+    default:
+      return cuota[columna];
+  }
+};
 
 /**
  * Dashboard principal del administrador.
  */
 function DashboardPage() {
   const { user } = useAuth();
-  const [reporte, setReporte] = useState(null);
-  const [proximasCuotas, setProximasCuotas] = useState([]);
   const navigate = useNavigate();
+  const reporte = useCarga(cargarReporte, 'No se pudo cargar el resumen de cobranza');
+  const proximas = useCarga(cargarProximas, 'No se pudieron cargar las próximas cuotas');
 
   const hoy = new Date();
   const opcionesFecha = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
   const fechaFormateada = hoy.toLocaleDateString('es-AR', opcionesFecha);
-
-  useEffect(() => {
-    getReporteCobranza()
-      .then((res) => setReporte(res.data.data))
-      .catch(() => {});
-    getProximasCuotas(5)
-      .then((res) => setProximasCuotas(res.data.data))
-      .catch(() => {});
-  }, []);
 
   return (
     <div>
@@ -37,7 +65,7 @@ function DashboardPage() {
         <p className="text-primary-200 text-sm mt-1 capitalize">{fechaFormateada}</p>
       </div>
 
-      {/* Atajos con estilo outline */}
+      {/* Atajos */}
       <div className="flex flex-wrap justify-center gap-3 mb-6">
         <Button variant="secundario" icono={UserPlus} onClick={() => navigate('/admin/clientes?nuevo=true')}>
           Nuevo Cliente
@@ -51,66 +79,51 @@ function DashboardPage() {
       </div>
 
       {/* Métricas rápidas */}
-      {reporte && (
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
-          <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-            <p className="text-xs text-texto-secundario uppercase tracking-wide">Cobrado</p>
-            <p className="text-xl font-bold text-green-600 mt-1">{formatCurrency(reporte.montoPagadas)}</p>
-            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadPagadas} cuotas</p>
+      <section className="mb-6" aria-label="Resumen de cobranza">
+        <Contenido
+          cargando={reporte.cargando}
+          error={reporte.error}
+          onReintentar={reporte.recargar}
+          esqueleto={<Esqueleto filas={3} alto="h-24" className="grid grid-cols-1 md:grid-cols-3 gap-4" />}
+        >
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+            {METRICAS.map(({ titulo, monto, cantidad, color }) => (
+              <div key={titulo} className="bg-superficie rounded-tarjeta border border-borde p-4">
+                <p className="text-minimo text-texto-secundario uppercase tracking-wide">{titulo}</p>
+                <p className={`text-xl font-bold mt-1 ${color}`}>{formatCurrency(reporte.datos?.[monto])}</p>
+                <p className="text-minimo text-texto-secundario mt-1">{reporte.datos?.[cantidad]} cuotas</p>
+              </div>
+            ))}
           </div>
-          <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-            <p className="text-xs text-texto-secundario uppercase tracking-wide">Pendiente</p>
-            <p className="text-xl font-bold text-yellow-600 mt-1">{formatCurrency(reporte.montoPendientes)}</p>
-            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadPendientes} cuotas</p>
-          </div>
-          <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-            <p className="text-xs text-texto-secundario uppercase tracking-wide">Vencido</p>
-            <p className="text-xl font-bold text-red-600 mt-1">{formatCurrency(reporte.montoVencidas)}</p>
-            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadVencidas} cuotas</p>
-          </div>
-        </div>
-      )}
+        </Contenido>
+      </section>
 
       {/* Próximas cuotas */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm">
-        <div className="px-6 py-4 border-b border-gray-100">
-          <h3 className="text-sm font-semibold text-texto uppercase tracking-wide">Próximas cuotas a cobrar</h3>
+      <section className="bg-superficie rounded-tarjeta border border-borde overflow-hidden">
+        <div className="px-6 py-4 border-b border-borde">
+          <h3 className="text-apoyo font-semibold text-texto uppercase tracking-wide">Próximas cuotas a cobrar</h3>
         </div>
-        {proximasCuotas.length === 0 ? (
-          <div className="p-6 text-center text-texto-secundario text-sm">No hay cuotas próximas a vencer</div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="min-w-full divide-y divide-gray-100">
-              <thead className="bg-gray-50/50">
-                <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cliente</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cuota</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Monto</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">
-                    Vencimiento
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Estado</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-gray-50">
-                {proximasCuotas.map((cuota) => (
-                  <tr key={cuota.cuotaId} className="hover:bg-gray-50/50">
-                    <td className="px-6 py-3.5 text-sm font-medium text-texto">{cuota.clienteNombre}</td>
-                    <td className="px-6 py-3.5 text-sm text-texto-secundario">
-                      #{cuota.numeroCuota} de {cuota.totalCuotas}
-                    </td>
-                    <td className="px-6 py-3.5 text-sm font-semibold text-texto">{formatCurrency(cuota.monto)}</td>
-                    <td className="px-6 py-3.5 text-sm text-texto-secundario">{formatDate(cuota.fechaVencimiento)}</td>
-                    <td className="px-6 py-3.5">
-                      <StatusBadge status={cuota.estado} />
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+        <Contenido
+          cargando={proximas.cargando}
+          error={proximas.error}
+          onReintentar={proximas.recargar}
+          vacio={proximas.datos?.length === 0}
+          estadoVacio={
+            <EstadoVacio
+              icono={CalendarCheck}
+              titulo="No hay cuotas por cobrar en los próximos días"
+              texto="Cuando crees un préstamo, sus cuotas van a aparecer acá."
+            />
+          }
+          esqueleto={<Esqueleto filas={5} className="p-4 space-y-3" />}
+        >
+          <Table
+            columns={COLUMNAS_CUOTAS}
+            data={(proximas.datos || []).map((c) => ({ ...c, id: c.cuotaId }))}
+            renderCell={celdaCuota}
+          />
+        </Contenido>
+      </section>
     </div>
   );
 }

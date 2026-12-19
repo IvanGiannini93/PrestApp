@@ -6,9 +6,16 @@ import { getClientes } from '../../api/clienteApi';
 import { formatCurrency } from '../../utils/formatters';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
+import { useCarga } from '../../hooks/useCarga';
 import Alerta from '../common/Alerta';
 
 /** Campo → palabras con que el backend lo nombra en sus errores (reglas del prestamista, cliente inexistente). */
+const cargarClientes = () =>
+  getClientes(0, 1000).then((res) => {
+    const data = res.data.data;
+    return data.content || data || [];
+  });
+
 const CLAVES_DEL_SERVIDOR = {
   clienteId: ['cliente'],
   monto: ['monto'],
@@ -27,7 +34,6 @@ const CLAVES_DEL_SERVIDOR = {
  * @param {boolean} props.loading - Estado de carga
  */
 function PrestamoForm({ onSubmit, loading }) {
-  const [clientes, setClientes] = useState([]);
   const [form, setForm] = useState({
     clienteId: '',
     monto: '',
@@ -44,14 +50,11 @@ function PrestamoForm({ onSubmit, loading }) {
     'No se pudo crear el préstamo'
   );
 
-  useEffect(() => {
-    getClientes(0, 1000)
-      .then((res) => {
-        const data = res.data.data;
-        setClientes(data.content || data || []);
-      })
-      .catch(() => {});
-  }, []);
+  const { datos: clientesCargados, error: errorClientes } = useCarga(
+    cargarClientes,
+    'No se pudieron cargar los clientes'
+  );
+  const clientes = clientesCargados || [];
 
   useEffect(() => {
     const { monto, tasaInteres, plazo } = form;
@@ -95,7 +98,7 @@ function PrestamoForm({ onSubmit, loading }) {
         as="select"
         label="Cliente"
         id="clienteId"
-        error={errores.clienteId}
+        error={errores.clienteId || errorClientes}
         value={form.clienteId}
         onChange={handleChange('clienteId')}
         required

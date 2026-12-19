@@ -1,4 +1,3 @@
-import { useEffect, useState } from 'react';
 import { CircleCheck, Clock, TriangleAlert } from 'lucide-react';
 import {
   PieChart,
@@ -15,6 +14,15 @@ import {
 import { getGananciasMensuales, getReporteCobranza } from '../../api/reporteApi';
 import { formatCurrency } from '../../utils/formatters';
 import { colores, estados } from '../../theme/tokens';
+import { useCarga } from '../../hooks/useCarga';
+import Contenido from '../../components/common/Contenido';
+import Esqueleto from '../../components/common/Esqueleto';
+
+const cargarReportes = () =>
+  Promise.all([getReporteCobranza(), getGananciasMensuales()]).then(([reporte, ganancias]) => ({
+    reporte: reporte.data.data,
+    ganancias: ganancias.data.data || [],
+  }));
 
 const COLORS_DONUT = [estados.exito.texto, estados.aviso.texto, estados.error.texto];
 
@@ -22,35 +30,30 @@ const COLORS_DONUT = [estados.exito.texto, estados.aviso.texto, estados.error.te
  * Página de reportes con gráficos de cobranza.
  */
 function ReportesPage() {
-  const [reporte, setReporte] = useState(null);
-  const [ganancias, setGanancias] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { datos, cargando, error, recargar } = useCarga(cargarReportes, 'No se pudieron cargar los reportes');
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [repRes, ganRes] = await Promise.all([getReporteCobranza(), getGananciasMensuales()]);
-        setReporte(repRes.data.data);
-        setGanancias(ganRes.data.data || []);
-      } catch (err) {
-        // handled
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
-  if (loading) return <p className="text-texto-secundario p-4">Cargando reportes...</p>;
+  // Sin datos (cargando o con error) no se muestra ningún total: ni ceros ni gráficos vacíos.
+  if (!datos) {
+    return (
+      <div>
+        <h2 className="text-2xl font-bold text-texto mb-6">Reportes</h2>
+        <Contenido
+          cargando={cargando}
+          error={error}
+          onReintentar={recargar}
+          esqueleto={<Esqueleto filas={4} alto="h-32" className="grid grid-cols-1 lg:grid-cols-2 gap-6" />}
+        />
+      </div>
+    );
+  }
+  const { reporte, ganancias } = datos;
 
   // Datos para el donut
-  const donutData = reporte
-    ? [
-        { name: 'Cobrado', value: parseFloat(reporte.montoPagadas) || 0 },
-        { name: 'Pendiente', value: parseFloat(reporte.montoPendientes) || 0 },
-        { name: 'Vencido', value: parseFloat(reporte.montoVencidas) || 0 },
-      ].filter((d) => d.value > 0)
-    : [];
+  const donutData = [
+    { name: 'Cobrado', value: parseFloat(reporte.montoPagadas) || 0 },
+    { name: 'Pendiente', value: parseFloat(reporte.montoPendientes) || 0 },
+    { name: 'Vencido', value: parseFloat(reporte.montoVencidas) || 0 },
+  ].filter((d) => d.value > 0);
 
   // Ganancia del mes actual
   const mesActual = ganancias.length > 0 ? ganancias[ganancias.length - 1] : null;
@@ -111,37 +114,37 @@ function ReportesPage() {
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-sm text-texto-secundario">Cobrado</p>
-                <p className="text-2xl font-bold text-green-600">{formatCurrency(reporte?.montoPagadas || 0)}</p>
+                <p className="text-2xl font-bold text-green-600">{formatCurrency(reporte.montoPagadas)}</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center">
                 <CircleCheck size={20} className="text-exito" aria-hidden="true" />
               </div>
             </div>
-            <p className="text-xs text-texto-secundario mt-1">{reporte?.cantidadPagadas || 0} cuotas cobradas</p>
+            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadPagadas} cuotas cobradas</p>
           </div>
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 border-l-4 border-l-yellow-500">
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-sm text-texto-secundario">Pendiente</p>
-                <p className="text-2xl font-bold text-yellow-600">{formatCurrency(reporte?.montoPendientes || 0)}</p>
+                <p className="text-2xl font-bold text-yellow-600">{formatCurrency(reporte.montoPendientes)}</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-yellow-50 flex items-center justify-center">
                 <Clock size={20} className="text-aviso" aria-hidden="true" />
               </div>
             </div>
-            <p className="text-xs text-texto-secundario mt-1">{reporte?.cantidadPendientes || 0} cuotas por cobrar</p>
+            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadPendientes} cuotas por cobrar</p>
           </div>
           <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 border-l-4 border-l-red-500">
             <div className="flex justify-between items-center">
               <div>
                 <p className="text-sm text-texto-secundario">Vencido</p>
-                <p className="text-2xl font-bold text-red-600">{formatCurrency(reporte?.montoVencidas || 0)}</p>
+                <p className="text-2xl font-bold text-red-600">{formatCurrency(reporte.montoVencidas)}</p>
               </div>
               <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
                 <TriangleAlert size={20} className="text-error" aria-hidden="true" />
               </div>
             </div>
-            <p className="text-xs text-texto-secundario mt-1">{reporte?.cantidadVencidas || 0} cuotas vencidas</p>
+            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadVencidas} cuotas vencidas</p>
           </div>
         </div>
       </div>

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useCarga } from '../hooks/useCarga';
+import Contenido from '../components/common/Contenido';
+import Esqueleto from '../components/common/Esqueleto';
 import { getPerfil } from '../api/authApi';
 import { formatDate } from '../utils/formatters';
 import { User } from 'lucide-react';
@@ -11,23 +13,28 @@ import { User } from 'lucide-react';
 const nombreVisible = (perfil) =>
   perfil.razonSocial || [perfil.nombre, perfil.apellido].filter(Boolean).join(' ') || perfil.username;
 
+const cargarPerfil = () => getPerfil().then((res) => res.data.data);
+
 /**
  * Página de perfil del usuario.
  * Muestra información completa de la cuenta.
  */
 function PerfilPage() {
-  const [perfil, setPerfil] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { datos: perfil, cargando, error, recargar } = useCarga(cargarPerfil, 'No se pudo cargar tu perfil');
 
-  useEffect(() => {
-    getPerfil()
-      .then((res) => setPerfil(res.data.data))
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  }, []);
-
-  if (loading) return <p className="text-texto-secundario">Cargando perfil...</p>;
-  if (!perfil) return <p className="text-texto-secundario">No se pudo cargar el perfil</p>;
+  if (!perfil) {
+    return (
+      <div>
+        <h2 className="text-2xl font-bold text-texto mb-6">Mi Perfil</h2>
+        <Contenido
+          cargando={cargando}
+          error={error}
+          onReintentar={recargar}
+          esqueleto={<Esqueleto filas={4} className="max-w-lg space-y-3" />}
+        />
+      </div>
+    );
+  }
 
   return (
     <div>

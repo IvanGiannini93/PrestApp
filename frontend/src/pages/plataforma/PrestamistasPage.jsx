@@ -9,6 +9,9 @@ import { usePrestamistas } from '../../hooks/usePrestamistas';
 import { useAvisos } from '../../hooks/useAvisos';
 import { formatDate } from '../../utils/formatters';
 import Alerta from '../../components/common/Alerta';
+import Contenido from '../../components/common/Contenido';
+import EstadoVacio from '../../components/common/EstadoVacio';
+import { Building2 } from 'lucide-react';
 
 const COLUMNAS = [
   { key: 'nombre', label: 'Prestamista' },
@@ -159,18 +162,26 @@ function PrestamistasPage() {
         <Button onClick={() => setAlta({ abierta: true, enviando: false, error: '' })}>Nuevo prestamista</Button>
       </div>
 
-      {error && (
-        <Alerta tipo="error" className="mb-4">
-          {error}
-        </Alerta>
-      )}
-
       <div className="bg-white rounded-xl shadow-sm border border-gray-100">
-        {loading && prestamistas.length === 0 ? (
-          <p className="text-center py-8 text-texto-secundario">Cargando...</p>
-        ) : (
+        <Contenido
+          cargando={loading && prestamistas.length === 0}
+          error={error}
+          onReintentar={fetchPrestamistas}
+          vacio={prestamistas.length === 0}
+          estadoVacio={
+            <EstadoVacio
+              icono={Building2}
+              titulo="Todavía no hay prestamistas"
+              texto="Dalos de alta acá: les llega un mail con su acceso."
+              accion={{
+                etiqueta: 'Nuevo prestamista',
+                onClick: () => setAlta({ abierta: true, enviando: false, error: '' }),
+              }}
+            />
+          }
+        >
           <Table columns={COLUMNAS} data={prestamistas} renderCell={renderCell} />
-        )}
+        </Contenido>
       </div>
 
       <Modal

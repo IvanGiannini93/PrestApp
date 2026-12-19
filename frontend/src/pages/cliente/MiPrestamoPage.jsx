@@ -1,59 +1,33 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
+import { Banknote } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useCarga } from '../../hooks/useCarga';
 import PrestamoActivo from '../../components/cliente/PrestamoActivo';
-import { getMiPrestamo, getMiPrestamoDetalle } from '../../api/portalApi';
+import Contenido from '../../components/common/Contenido';
+import Esqueleto from '../../components/common/Esqueleto';
+import EstadoVacio from '../../components/common/EstadoVacio';
+import { getMiPrestamo } from '../../api/portalApi';
+
+const cargarMisPrestamos = () => getMiPrestamo().then((res) => res.data.data || []);
 
 /**
  * Página del préstamo activo del cliente.
  */
 function MiPrestamoPage() {
   const { user } = useAuth();
-  const [prestamos, setPrestamos] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const {
+    datos: prestamos,
+    cargando,
+    error,
+    recargar,
+  } = useCarga(cargarMisPrestamos, 'No se pudieron cargar tus préstamos');
   const [expandedId, setExpandedId] = useState(null);
-  const [cuotasPrestamo, setCuotasPrestamo] = useState([]);
-  const [loadingCuotas, setLoadingCuotas] = useState(false);
 
   const hoy = new Date();
   const opcionesFecha = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
   const fechaFormateada = hoy.toLocaleDateString('es-AR', opcionesFecha);
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const response = await getMiPrestamo();
-        setPrestamos(response.data.data);
-      } catch (err) {
-        // handled
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
-
-  const handleToggle = async (prestamo) => {
-    if (expandedId === prestamo.id) {
-      setExpandedId(null);
-      setCuotasPrestamo([]);
-      return;
-    }
-
-    setExpandedId(prestamo.id);
-    setLoadingCuotas(true);
-    try {
-      const response = await getMiPrestamoDetalle(prestamo.id);
-      const detalle = response.data.data;
-      const pendientes = (detalle.cuotas || []).filter((c) => c.estado !== 'PAGADA');
-      setCuotasPrestamo(pendientes);
-    } catch (err) {
-      setCuotasPrestamo([]);
-    } finally {
-      setLoadingCuotas(false);
-    }
-  };
-
-  if (loading) return <p className="text-texto-secundario p-4">Cargando...</p>;
+  const handleToggle = (prestamo) => setExpandedId(expandedId === prestamo.id ? null : prestamo.id);
 
   return (
     <div>
@@ -64,13 +38,22 @@ function MiPrestamoPage() {
       </div>
 
       <h3 className="text-lg font-semibold text-texto mb-4">Mis Préstamos</h3>
-      <PrestamoActivo
-        prestamos={prestamos}
-        onSelect={handleToggle}
-        expandedId={expandedId}
-        cuotas={cuotasPrestamo}
-        loadingCuotas={loadingCuotas}
-      />
+      <Contenido
+        cargando={cargando}
+        error={error}
+        onReintentar={recargar}
+        vacio={prestamos?.length === 0}
+        estadoVacio={
+          <EstadoVacio
+            icono={Banknote}
+            titulo="No tenés préstamos vigentes"
+            texto="Cuando tu prestamista te otorgue uno, lo vas a ver acá con sus cuotas."
+          />
+        }
+        esqueleto={<Esqueleto filas={2} alto="h-40" />}
+      >
+        <PrestamoActivo prestamos={prestamos} onSelect={handleToggle} expandedId={expandedId} />
+      </Contenido>
     </div>
   );
 }

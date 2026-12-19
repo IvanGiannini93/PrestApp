@@ -1,46 +1,36 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useState } from 'react';
+import { ReceiptText } from 'lucide-react';
+import { useCarga } from '../../hooks/useCarga';
+import Contenido from '../../components/common/Contenido';
+import EstadoVacio from '../../components/common/EstadoVacio';
 import HistorialPrestamos from '../../components/cliente/HistorialPrestamos';
 import Tabs from '../../components/common/Tabs';
 import { getMiHistorial, getMiPrestamo } from '../../api/portalApi';
 
 const TABS = [
-  { key: 'activos', label: 'Activos' },
-  { key: 'completados', label: 'Completados' },
-  { key: 'cancelados', label: 'Cancelados' },
+  { key: 'activos', label: 'Activos', cargar: getMiPrestamo, vacio: 'No tenés préstamos activos' },
+  {
+    key: 'completados',
+    label: 'Completados',
+    cargar: () => getMiHistorial('COMPLETADO'),
+    vacio: 'Todavía no terminaste de pagar ningún préstamo',
+  },
+  {
+    key: 'cancelados',
+    label: 'Cancelados',
+    cargar: () => getMiHistorial('CANCELADO'),
+    vacio: 'No tenés préstamos cancelados',
+  },
 ];
 
 /**
  * Página de historial de préstamos del cliente con tabs.
  */
 function MiHistorialPage() {
-  const [prestamos, setPrestamos] = useState([]);
-  const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('activos');
-
-  useEffect(() => {
-    const fetchHistorial = async () => {
-      setLoading(true);
-      try {
-        let response;
-        if (activeTab === 'activos') {
-          response = await getMiPrestamo();
-        } else if (activeTab === 'completados') {
-          response = await getMiHistorial('COMPLETADO');
-        } else {
-          // cancelados
-          response = await getMiHistorial('CANCELADO');
-        }
-        setPrestamos(response.data.data || []);
-      } catch (err) {
-        setPrestamos([]);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchHistorial();
-  }, [activeTab]);
-
-  if (loading) return <p className="text-texto-secundario p-4">Cargando...</p>;
+  const pestana = TABS.find((t) => t.key === activeTab);
+  const cargar = useCallback(() => pestana.cargar().then((res) => res.data.data || []), [pestana]);
+  const { datos: prestamos, cargando, error, recargar } = useCarga(cargar, 'No se pudieron cargar tus préstamos');
 
   return (
     <div>
@@ -48,7 +38,15 @@ function MiHistorialPage() {
       <div className="mb-4">
         <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>
-      <HistorialPrestamos prestamos={prestamos} showStatus={true} />
+      <Contenido
+        cargando={cargando}
+        error={error}
+        onReintentar={recargar}
+        vacio={prestamos?.length === 0}
+        estadoVacio={<EstadoVacio icono={ReceiptText} titulo={pestana.vacio} />}
+      >
+        <HistorialPrestamos prestamos={prestamos} showStatus={true} />
+      </Contenido>
     </div>
   );
 }

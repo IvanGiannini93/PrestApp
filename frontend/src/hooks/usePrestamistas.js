@@ -16,7 +16,7 @@ import { mensajeDeError } from '../utils/respuestas';
  */
 export function usePrestamistas() {
   const [prestamistas, setPrestamistas] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
   const fetchPrestamistas = useCallback(async () => {
