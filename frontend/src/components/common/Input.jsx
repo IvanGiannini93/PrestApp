@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { Eye, EyeOff } from 'lucide-react';
+import { Eye, EyeOff, Search } from 'lucide-react';
 import { montoEditable, montoSinFormato } from '../../utils/formatters';
 
 const BASE =
@@ -11,6 +11,7 @@ const BASE =
  *   `e.target.value`.
  * - `type="porcentaje"`: número con el signo % a la derecha.
  * - `type="password"`: botón «Mostrar» para ver lo escrito.
+ * - `type="busqueda"`: campo de búsqueda con lupa a la izquierda.
  * - `as="select"` (con `<option>` como hijos) o `as="textarea"`.
  * @param {Object} props
  * @param {string} props.label - Etiqueta del campo
@@ -71,6 +72,17 @@ function Input({ label, ayuda, error, as = 'input', type = 'text', id, className
         <span className="absolute right-3 top-1/2 -translate-y-1/2 text-texto-secundario" aria-hidden="true">
           %
         </span>
+      </div>
+    );
+  } else if (type === 'busqueda') {
+    campo = (
+      <div className="relative">
+        <Search
+          size={20}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-texto-secundario"
+          aria-hidden="true"
+        />
+        <input {...comunes} type="search" className={`${BASE} ${borde} pl-10`} />
       </div>
     );
   } else if (type === 'password') {
