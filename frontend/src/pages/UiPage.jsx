@@ -19,8 +19,7 @@ import { fechaEnDias } from '../utils/formatters';
 /** Componentes de la sección 3 del diagnóstico que todavía no existen, con el ticket que los trae. */
 const PENDIENTES = [
   ['Table como tarjetas debajo de 1024 px', '2.2'],
-  ['Layout de panel, portal y acceso con barra inferior', '2.1'],
-  ['Tabs deslizables con la pestaña en la URL; Pagination con «Cargar más»', '2.3'],
+  ['Pestaña y filtros en la URL; Pagination con «Cargar más»', '2.3'],
   ['Tarjeta de cuota (admin y cliente)', '3.1 y 3.4'],
   ['Menú de acciones', '4.1'],
 ];

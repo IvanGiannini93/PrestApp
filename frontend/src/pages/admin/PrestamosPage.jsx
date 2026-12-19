@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useFormularioNuevo } from '../../hooks/useFormularioNuevo';
 import PrestamoForm from '../../components/admin/PrestamoForm';
 import PrestamoList from '../../components/admin/PrestamoList';
 import PrestamoDetail from '../../components/admin/PrestamoDetail';
@@ -37,8 +37,7 @@ const TABS = [
 function PrestamosPage() {
   const { prestamos, prestamoActual, loading, error, totalPages, fetchPrestamos, fetchPrestamo, addPrestamo } =
     usePrestamos();
-  const [searchParams] = useSearchParams();
-  const [showForm, setShowForm] = useState(searchParams.get('nuevo') === 'true');
+  const { abierto: showForm, abrir: abrirForm, cerrar: cerrarForm } = useFormularioNuevo();
   const [page, setPage] = useState(0);
   const [view, setView] = useState('list');
   const [activeTab, setActiveTab] = useState('ACTIVO');
@@ -87,7 +86,7 @@ function PrestamosPage() {
   // Si falla, el error lo muestra el formulario (no se captura acá).
   const handleCrear = async (data) => {
     const { data: prestamo } = await addPrestamo(data);
-    setShowForm(false);
+    cerrarForm();
     cargarContadores();
     fetchPrestamos(page, 10, activeTab, filtros);
     avisar(
@@ -160,13 +159,13 @@ function PrestamosPage() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-texto">Préstamos</h2>
-        <Button icono={HandCoins} onClick={() => setShowForm(true)}>
+        <Button icono={HandCoins} onClick={abrirForm}>
           Nuevo Préstamo
         </Button>
       </div>
 
       {/* Modal para nuevo préstamo */}
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Crear Préstamo" variante="formulario">
+      <Modal isOpen={showForm} onClose={cerrarForm} title="Crear Préstamo" variante="formulario">
         <PrestamoForm onSubmit={handleCrear} loading={loading} />
       </Modal>
 
@@ -212,7 +211,7 @@ function PrestamosPage() {
               <EstadoVacio
                 icono={Banknote}
                 titulo={TABS.find((t) => t.key === activeTab).vacio}
-                accion={{ etiqueta: 'Nuevo Préstamo', icono: HandCoins, onClick: () => setShowForm(true) }}
+                accion={{ etiqueta: 'Nuevo Préstamo', icono: HandCoins, onClick: abrirForm }}
               />
             )
           }

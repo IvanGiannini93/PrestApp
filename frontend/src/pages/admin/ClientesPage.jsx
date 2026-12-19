@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useFormularioNuevo } from '../../hooks/useFormularioNuevo';
 import ClienteForm from '../../components/admin/ClienteForm';
 import ClienteList from '../../components/admin/ClienteList';
 import ClienteDetalle from '../../components/admin/ClienteDetalle';
@@ -17,8 +17,7 @@ import { useAvisos } from '../../hooks/useAvisos';
  */
 function ClientesPage() {
   const { clientes, loading, error, totalPages, fetchClientes, addCliente } = useClientes();
-  const [searchParams] = useSearchParams();
-  const [showForm, setShowForm] = useState(searchParams.get('nuevo') === 'true');
+  const { abierto: showForm, abrir: abrirForm, cerrar: cerrarForm } = useFormularioNuevo();
   const { avisar } = useAvisos();
   const [page, setPage] = useState(0);
   const [seleccionado, setSeleccionado] = useState(null);
@@ -30,7 +29,7 @@ function ClientesPage() {
   // Si falla, el error lo muestra el formulario, junto al campo (no se captura acá).
   const handleSubmit = async (data) => {
     await addCliente(data);
-    setShowForm(false);
+    cerrarForm();
     fetchClientes(page, 10);
     avisar(`Registraste a ${data.nombre} ${data.apellido}`);
   };
@@ -39,13 +38,13 @@ function ClientesPage() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-texto">Clientes</h2>
-        <Button icono={UserPlus} onClick={() => setShowForm(true)}>
+        <Button icono={UserPlus} onClick={abrirForm}>
           Nuevo Cliente
         </Button>
       </div>
 
       {/* Modal para nuevo cliente */}
-      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Registrar Cliente" variante="formulario">
+      <Modal isOpen={showForm} onClose={cerrarForm} title="Registrar Cliente" variante="formulario">
         <ClienteForm onSubmit={handleSubmit} loading={loading} />
       </Modal>
 
@@ -60,7 +59,7 @@ function ClientesPage() {
               icono={Users}
               titulo="Todavía no cargaste clientes"
               texto="Cargá a tus clientes para poder darles préstamos e invitarlos al portal."
-              accion={{ etiqueta: 'Nuevo Cliente', icono: UserPlus, onClick: () => setShowForm(true) }}
+              accion={{ etiqueta: 'Nuevo Cliente', icono: UserPlus, onClick: abrirForm }}
             />
           }
         >

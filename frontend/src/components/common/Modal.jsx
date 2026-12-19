@@ -6,10 +6,14 @@ import Button from './Button';
 const ENFOCABLES =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-/** `formulario` ocupa toda la pantalla en celular; `confirmacion` queda como tarjeta. */
+/**
+ * `formulario` ocupa toda la pantalla en celular; `confirmacion` queda como tarjeta; `hoja` sube desde abajo en
+ * celular (menús) y es una tarjeta desde 640 px.
+ */
 const PANELES = {
   confirmacion: 'max-w-md mx-4 rounded-tarjeta max-h-[90vh]',
   formulario: 'h-full sm:h-auto sm:max-w-lg sm:mx-4 sm:rounded-tarjeta sm:max-h-[90vh]',
+  hoja: 'self-end sm:self-center sm:max-w-md sm:mx-4 rounded-t-tarjeta sm:rounded-tarjeta max-h-[85vh]',
 };
 
 /**
@@ -19,7 +23,7 @@ const PANELES = {
  * @param {boolean} props.isOpen - Si el modal está visible
  * @param {Function} props.onClose - Callback al cerrar (Escape, X o clic afuera)
  * @param {string} props.title - Título del modal (nombre accesible del diálogo)
- * @param {'confirmacion'|'formulario'} props.variante - Tamaño y comportamiento en celular
+ * @param {'confirmacion'|'formulario'|'hoja'} props.variante - Tamaño y comportamiento en celular
  * @param {React.ReactNode} props.children - Contenido
  */
 function Modal({ isOpen, onClose, title, variante = 'confirmacion', children }) {

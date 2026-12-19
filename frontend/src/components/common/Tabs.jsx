@@ -8,15 +8,18 @@
  */
 function Tabs({ tabs, activeTab, onChange, counters }) {
   return (
-    <div className="flex bg-fondo-suave rounded-campo p-1 gap-1">
+    <div role="tablist" className="flex max-w-full overflow-x-auto bg-fondo-suave rounded-campo p-1 gap-1">
       {tabs.map((tab) => {
         const count = counters ? counters[tab.key] : null;
         const activa = activeTab === tab.key;
         return (
           <button
             key={tab.key}
+            type="button"
+            role="tab"
+            aria-selected={activa}
             onClick={() => onChange(tab.key)}
-            className={`min-h-11 px-6 py-2.5 rounded-campo text-apoyo font-medium transition-colors ${
+            className={`shrink-0 whitespace-nowrap min-h-11 px-4 sm:px-6 py-2.5 rounded-campo text-apoyo font-medium transition-colors ${
               activa ? 'bg-superficie text-marca-fuerte shadow-baja' : 'text-texto-secundario hover:text-texto'
             }`}
           >

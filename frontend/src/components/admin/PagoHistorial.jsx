@@ -13,7 +13,7 @@ function PagoHistorial({ pagos }) {
   }
 
   return (
-    <div className="bg-white rounded-lg shadow overflow-hidden mt-6">
+    <div className="bg-white rounded-lg shadow overflow-x-auto mt-6">
       <h4 className="px-4 py-3 font-semibold text-texto border-b">Historial de pagos</h4>
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
