@@ -65,11 +65,12 @@ export function cuantoFalta(dateString) {
  * Enlace para escribirle por WhatsApp a un teléfono argentino, con un mensaje ya escrito.
  * @param {string} telefono - Como lo cargó el prestamista (con o sin 54, espacios o guiones)
  * @param {string} texto - Mensaje inicial
- * @returns {string|null} URL de wa.me, o `null` si no hay teléfono
+ * @param {boolean} [sinNumero=false] - Sin teléfono, igual arma el enlace: WhatsApp pide elegir el contacto
+ * @returns {string|null} URL de wa.me, o `null` si no hay teléfono (y no se pidió `sinNumero`)
  */
-export function enlaceWhatsApp(telefono, texto) {
+export function enlaceWhatsApp(telefono, texto, sinNumero = false) {
   let numero = (telefono || '').replace(/\D/g, '');
-  if (!numero) return null;
+  if (!numero) return sinNumero ? `https://wa.me/?text=${encodeURIComponent(texto)}` : null;
   // Sin código de país se asume Argentina (54) con el 9 de celulares.
   if (!numero.startsWith('54')) numero = `549${numero.replace(/^0/, '')}`;
   return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;

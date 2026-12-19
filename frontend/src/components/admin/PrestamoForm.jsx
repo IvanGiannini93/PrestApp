@@ -86,8 +86,17 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    if (!form.clienteId) {
-      setErrores({ ...errores, clienteId: 'Elegí un cliente' });
+    const faltan = Object.fromEntries(
+      Object.entries({
+        clienteId: 'Elegí un cliente',
+        monto: 'Completá el monto',
+        tasaInteres: 'Completá el interés (puede ser 0)',
+        plazo: 'Completá la cantidad de cuotas',
+        fechaInicio: 'Elegí la fecha del primer cobro',
+      }).filter(([campo]) => form[campo] === '' || form[campo] === undefined)
+    );
+    if (Object.keys(faltan).length > 0) {
+      setErrores({ ...errores, ...faltan });
       return;
     }
     if (Object.values(fuera).some(Boolean)) return;
