@@ -15,10 +15,11 @@ const COLUMNAS = [
 ];
 
 /**
- * Cuotas de un préstamo: «Pagar» siempre a la vista en las que se deben; anular un pago va en el menú de la fila.
+ * Cuotas de un préstamo: «Cobrar» destacado en la que toca cobrar (la impaga más vieja) y discreto en las demás
+ * impagas; anular un pago va en el menú de la fila.
  * @param {Object} props
  * @param {Array} props.cuotas - Lista de cuotas
- * @param {Function} props.onPagar - Callback al pagar (recibe la cuota)
+ * @param {Function} props.onPagar - Abre el cobro (recibe la cuota); sin él no se muestra «Cobrar»
  * @param {Object} [props.pagosVigentes] - Pago vigente de cada cuota pagada, por ID de cuota
  * @param {Function} [props.onAnular] - Callback para anular un pago (recibe el pago)
  */
@@ -28,6 +29,8 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
   }
 
   const ordenadas = [...cuotas].sort((a, b) => a.numeroCuota - b.numeroCuota);
+  const impaga = (c) => c.estado === 'PENDIENTE' || c.estado === 'EN_MORA';
+  const queToca = ordenadas.find(impaga);
 
   const renderCell = (cuota, key) => {
     switch (key) {
@@ -57,10 +60,15 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
   };
 
   const acciones = (cuota) => {
-    if ((cuota.estado === 'PENDIENTE' || cuota.estado === 'EN_MORA') && onPagar) {
+    if (impaga(cuota) && onPagar) {
       return (
-        <Button size="sm" onClick={() => onPagar(cuota)}>
-          Pagar
+        <Button
+          size="sm"
+          variant={cuota === queToca ? 'principal' : 'secundario'}
+          onClick={() => onPagar(cuota)}
+          aria-label={`Cobrar cuota ${cuota.numeroCuota}`}
+        >
+          Cobrar
         </Button>
       );
     }

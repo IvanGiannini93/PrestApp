@@ -55,12 +55,7 @@ function PagoHistorial({ pagos }) {
     }
   };
 
-  return (
-    <div className="bg-superficie border border-borde rounded-tarjeta overflow-hidden mt-6">
-      <h4 className="px-4 py-3 font-semibold text-texto border-b border-borde">Historial de pagos</h4>
-      <Table columns={COLUMNAS} data={pagos} renderCell={renderCell} />
-    </div>
-  );
+  return <Table columns={COLUMNAS} data={pagos} renderCell={renderCell} />;
 }
 
 export default PagoHistorial;
