@@ -126,10 +126,10 @@ function Sidebar() {
       <Modal isOpen={showLogoutModal} onClose={() => setShowLogoutModal(false)} title="Cerrar sesión">
         <p className="text-texto-secundario mb-6">¿Estás seguro que querés cerrar sesión?</p>
         <div className="flex gap-3 justify-end">
-          <Button variant="secondary" onClick={() => setShowLogoutModal(false)}>
+          <Button variant="secundario" onClick={() => setShowLogoutModal(false)}>
             Cancelar
           </Button>
-          <Button variant="danger" onClick={handleLogout}>
+          <Button variant="peligro" onClick={handleLogout}>
             Cerrar sesión
           </Button>
         </div>

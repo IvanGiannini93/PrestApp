@@ -50,13 +50,13 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
                 </td>
                 <td className="px-4 py-3">
                   {(cuota.estado === 'PENDIENTE' || cuota.estado === 'EN_MORA') && onPagar && (
-                    <Button variant="primary" onClick={() => onPagar(cuota)} className="text-xs px-2 py-1">
+                    <Button variant="principal" onClick={() => onPagar(cuota)} className="text-xs px-2 py-1">
                       Pagar
                     </Button>
                   )}
                   {cuota.estado === 'PAGADA' && pagosVigentes[cuota.id] && onAnular && (
                     <Button
-                      variant="secondary"
+                      variant="secundario"
                       onClick={() => onAnular(pagosVigentes[cuota.id])}
                       className="text-xs px-2 py-1"
                     >

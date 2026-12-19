@@ -95,26 +95,24 @@ function ConfiguracionPage() {
           <h3 className="font-semibold text-texto">Reglas de préstamo</h3>
           <div className="grid grid-cols-2 gap-4">
             <Input
-              label="Monto mínimo ($)"
-              type="number"
-              step="0.01"
+              label="Monto mínimo"
+              type="monto"
               min="0.01"
               value={form.montoMinimo}
               onChange={cambiar('montoMinimo')}
               required
             />
             <Input
-              label="Monto máximo ($)"
-              type="number"
-              step="0.01"
+              label="Monto máximo"
+              type="monto"
               min="0.01"
               value={form.montoMaximo}
               onChange={cambiar('montoMaximo')}
               required
             />
             <Input
-              label="Tasa mínima (%)"
-              type="number"
+              label="Tasa mínima"
+              type="porcentaje"
               step="0.01"
               min="0.01"
               max="999.99"
@@ -123,8 +121,8 @@ function ConfiguracionPage() {
               required
             />
             <Input
-              label="Tasa máxima (%)"
-              type="number"
+              label="Tasa máxima"
+              type="porcentaje"
               step="0.01"
               min="0.01"
               max="999.99"
@@ -189,20 +187,16 @@ function ConfiguracionPage() {
             maxLength={100}
             required
           />
-          <div>
-            <label htmlFor="firmaMails" className="block text-sm font-medium text-texto mb-1">
-              Firma de los mails
-            </label>
-            <textarea
-              id="firmaMails"
-              rows={3}
-              value={form.firmaMails}
-              onChange={cambiar('firmaMails')}
-              maxLength={100}
-              required
-              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
+          <Input
+            as="textarea"
+            label="Firma de los mails"
+            id="firmaMails"
+            rows={3}
+            value={form.firmaMails}
+            onChange={cambiar('firmaMails')}
+            maxLength={100}
+            required
+          />
         </section>
 
         <div className="flex justify-end">

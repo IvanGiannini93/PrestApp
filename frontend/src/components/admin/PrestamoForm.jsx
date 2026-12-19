@@ -67,23 +67,22 @@ function PrestamoForm({ onSubmit, loading }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <div>
-        <label className="block text-sm font-medium text-texto mb-1">Cliente</label>
-        <select
-          value={form.clienteId}
-          onChange={handleChange('clienteId')}
-          required
-          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-        >
-          <option value="">Seleccionar cliente...</option>
-          {clientes.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.nombreCompleto || c.razonSocial}
-              {c.razonSocial && c.nombreCompleto ? ` - ${c.razonSocial}` : ''}
-            </option>
-          ))}
-        </select>
-      </div>
+      <Input
+        as="select"
+        label="Cliente"
+        id="clienteId"
+        value={form.clienteId}
+        onChange={handleChange('clienteId')}
+        required
+      >
+        <option value="">Seleccionar cliente...</option>
+        {clientes.map((c) => (
+          <option key={c.id} value={c.id}>
+            {c.nombreCompleto || c.razonSocial}
+            {c.razonSocial && c.nombreCompleto ? ` - ${c.razonSocial}` : ''}
+          </option>
+        ))}
+      </Input>
       {reglas && (
         <p className="text-xs text-texto-secundario">
           Tus reglas: monto de {formatCurrency(reglas.montoMinimo)} a {formatCurrency(reglas.montoMaximo)}, tasa de{' '}
@@ -93,20 +92,20 @@ function PrestamoForm({ onSubmit, loading }) {
       )}
       <div className="grid grid-cols-2 gap-4">
         <Input
-          label="Monto ($)"
+          label="Monto"
           id="monto"
-          type="number"
+          type="monto"
           value={form.monto}
           onChange={handleChange('monto')}
-          placeholder="10000"
+          placeholder="10.000"
           min={reglas?.montoMinimo}
           max={reglas?.montoMaximo}
           required
         />
         <Input
-          label="Tasa de Interés (%)"
+          label="Tasa de Interés"
           id="tasaInteres"
-          type="number"
+          type="porcentaje"
           step="0.1"
           value={form.tasaInteres}
           onChange={handleChange('tasaInteres')}
@@ -128,19 +127,18 @@ function PrestamoForm({ onSubmit, loading }) {
           max={reglas?.plazoMaximo}
           required
         />
-        <div>
-          <label className="block text-sm font-medium text-texto mb-1">Frecuencia</label>
-          <select
-            value={form.frecuencia}
-            onChange={handleChange('frecuencia')}
-            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary-500"
-          >
-            <option value="DIARIA">Diaria</option>
-            <option value="SEMANAL">Semanal</option>
-            <option value="QUINCENAL">Quincenal</option>
-            <option value="MENSUAL">Mensual</option>
-          </select>
-        </div>
+        <Input
+          as="select"
+          label="Frecuencia"
+          id="frecuencia"
+          value={form.frecuencia}
+          onChange={handleChange('frecuencia')}
+        >
+          <option value="DIARIA">Diaria</option>
+          <option value="SEMANAL">Semanal</option>
+          <option value="QUINCENAL">Quincenal</option>
+          <option value="MENSUAL">Mensual</option>
+        </Input>
       </div>
       <div className="grid grid-cols-2 gap-4">
         <Input

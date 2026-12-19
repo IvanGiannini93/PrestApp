@@ -7,6 +7,8 @@ import { SLUG_PLATAFORMA, slugDelPrestamista, slugExplicito } from '../utils/pre
 import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
 import logoBanner from '../resources/logos/logo.png';
 import Alerta from '../components/common/Alerta';
+import Button from '../components/common/Button';
+import Input from '../components/common/Input';
 import { mensajeDeError } from '../utils/respuestas';
 
 /**
@@ -85,54 +87,37 @@ function LoginPage() {
 
         <form onSubmit={handleSubmit} className="space-y-5">
           {errorPrestamista && <Alerta tipo="error">{errorPrestamista}</Alerta>}
-          {error && (
-            <Alerta tipo="error">
-              <p>{error}</p>
-              <a href="/recuperar-password" className="text-red-800 underline text-xs mt-1 inline-block">
-                ¿Olvidaste tu contraseña?
-              </a>
-            </Alerta>
-          )}
+          {error && <Alerta tipo="error">{error}</Alerta>}
+
+          <Input
+            label="Usuario"
+            id="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            placeholder="Ingrese su usuario"
+            required
+            autoComplete="username"
+          />
 
           <div>
-            <label htmlFor="username" className="block text-sm font-medium text-texto mb-1">
-              Usuario
-            </label>
-            <input
-              id="username"
-              type="text"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
-              placeholder="Ingrese su usuario"
-              required
-              autoComplete="username"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-texto mb-1">
-              Contraseña
-            </label>
-            <input
+            <Input
+              label="Contraseña"
               id="password"
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3 py-2.5 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
               placeholder="Ingrese su contraseña"
               required
               autoComplete="current-password"
             />
+            <a href="/recuperar-password" className="inline-block mt-2 text-apoyo text-marca hover:underline">
+              ¿Olvidaste tu contraseña?
+            </a>
           </div>
 
-          <button
-            type="submit"
-            disabled={loading || !!errorPrestamista}
-            className="w-full py-2.5 px-4 bg-primary-600 hover:bg-primary-700 text-white font-medium rounded-lg transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-          >
+          <Button type="submit" size="lg" cargando={loading} disabled={!!errorPrestamista} className="w-full">
             {loading ? 'Ingresando...' : 'Iniciar Sesión'}
-          </button>
+          </Button>
         </form>
       </div>
     </div>

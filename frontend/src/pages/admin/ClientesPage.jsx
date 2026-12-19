@@ -3,11 +3,11 @@ import { useSearchParams } from 'react-router-dom';
 import ClienteForm from '../../components/admin/ClienteForm';
 import ClienteList from '../../components/admin/ClienteList';
 import ClienteDetalle from '../../components/admin/ClienteDetalle';
+import Button from '../../components/common/Button';
 import Pagination from '../../components/common/Pagination';
 import { useClientes } from '../../hooks/useClientes';
 import Alerta from '../../components/common/Alerta';
 import { UserPlus, X } from 'lucide-react';
-import AccionCircular from '../../components/common/AccionCircular';
 
 /**
  * Página de gestión de clientes (admin).
@@ -40,11 +40,13 @@ function ClientesPage() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-texto">Clientes</h2>
-        <AccionCircular
+        <Button
+          variant={showForm ? 'secundario' : 'principal'}
           icono={showForm ? X : UserPlus}
-          etiqueta={showForm ? 'Cancelar' : 'Nuevo Cliente'}
           onClick={() => setShowForm(!showForm)}
-        />
+        >
+          {showForm ? 'Cancelar' : 'Nuevo Cliente'}
+        </Button>
       </div>
 
       {successMsg && (
@@ -63,13 +65,14 @@ function ClientesPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowForm(false)}></div>
           <div className="relative bg-white rounded-2xl shadow-2xl p-8 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
-            <button
+            <Button
+              variant="texto"
+              size="sm"
+              icono={X}
               onClick={() => setShowForm(false)}
-              className="absolute top-4 right-4 text-texto-secundario hover:text-texto-secundario"
               aria-label="Cerrar"
-            >
-              <X size={24} aria-hidden="true" />
-            </button>
+              className="absolute top-3 right-3"
+            />
             <h3 className="text-lg font-semibold text-texto mb-6">Registrar Cliente</h3>
             <ClienteForm onSubmit={handleSubmit} loading={loading} />
           </div>

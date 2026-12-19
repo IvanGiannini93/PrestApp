@@ -104,7 +104,7 @@ function PrestamistaForm({ onSubmit, onCancel, enviando, error }) {
       />
       <p className="text-xs text-texto-secundario">Le vamos a enviar una contraseña temporal a ese email.</p>
       <div className="flex gap-3 justify-end pt-2">
-        <Button type="button" variant="secondary" onClick={onCancel}>
+        <Button type="button" variant="secundario" onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit" disabled={enviando}>

@@ -16,7 +16,7 @@ function Tabs({ tabs, activeTab, onChange, counters }) {
           <button
             key={tab.key}
             onClick={() => onChange(tab.key)}
-            className={`px-6 py-2.5 rounded-campo text-apoyo font-medium transition-colors ${
+            className={`min-h-11 px-6 py-2.5 rounded-campo text-apoyo font-medium transition-colors ${
               activa ? 'bg-superficie text-marca-fuerte shadow-baja' : 'text-texto-secundario hover:text-texto'
             }`}
           >

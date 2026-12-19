@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
+import Input from '../common/Input';
 import { generarInvitacion } from '../../api/clienteApi';
 import Alerta from '../common/Alerta';
 import { mensajeDeError } from '../../utils/respuestas';
@@ -111,19 +112,18 @@ function ClienteDetalle({ cliente, onClose }) {
             {invitacion && (
               <div className="text-center space-y-2 mb-3">
                 <img src={qr} alt="QR de la invitación" className="mx-auto w-48 h-48" />
-                <input
+                <Input
                   readOnly
                   value={invitacion.url}
                   onFocus={(e) => e.target.select()}
-                  className="w-full text-xs border border-gray-200 rounded px-2 py-1 text-texto-secundario"
                   aria-label="Enlace de invitación"
                 />
                 <p className="text-xs text-texto-secundario">Vence el {fechaHoraLocal(invitacion.expiraEn)}</p>
                 <div className="flex gap-2 justify-center">
-                  <Button type="button" variant="secondary" onClick={copiar}>
+                  <Button type="button" variant="secundario" onClick={copiar}>
                     {copiado ? 'Copiado' : 'Copiar enlace'}
                   </Button>
-                  <Button type="button" variant="secondary" onClick={imprimir}>
+                  <Button type="button" variant="secundario" onClick={imprimir}>
                     Imprimir QR
                   </Button>
                 </div>
@@ -135,7 +135,7 @@ function ClienteDetalle({ cliente, onClose }) {
             </Button>
           </div>
 
-          <Button type="button" variant="secondary" onClick={onClose} className="w-full">
+          <Button type="button" variant="secundario" onClick={onClose} className="w-full">
             Cerrar
           </Button>
         </div>

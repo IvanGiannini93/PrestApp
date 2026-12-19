@@ -8,7 +8,7 @@ import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
 import PantallaPublica from '../components/common/PantallaPublica';
 import Alerta from '../components/common/Alerta';
 import { mensajeDeError } from '../utils/respuestas';
-import { validarContrasenaNueva } from '../utils/validators';
+import { AYUDA_CONTRASENA, validarContrasenaNueva } from '../utils/validators';
 
 /**
  * Primer ingreso por invitación (`/invitacion/:token`): el cliente ve de qué prestamista es, elige su contraseña y
@@ -63,13 +63,9 @@ function InvitacionPage() {
       )}
 
       {!cargando && !invitacion && (
-        <button
-          type="button"
-          onClick={() => navigate('/login')}
-          className="w-full text-sm text-primary-600 hover:underline"
-        >
+        <Button variant="texto" onClick={() => navigate('/login')} className="w-full">
           Ir al login
-        </button>
+        </Button>
       )}
 
       {invitacion && (
@@ -81,6 +77,7 @@ function InvitacionPage() {
           <Input
             label="Contraseña"
             id="password"
+            ayuda={AYUDA_CONTRASENA}
             type="password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}

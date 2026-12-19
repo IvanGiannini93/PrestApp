@@ -5,7 +5,7 @@ import { getProximasCuotas, getReporteCobranza } from '../../api/reporteApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import StatusBadge from '../../components/common/StatusBadge';
 import { ChartColumn, HandCoins, UserPlus } from 'lucide-react';
-import AccionCircular from '../../components/common/AccionCircular';
+import Button from '../../components/common/Button';
 
 /**
  * Dashboard principal del administrador.
@@ -38,18 +38,16 @@ function DashboardPage() {
       </div>
 
       {/* Atajos con estilo outline */}
-      <div className="flex justify-center gap-8 mb-6">
-        <AccionCircular
-          icono={UserPlus}
-          etiqueta="Nuevo Cliente"
-          onClick={() => navigate('/admin/clientes?nuevo=true')}
-        />
-        <AccionCircular
-          icono={HandCoins}
-          etiqueta="Nuevo Préstamo"
-          onClick={() => navigate('/admin/prestamos?nuevo=true')}
-        />
-        <AccionCircular icono={ChartColumn} etiqueta="Reportes" onClick={() => navigate('/admin/reportes')} />
+      <div className="flex flex-wrap justify-center gap-3 mb-6">
+        <Button variant="secundario" icono={UserPlus} onClick={() => navigate('/admin/clientes?nuevo=true')}>
+          Nuevo Cliente
+        </Button>
+        <Button variant="secundario" icono={HandCoins} onClick={() => navigate('/admin/prestamos?nuevo=true')}>
+          Nuevo Préstamo
+        </Button>
+        <Button variant="secundario" icono={ChartColumn} onClick={() => navigate('/admin/reportes')}>
+          Reportes
+        </Button>
       </div>
 
       {/* Métricas rápidas */}

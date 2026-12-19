@@ -4,6 +4,7 @@ import PagoHistorial from './PagoHistorial';
 import StatusBadge from '../common/StatusBadge';
 import Modal from '../common/Modal';
 import Button from '../common/Button';
+import Input from '../common/Input';
 import { MEDIOS_PAGO, getPagosPrestamo } from '../../api/pagoApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
@@ -73,10 +74,9 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
 
   return (
     <div>
-      <button onClick={onBack} className="inline-flex items-center gap-1 text-marca hover:underline mb-4">
-        <ArrowLeft size={20} aria-hidden="true" />
+      <Button variant="texto" icono={ArrowLeft} onClick={onBack} className="mb-4 -ml-4">
         Volver a la lista
-      </button>
+      </Button>
 
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex justify-between items-start">
@@ -131,7 +131,7 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
       {/* Botón cancelar */}
       {canCancel && (
         <div className="mt-6">
-          <Button variant="danger" onClick={() => setShowCancelModal(true)}>
+          <Button variant="peligro" onClick={() => setShowCancelModal(true)}>
             Cancelar Préstamo
           </Button>
         </div>
@@ -142,24 +142,23 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
         <p className="text-texto-secundario mb-4">
           Monto: <span className="font-semibold">{formatCurrency(cuotaAPagar?.monto)}</span>
         </p>
-        <label htmlFor="medioPago" className="block text-sm font-medium text-texto mb-1">
-          Medio de pago
-        </label>
-        <select
+        <Input
+          as="select"
+          label="Medio de pago"
           id="medioPago"
           value={medioPago}
           onChange={(e) => setMedioPago(e.target.value)}
-          className="w-full px-3 py-2 border border-gray-300 rounded-md mb-4"
+          className="mb-4"
         >
           {MEDIOS_PAGO.map((m) => (
             <option key={m.value} value={m.value}>
               {m.label}
             </option>
           ))}
-        </select>
+        </Input>
         {errorModal && <p className="text-sm text-red-600 mb-4">{errorModal}</p>}
         <div className="flex gap-3 justify-end">
-          <Button variant="secondary" onClick={cerrarModales} disabled={enviando}>
+          <Button variant="secundario" onClick={cerrarModales} disabled={enviando}>
             Volver
           </Button>
           <Button onClick={() => ejecutar(() => onPagar(cuotaAPagar.id, medioPago))} disabled={enviando}>
@@ -177,24 +176,23 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
         <p className="text-sm text-texto-secundario mb-4">
           La cuota vuelve a quedar pendiente (o en mora, si ya venció) y el monto vuelve al saldo del préstamo.
         </p>
-        <label htmlFor="motivo" className="block text-sm font-medium text-texto mb-1">
-          Motivo
-        </label>
-        <textarea
+        <Input
+          as="textarea"
+          label="Motivo"
           id="motivo"
           value={motivo}
           onChange={(e) => setMotivo(e.target.value)}
           maxLength={255}
           rows={3}
-          className="w-full px-3 py-2 border border-gray-300 rounded-md mb-4"
+          className="mb-4"
         />
         {errorModal && <p className="text-sm text-red-600 mb-4">{errorModal}</p>}
         <div className="flex gap-3 justify-end">
-          <Button variant="secondary" onClick={cerrarModales} disabled={enviando}>
+          <Button variant="secundario" onClick={cerrarModales} disabled={enviando}>
             Volver
           </Button>
           <Button
-            variant="danger"
+            variant="peligro"
             onClick={() => ejecutar(() => onAnular(pagoAAnular.id, motivo.trim()))}
             disabled={enviando || !motivo.trim()}
           >
@@ -210,11 +208,11 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
           Las cuotas pendientes se marcarán como canceladas. Esta acción no se puede deshacer.
         </p>
         <div className="flex gap-3 justify-end">
-          <Button variant="secondary" onClick={() => setShowCancelModal(false)}>
+          <Button variant="secundario" onClick={() => setShowCancelModal(false)}>
             Volver
           </Button>
           <Button
-            variant="danger"
+            variant="peligro"
             onClick={() => {
               setShowCancelModal(false);
               onCancelar && onCancelar(prestamo.id);

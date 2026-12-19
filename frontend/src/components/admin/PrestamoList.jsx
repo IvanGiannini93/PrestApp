@@ -1,5 +1,5 @@
 import { Eye, X } from 'lucide-react';
-import AccionCircular from '../common/AccionCircular';
+import Button from '../common/Button';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -43,19 +43,23 @@ function PrestamoList({ prestamos, onSelect, onCancelar }) {
                   <StatusBadge status={prestamo.estado} />
                 </td>
                 <td className="px-6 py-4">
-                  <div className="flex justify-center gap-4">
-                    <AccionCircular icono={Eye} etiqueta="Detalle" tono="info" onClick={() => onSelect(prestamo)} />
+                  <div className="flex justify-center gap-2">
+                    <Button variant="secundario" size="sm" icono={Eye} onClick={() => onSelect(prestamo)}>
+                      Detalle
+                    </Button>
 
                     {canCancel && onCancelar && (
-                      <AccionCircular
+                      <Button
+                        variant="textoPeligro"
+                        size="sm"
                         icono={X}
-                        etiqueta="Cancelar"
-                        tono="peligro"
                         onClick={(e) => {
                           e.stopPropagation();
                           onCancelar(prestamo.id);
                         }}
-                      />
+                      >
+                        Cancelar
+                      </Button>
                     )}
                   </div>
                 </td>
