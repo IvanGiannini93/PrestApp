@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Input from '../common/Input';
 import Button from '../common/Button';
+import { AccionesModal } from '../common/Modal';
 import Alerta from '../common/Alerta';
 
 /**
@@ -103,14 +104,14 @@ function PrestamistaForm({ onSubmit, onCancel, enviando, error }) {
         required
       />
       <p className="text-xs text-texto-secundario">Le vamos a enviar una contraseña temporal a ese email.</p>
-      <div className="flex gap-3 justify-end pt-2">
+      <AccionesModal>
         <Button type="button" variant="secundario" onClick={onCancel}>
           Cancelar
         </Button>
         <Button type="submit" disabled={enviando}>
           {enviando ? 'Creando...' : 'Crear prestamista'}
         </Button>
-      </div>
+      </AccionesModal>
     </form>
   );
 }

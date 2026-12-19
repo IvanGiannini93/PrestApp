@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import Table from '../../components/common/Table';
-import Modal from '../../components/common/Modal';
+import Modal, { AccionesModal } from '../../components/common/Modal';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import StatusBadge from '../../components/common/StatusBadge';
@@ -186,6 +186,7 @@ function PrestamistasPage() {
         isOpen={alta.abierta}
         onClose={() => setAlta({ abierta: false, enviando: false, error: '' })}
         title="Nuevo prestamista"
+        variante="formulario"
       >
         {alta.abierta && (
           <PrestamistaForm
@@ -197,7 +198,7 @@ function PrestamistasPage() {
         )}
       </Modal>
 
-      <Modal isOpen={!!edicion} onClose={() => setEdicion(null)} title="Editar prestamista">
+      <Modal isOpen={!!edicion} onClose={() => setEdicion(null)} title="Editar prestamista" variante="formulario">
         {edicion && (
           <form onSubmit={handleEdicion} className="space-y-4">
             {edicion.error && <Alerta tipo="error">{edicion.error}</Alerta>}
@@ -209,14 +210,14 @@ function PrestamistasPage() {
               required
             />
             <p className="text-xs text-texto-secundario">El slug ({edicion.prestamista.slug}) no se puede cambiar.</p>
-            <div className="flex gap-3 justify-end">
+            <AccionesModal>
               <Button type="button" variant="secundario" onClick={() => setEdicion(null)}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={edicion.enviando}>
                 {edicion.enviando ? 'Guardando...' : 'Guardar'}
               </Button>
-            </div>
+            </AccionesModal>
           </form>
         )}
       </Modal>
@@ -230,14 +231,14 @@ function PrestamistasPage() {
               </Alerta>
             )}
             <p className="text-texto-secundario mb-6">{textos.texto(confirmacion.prestamista)}</p>
-            <div className="flex gap-3 justify-end">
+            <AccionesModal>
               <Button variant="secundario" onClick={() => setConfirmacion(null)}>
                 Cancelar
               </Button>
               <Button variant={textos.variante} disabled={confirmacion.enviando} onClick={handleConfirmacion}>
                 {confirmacion.enviando ? 'Procesando...' : textos.boton}
               </Button>
-            </div>
+            </AccionesModal>
           </div>
         )}
       </Modal>

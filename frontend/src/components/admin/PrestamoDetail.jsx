@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import CuotaList from './CuotaList';
 import PagoHistorial from './PagoHistorial';
 import StatusBadge from '../common/StatusBadge';
-import Modal from '../common/Modal';
+import Modal, { AccionesModal } from '../common/Modal';
+import CancelarPrestamoModal from './CancelarPrestamoModal';
 import Button from '../common/Button';
 import Input from '../common/Input';
 import { MEDIOS_PAGO, getPagosPrestamo } from '../../api/pagoApi';
@@ -157,14 +158,14 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
           ))}
         </Input>
         {errorModal && <p className="text-sm text-red-600 mb-4">{errorModal}</p>}
-        <div className="flex gap-3 justify-end">
+        <AccionesModal>
           <Button variant="secundario" onClick={cerrarModales} disabled={enviando}>
             Volver
           </Button>
           <Button onClick={() => ejecutar(() => onPagar(cuotaAPagar.id, medioPago))} disabled={enviando}>
             {enviando ? 'Registrando...' : 'Registrar pago'}
           </Button>
-        </div>
+        </AccionesModal>
       </Modal>
 
       {/* Modal de anulación */}
@@ -187,7 +188,7 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
           className="mb-4"
         />
         {errorModal && <p className="text-sm text-red-600 mb-4">{errorModal}</p>}
-        <div className="flex gap-3 justify-end">
+        <AccionesModal>
           <Button variant="secundario" onClick={cerrarModales} disabled={enviando}>
             Volver
           </Button>
@@ -198,30 +199,18 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
           >
             {enviando ? 'Anulando...' : 'Anular pago'}
           </Button>
-        </div>
+        </AccionesModal>
       </Modal>
 
       {/* Modal de confirmación de cancelación */}
-      <Modal isOpen={showCancelModal} onClose={() => setShowCancelModal(false)} title="Cancelar Préstamo">
-        <p className="text-texto-secundario mb-2">¿Estás seguro que querés cancelar este préstamo?</p>
-        <p className="text-sm text-texto-secundario mb-6">
-          Las cuotas pendientes se marcarán como canceladas. Esta acción no se puede deshacer.
-        </p>
-        <div className="flex gap-3 justify-end">
-          <Button variant="secundario" onClick={() => setShowCancelModal(false)}>
-            Volver
-          </Button>
-          <Button
-            variant="peligro"
-            onClick={() => {
-              setShowCancelModal(false);
-              onCancelar && onCancelar(prestamo.id);
-            }}
-          >
-            Confirmar Cancelación
-          </Button>
-        </div>
-      </Modal>
+      <CancelarPrestamoModal
+        isOpen={showCancelModal}
+        onClose={() => setShowCancelModal(false)}
+        onConfirmar={() => {
+          setShowCancelModal(false);
+          onCancelar && onCancelar(prestamo.id);
+        }}
+      />
     </div>
   );
 }

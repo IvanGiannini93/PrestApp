@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import Input from '../common/Input';
 import Button from '../common/Button';
+import { AccionesModal } from '../common/Modal';
 import { getClientes } from '../../api/clienteApi';
 import { formatCurrency } from '../../utils/formatters';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
@@ -174,9 +175,11 @@ function PrestamoForm({ onSubmit, loading }) {
         </div>
       )}
 
-      <Button type="submit" disabled={loading} className="w-full">
-        {loading ? 'Creando...' : 'Crear Préstamo'}
-      </Button>
+      <AccionesModal>
+        <Button type="submit" disabled={loading}>
+          {loading ? 'Creando...' : 'Crear Préstamo'}
+        </Button>
+      </AccionesModal>
     </form>
   );
 }

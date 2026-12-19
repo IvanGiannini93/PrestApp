@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Input from '../common/Input';
 import Button from '../common/Button';
+import { AccionesModal } from '../common/Modal';
 import { validateRequired, validateEmail, validatePhone } from '../../utils/validators';
 
 /**
@@ -110,9 +111,11 @@ function ClienteForm({ onSubmit, loading }) {
         />
       </div>
 
-      <Button type="submit" disabled={loading} className="w-full">
-        {loading ? 'Registrando...' : 'Registrar Cliente'}
-      </Button>
+      <AccionesModal>
+        <Button type="submit" disabled={loading}>
+          {loading ? 'Registrando...' : 'Registrar Cliente'}
+        </Button>
+      </AccionesModal>
     </form>
   );
 }

@@ -6,6 +6,7 @@ import PrestamoDetail from '../../components/admin/PrestamoDetail';
 import Pagination from '../../components/common/Pagination';
 import Tabs from '../../components/common/Tabs';
 import Modal from '../../components/common/Modal';
+import CancelarPrestamoModal from '../../components/admin/CancelarPrestamoModal';
 import Button from '../../components/common/Button';
 import Input from '../../components/common/Input';
 import { usePrestamos } from '../../hooks/usePrestamos';
@@ -14,7 +15,7 @@ import { cancelarPrestamo } from '../../api/prestamoApi';
 import { getContadoresPrestamos } from '../../api/reporteApi';
 import Alerta from '../../components/common/Alerta';
 import { mensajeDeError } from '../../utils/respuestas';
-import { HandCoins, X } from 'lucide-react';
+import { HandCoins } from 'lucide-react';
 
 /** Búsqueda inicial: sin filtros. */
 const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
@@ -158,12 +159,8 @@ function PrestamosPage() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-texto">Préstamos</h2>
-        <Button
-          variant={showForm ? 'secundario' : 'principal'}
-          icono={showForm ? X : HandCoins}
-          onClick={() => setShowForm(!showForm)}
-        >
-          {showForm ? 'Cancelar' : 'Nuevo Préstamo'}
+        <Button icono={HandCoins} onClick={() => setShowForm(true)}>
+          Nuevo Préstamo
         </Button>
       </div>
 
@@ -179,23 +176,9 @@ function PrestamosPage() {
       )}
 
       {/* Modal para nuevo préstamo */}
-      {showForm && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowForm(false)}></div>
-          <div className="relative bg-white rounded-2xl shadow-2xl p-8 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
-            <Button
-              variant="texto"
-              size="sm"
-              icono={X}
-              onClick={() => setShowForm(false)}
-              aria-label="Cerrar"
-              className="absolute top-3 right-3"
-            />
-            <h3 className="text-lg font-semibold text-texto mb-6">Crear Préstamo</h3>
-            <PrestamoForm onSubmit={handleCrear} loading={loading} />
-          </div>
-        </div>
-      )}
+      <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Crear Préstamo" variante="formulario">
+        <PrestamoForm onSubmit={handleCrear} loading={loading} />
+      </Modal>
 
       {/* Búsqueda + Tabs */}
       <div className="mb-4 space-y-3">
@@ -228,20 +211,7 @@ function PrestamosPage() {
       <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
 
       {/* Modal de confirmación de cancelación */}
-      <Modal isOpen={!!cancelId} onClose={() => setCancelId(null)} title="Cancelar Préstamo">
-        <p className="text-texto-secundario mb-2">¿Estás seguro que querés cancelar este préstamo?</p>
-        <p className="text-sm text-texto-secundario mb-6">
-          Las cuotas pendientes se marcarán como canceladas. Esta acción no se puede deshacer.
-        </p>
-        <div className="flex gap-3 justify-end">
-          <Button variant="secundario" onClick={() => setCancelId(null)}>
-            Volver
-          </Button>
-          <Button variant="peligro" onClick={confirmarCancelacion}>
-            Confirmar Cancelación
-          </Button>
-        </div>
-      </Modal>
+      <CancelarPrestamoModal isOpen={!!cancelId} onClose={() => setCancelId(null)} onConfirmar={confirmarCancelacion} />
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import Modal from '../common/Modal';
+import Modal, { AccionesModal } from '../common/Modal';
 import Button from '../common/Button';
 import Input from '../common/Input';
 import { generarInvitacion } from '../../api/clienteApi';
@@ -135,9 +135,11 @@ function ClienteDetalle({ cliente, onClose }) {
             </Button>
           </div>
 
-          <Button type="button" variant="secundario" onClick={onClose} className="w-full">
-            Cerrar
-          </Button>
+          <AccionesModal>
+            <Button type="button" variant="secundario" onClick={onClose}>
+              Cerrar
+            </Button>
+          </AccionesModal>
         </div>
       )}
     </Modal>
