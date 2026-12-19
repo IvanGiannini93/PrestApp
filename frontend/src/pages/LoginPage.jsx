@@ -1,23 +1,24 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, Navigate } from 'react-router-dom';
+import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { login } from '../api/authApi';
 import { getPrestamistaPublico } from '../api/prestamistaApi';
 import { SLUG_PLATAFORMA, slugDelPrestamista, slugExplicito } from '../utils/prestamista';
 import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
-import logoBanner from '../resources/logos/logo.png';
+import PantallaPublica from '../components/common/PantallaPublica';
 import Alerta from '../components/common/Alerta';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import { mensajeDeError } from '../utils/respuestas';
 
 /**
- * Página de login.
- * Formulario de autenticación para administradores y clientes.
- * Si ya está logueado, redirige al dashboard correspondiente.
+ * Login de los tres roles, con la marca del prestamista. «Olvidé mi contraseña» está siempre a la vista y lleva el
+ * usuario escrito; al volver de la recuperación, confirma el cambio con el usuario precargado.
+ * Si ya hay sesión, va a la pantalla inicial del rol.
  */
 function LoginPage() {
-  const [username, setUsername] = useState('');
+  const { state } = useLocation();
+  const [username, setUsername] = useState(state?.usuario || '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -71,56 +72,53 @@ function LoginPage() {
     }
   };
 
+  const titulo =
+    slug === SLUG_PLATAFORMA
+      ? 'Panel de la plataforma'
+      : prestamista
+        ? prestamista.nombre
+        : 'Gestión y seguimiento de préstamos';
+
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-50 to-gray-100 px-4">
-      <div className="max-w-sm w-full p-8 bg-white rounded-2xl shadow-xl border border-gray-100">
-        <div className="text-center mb-6">
-          <img src={logoBanner} alt="PrestApp" className="w-44 mx-auto mb-3" />
-          {slug === SLUG_PLATAFORMA ? (
-            <p className="text-sm font-medium text-texto-secundario">Panel de la plataforma</p>
-          ) : prestamista ? (
-            <p className="text-base font-semibold text-texto">{prestamista.nombre}</p>
-          ) : (
-            <p className="text-sm text-texto-secundario">Gestión y seguimiento de préstamos</p>
-          )}
+    <PantallaPublica titulo={titulo}>
+      <form onSubmit={handleSubmit} className="space-y-5">
+        {state?.aviso && <Alerta tipo="exito">{state.aviso}</Alerta>}
+        {errorPrestamista && <Alerta tipo="error">{errorPrestamista}</Alerta>}
+        {error && <Alerta tipo="error">{error}</Alerta>}
+
+        <Input
+          label="Email o usuario"
+          id="username"
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
+          required
+          autoComplete="username"
+        />
+
+        <div>
+          <Input
+            label="Contraseña"
+            id="password"
+            type="password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+            autoComplete="current-password"
+          />
+          <Link
+            to="/recuperar-password"
+            state={{ usuario: username }}
+            className="inline-flex min-h-11 items-center text-apoyo font-medium text-marca hover:underline"
+          >
+            Olvidé mi contraseña
+          </Link>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-5">
-          {errorPrestamista && <Alerta tipo="error">{errorPrestamista}</Alerta>}
-          {error && <Alerta tipo="error">{error}</Alerta>}
-
-          <Input
-            label="Usuario"
-            id="username"
-            value={username}
-            onChange={(e) => setUsername(e.target.value)}
-            placeholder="Ingrese su usuario"
-            required
-            autoComplete="username"
-          />
-
-          <div>
-            <Input
-              label="Contraseña"
-              id="password"
-              type="password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="Ingrese su contraseña"
-              required
-              autoComplete="current-password"
-            />
-            <a href="/recuperar-password" className="inline-block mt-2 text-apoyo text-marca hover:underline">
-              ¿Olvidaste tu contraseña?
-            </a>
-          </div>
-
-          <Button type="submit" size="lg" cargando={loading} disabled={!!errorPrestamista} className="w-full">
-            {loading ? 'Ingresando...' : 'Iniciar Sesión'}
-          </Button>
-        </form>
-      </div>
-    </div>
+        <Button type="submit" size="lg" cargando={loading} disabled={!!errorPrestamista} className="w-full">
+          Entrar
+        </Button>
+      </form>
+    </PantallaPublica>
   );
 }
 
