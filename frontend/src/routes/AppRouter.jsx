@@ -15,7 +15,7 @@ import PrestamoDetallePage from '../pages/admin/PrestamoDetallePage';
 import ReportesPage from '../pages/admin/ReportesPage';
 import ConfiguracionPage from '../pages/admin/ConfiguracionPage';
 import MiPrestamoPage from '../pages/cliente/MiPrestamoPage';
-import MiHistorialPage from '../pages/cliente/MiHistorialPage';
+import MisPagosPage from '../pages/cliente/MisPagosPage';
 import PrestamistasPage from '../pages/plataforma/PrestamistasPage';
 import CuentaPage from '../pages/CuentaPage';
 import CambiarPasswordPage from '../pages/CambiarPasswordPage';
@@ -37,7 +37,7 @@ const RUTAS_CON_SESION = [
   { path: '/admin/cuenta', Guardia: AdminRoute, Pagina: CuentaPage },
   { path: '/admin/cambiar-password', Guardia: AdminRoute, Pagina: CambiarPasswordPage },
   { path: '/cliente/mi-prestamo', Guardia: ClienteRoute, Pagina: MiPrestamoPage },
-  { path: '/cliente/historial', Guardia: ClienteRoute, Pagina: MiHistorialPage },
+  { path: '/cliente/pagos', Guardia: ClienteRoute, Pagina: MisPagosPage },
   { path: '/cliente/cuenta', Guardia: ClienteRoute, Pagina: CuentaPage },
   { path: '/cliente/cambiar-password', Guardia: ClienteRoute, Pagina: CambiarPasswordPage },
 ];
@@ -71,7 +71,8 @@ function AppRouter() {
         }
       />
 
-      {/* Perfil pasó a ser Cuenta: los enlaces viejos siguen andando. */}
+      {/* Perfil pasó a ser Cuenta e Historial a Pagos: los enlaces viejos siguen andando. */}
+      <Route path="/cliente/historial" element={<Navigate to="/cliente/pagos" replace />} />
       {['plataforma', 'admin', 'cliente'].map((rol) => (
         <Route key={rol} path={`/${rol}/perfil`} element={<Navigate to={`/${rol}/cuenta`} replace />} />
       ))}

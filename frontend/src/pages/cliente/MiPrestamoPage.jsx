@@ -6,17 +6,7 @@ import ResumenPrestamo from '../../components/cliente/ResumenPrestamo';
 import Contenido from '../../components/common/Contenido';
 import Esqueleto from '../../components/common/Esqueleto';
 import EstadoVacio from '../../components/common/EstadoVacio';
-import { getMiPrestamo, getMiPrestamoDetalle } from '../../api/portalApi';
-
-/**
- * Préstamos vigentes del cliente, cada uno con sus cuotas ordenadas por número.
- * @returns {Promise<Array>} Préstamos con `cuotas`
- */
-const cargarMisPrestamos = async () => {
-  const lista = (await getMiPrestamo()).data.data || [];
-  const detalles = await Promise.all(lista.map((p) => getMiPrestamoDetalle(p.id).then((res) => res.data.data)));
-  return detalles.map((p) => ({ ...p, cuotas: [...(p.cuotas || [])].sort((a, b) => a.numeroCuota - b.numeroCuota) }));
-};
+import { getMisPrestamosVigentes } from '../../api/portalApi';
 
 /**
  * La cuota que va arriba, entre todos los préstamos: la atrasada más vieja o, si no hay, la que vence primero.
@@ -44,7 +34,7 @@ function MiPrestamoPage() {
     cargando,
     error,
     recargar,
-  } = useCarga(cargarMisPrestamos, 'No se pudieron cargar tus préstamos');
+  } = useCarga(getMisPrestamosVigentes, 'No se pudieron cargar tus préstamos');
   const destacada = prestamos ? cuotaDestacada(prestamos) : null;
   const varios = prestamos?.length > 1;
 
