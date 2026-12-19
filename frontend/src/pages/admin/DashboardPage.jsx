@@ -122,7 +122,9 @@ function DashboardPage() {
                   <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cliente</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cuota</th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Monto</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Vencimiento</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">
+                    Vencimiento
+                  </th>
                   <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Estado</th>
                 </tr>
               </thead>

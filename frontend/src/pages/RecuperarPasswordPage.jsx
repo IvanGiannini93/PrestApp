@@ -134,7 +134,11 @@ function RecuperarPasswordPage() {
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Restableciendo...' : 'Restablecer Contraseña'}
           </Button>
-          <button type="button" onClick={() => setStep(1)} className="w-full text-sm text-texto-secundario hover:underline">
+          <button
+            type="button"
+            onClick={() => setStep(1)}
+            className="w-full text-sm text-texto-secundario hover:underline"
+          >
             Volver a solicitar código
           </button>
         </form>
