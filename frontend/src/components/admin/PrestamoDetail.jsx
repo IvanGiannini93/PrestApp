@@ -7,6 +7,7 @@ import Button from '../common/Button';
 import { MEDIOS_PAGO, getPagosPrestamo } from '../../api/pagoApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
+import { ArrowLeft } from 'lucide-react';
 
 /**
  * Detalle de un préstamo con sus cuotas y el historial de pagos.
@@ -72,8 +73,9 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
 
   return (
     <div>
-      <button onClick={onBack} className="text-primary-600 hover:underline mb-4">
-        ← Volver a la lista
+      <button onClick={onBack} className="inline-flex items-center gap-1 text-marca hover:underline mb-4">
+        <ArrowLeft size={20} aria-hidden="true" />
+        Volver a la lista
       </button>
 
       <div className="bg-white rounded-lg shadow p-6 mb-6">
