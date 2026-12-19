@@ -1,13 +1,16 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Input from '../common/Input';
 import Button from '../common/Button';
 import { AccionesModal } from '../common/Modal';
-import { getTodosLosClientes } from '../../api/clienteApi';
-import { formatCurrency } from '../../utils/formatters';
+import Alerta from '../common/Alerta';
+import ClienteForm from './ClienteForm';
+import SelectorCliente from './SelectorCliente';
+import { createCliente, getTodosLosClientes } from '../../api/clienteApi';
+import { formatCurrency, formatFechaLarga } from '../../utils/formatters';
+import { FRECUENCIAS, simularPrestamo } from '../../utils/cuotas';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
 import { useCarga } from '../../hooks/useCarga';
-import Alerta from '../common/Alerta';
 
 /** Campo → palabras con que el backend lo nombra en sus errores (reglas del prestamista, cliente inexistente). */
 const CLAVES_DEL_SERVIDOR = {
@@ -20,9 +23,25 @@ const CLAVES_DEL_SERVIDOR = {
 };
 
 /**
- * Formulario de creación de préstamos con cálculo en vivo.
- * Los límites (monto, tasa, plazo, días de gracia) son los de la configuración del prestamista: el backend los
- * vuelve a validar, pero así el formulario avisa antes de enviar.
+ * Error de un campo que se pasa de las reglas del prestamista (Configuración). Dentro de las reglas no se muestra nada.
+ * @param {string} valor - Lo escrito
+ * @param {number} minimo - Mínimo de la regla
+ * @param {number} maximo - Máximo de la regla
+ * @param {Function} [formato] - Cómo mostrar el límite
+ * @returns {string|null} Mensaje, o `null` si está dentro
+ */
+function fueraDeRegla(valor, minimo, maximo, formato = String) {
+  if (valor === '' || valor === undefined || minimo === undefined) return null;
+  const n = Number(valor);
+  if (n < minimo) return `El mínimo es ${formato(minimo)} (se cambia en Configuración)`;
+  if (n > maximo) return `El máximo es ${formato(maximo)} (se cambia en Configuración)`;
+  return null;
+}
+
+/**
+ * Formulario de préstamo: cliente con búsqueda (o uno nuevo sin salir), monto, interés total, cuotas, frecuencia y
+ * primer cobro; días de gracia en «Más opciones». Abajo, fijo, el resumen de lo que se va a crear. Los límites de
+ * Configuración se muestran solo si el valor se pasa: el backend los vuelve a validar.
  * @param {Object} props
  * @param {Function} props.onSubmit - `(datos) => Promise`; si falla, el error queda en el formulario, junto al campo
  * @param {boolean} props.loading - Estado de carga
@@ -38,36 +57,40 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
     fechaInicio: '',
     diasGracia: '0',
   });
-  const [preview, setPreview] = useState(null);
+  const [creandoCliente, setCreandoCliente] = useState(false);
+  const [guardandoCliente, setGuardandoCliente] = useState(false);
   const { configuracion: reglas } = useConfiguracion();
   const { errores, setErrores, errorGeneral, enviar } = useEnvioFormulario(
     CLAVES_DEL_SERVIDOR,
     'No se pudo crear el préstamo'
   );
+  const {
+    datos: clientes,
+    error: errorClientes,
+    recargar: recargarClientes,
+  } = useCarga(getTodosLosClientes, 'No se pudieron cargar los clientes');
 
-  const { datos: clientesCargados, error: errorClientes } = useCarga(
-    getTodosLosClientes,
-    'No se pudieron cargar los clientes'
-  );
-  const clientes = clientesCargados || [];
+  const simulacion = simularPrestamo(form);
+  const fuera = {
+    monto: fueraDeRegla(form.monto, reglas?.montoMinimo, reglas?.montoMaximo, formatCurrency),
+    tasaInteres: fueraDeRegla(form.tasaInteres, reglas?.tasaMinima, reglas?.tasaMaxima, (v) => `${v} %`),
+    plazo: fueraDeRegla(form.plazo, reglas?.plazoMinimo, reglas?.plazoMaximo, (v) => `${v} cuotas`),
+    diasGracia: fueraDeRegla(form.diasGracia, 0, reglas?.diasGraciaMaximo, (v) => `${v} días`),
+  };
 
-  useEffect(() => {
-    const { monto, tasaInteres, plazo } = form;
-    if (monto && tasaInteres && plazo) {
-      const total = parseFloat(monto) * (1 + parseFloat(tasaInteres) / 100);
-      const numCuotas = parseInt(plazo);
-      if (numCuotas > 0) {
-        setPreview({ total, numCuotas, montoCuota: total / numCuotas });
-      } else {
-        setPreview(null);
-      }
-    } else {
-      setPreview(null);
-    }
-  }, [form]);
+  const cambiar = (campo, valor) => {
+    setForm((actual) => ({ ...actual, [campo]: valor }));
+    if (errores[campo]) setErrores({ ...errores, [campo]: null });
+  };
+  const handleChange = (campo) => (e) => cambiar(campo, e.target.value);
 
   const handleSubmit = (e) => {
     e.preventDefault();
+    if (!form.clienteId) {
+      setErrores({ ...errores, clienteId: 'Elegí un cliente' });
+      return;
+    }
+    if (Object.values(fuera).some(Boolean)) return;
     setErrores({});
     enviar(() =>
       onSubmit({
@@ -81,76 +104,83 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
     );
   };
 
-  const handleChange = (field) => (e) => {
-    setForm({ ...form, [field]: e.target.value });
-    if (errores[field]) setErrores({ ...errores, [field]: null });
+  // Si falla, el error lo muestra el formulario del cliente, junto al campo.
+  const crearCliente = async (datos) => {
+    setGuardandoCliente(true);
+    try {
+      const cliente = (await createCliente(datos)).data.data;
+      recargarClientes();
+      cambiar('clienteId', String(cliente.id));
+      setCreandoCliente(false);
+    } finally {
+      setGuardandoCliente(false);
+    }
   };
 
-  return (
-    <form onSubmit={handleSubmit} className="space-y-4">
-      {errorGeneral && <Alerta tipo="error">{errorGeneral}</Alerta>}
-      <Input
-        as="select"
-        label="Cliente"
-        id="clienteId"
-        error={errores.clienteId || errorClientes}
-        value={form.clienteId}
-        onChange={handleChange('clienteId')}
-        required
-      >
-        <option value="">Seleccionar cliente...</option>
-        {clientes.map((c) => (
-          <option key={c.id} value={c.id}>
-            {c.nombreCompleto || c.razonSocial}
-            {c.razonSocial && c.nombreCompleto ? ` - ${c.razonSocial}` : ''}
-          </option>
-        ))}
-      </Input>
-      {reglas && (
-        <p className="text-xs text-texto-secundario">
-          Tus reglas: monto de {formatCurrency(reglas.montoMinimo)} a {formatCurrency(reglas.montoMaximo)}, tasa de{' '}
-          {reglas.tasaMinima}% a {reglas.tasaMaxima}%, de {reglas.plazoMinimo} a {reglas.plazoMaximo} cuotas y hasta{' '}
-          {reglas.diasGraciaMaximo} días de gracia (se cambian en Configuración).
+  if (creandoCliente) {
+    return (
+      <div className="space-y-4">
+        <p className="text-apoyo text-texto-secundario">
+          Registrá al cliente y seguís con el préstamo: lo que ya cargaste no se pierde.
         </p>
-      )}
+        <ClienteForm onSubmit={crearCliente} loading={guardandoCliente} onVolver={() => setCreandoCliente(false)} />
+      </div>
+    );
+  }
+
+  const frecuencia = FRECUENCIAS.find((f) => f.value === form.frecuencia);
+  const ejemploMonto = Number(form.monto) || 40000;
+  const ejemploTasa = form.tasaInteres === '' ? 20 : Number(form.tasaInteres);
+
+  return (
+    <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+      {errorGeneral && <Alerta tipo="error">{errorGeneral}</Alerta>}
+      <SelectorCliente
+        clientes={clientes || []}
+        valor={form.clienteId}
+        onElegir={(id) => cambiar('clienteId', id)}
+        onCrear={() => setCreandoCliente(true)}
+        error={errores.clienteId || errorClientes}
+      />
+
       <div className="grid grid-cols-2 gap-4">
         <Input
-          label="Monto"
+          label="Monto prestado"
           id="monto"
-          error={errores.monto}
+          error={errores.monto || fuera.monto}
           type="monto"
           value={form.monto}
           onChange={handleChange('monto')}
-          placeholder="10.000"
-          min={reglas?.montoMinimo}
-          max={reglas?.montoMaximo}
+          placeholder="40.000"
           required
         />
         <Input
-          label="Tasa de Interés"
+          label="Interés total (%)"
           id="tasaInteres"
-          error={errores.tasaInteres}
+          error={errores.tasaInteres || fuera.tasaInteres}
           type="porcentaje"
           step="0.1"
           value={form.tasaInteres}
           onChange={handleChange('tasaInteres')}
-          placeholder="10"
-          min={reglas?.tasaMinima}
-          max={reglas?.tasaMaxima}
+          placeholder="20"
           required
         />
       </div>
+      <p className="-mt-2 text-minimo text-texto-secundario">
+        Se aplica una vez sobre el monto: {formatCurrency(ejemploMonto)} al {ejemploTasa} % son{' '}
+        {formatCurrency(ejemploMonto * (1 + ejemploTasa / 100))}.
+      </p>
+
       <div className="grid grid-cols-2 gap-4">
         <Input
-          label="Plazo (cuotas)"
+          label="Cantidad de cuotas"
           id="plazo"
-          error={errores.plazo}
+          error={errores.plazo || fuera.plazo}
           type="number"
+          inputMode="numeric"
           value={form.plazo}
           onChange={handleChange('plazo')}
-          placeholder="10"
-          min={reglas?.plazoMinimo}
-          max={reglas?.plazoMaximo}
+          placeholder="4"
           required
         />
         <Input
@@ -160,52 +190,63 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
           value={form.frecuencia}
           onChange={handleChange('frecuencia')}
         >
-          <option value="DIARIA">Diaria</option>
-          <option value="SEMANAL">Semanal</option>
-          <option value="QUINCENAL">Quincenal</option>
-          <option value="MENSUAL">Mensual</option>
+          {FRECUENCIAS.map((f) => (
+            <option key={f.value} value={f.value}>
+              {f.label}
+            </option>
+          ))}
         </Input>
       </div>
-      <div className="grid grid-cols-2 gap-4">
-        <Input
-          label="Fecha primer cobro"
-          id="fechaInicio"
-          error={errores.fechaInicio}
-          type="date"
-          value={form.fechaInicio}
-          onChange={handleChange('fechaInicio')}
-          required
-        />
+
+      <Input
+        label="Primer cobro"
+        id="fechaInicio"
+        error={errores.fechaInicio}
+        type="date"
+        value={form.fechaInicio}
+        onChange={handleChange('fechaInicio')}
+        required
+      />
+
+      <details className="group" open={Number(form.diasGracia) > 0 || !!fuera.diasGracia || !!errores.diasGracia}>
+        <summary className="cursor-pointer list-none text-apoyo font-medium text-marca min-h-11 flex items-center">
+          Más opciones
+        </summary>
         <Input
           label="Días de gracia"
+          ayuda="Días extra después de cada fecha de cobro antes de que la cuota pase a atrasada."
           id="diasGracia"
-          error={errores.diasGracia}
+          error={errores.diasGracia || fuera.diasGracia}
           type="number"
+          inputMode="numeric"
           value={form.diasGracia}
           onChange={handleChange('diasGracia')}
           placeholder="0"
-          min="0"
-          max={reglas?.diasGraciaMaximo}
         />
-      </div>
-
-      {preview && (
-        <div className="p-4 bg-blue-50 rounded-md">
-          <p className="text-sm font-medium text-blue-800">Vista previa:</p>
-          <p className="text-sm text-blue-700">Total a pagar: {formatCurrency(preview.total)}</p>
-          <p className="text-sm text-blue-700">
-            Cuotas: {preview.numCuotas} de {formatCurrency(preview.montoCuota)}
-          </p>
-          {parseInt(form.diasGracia) > 0 && (
-            <p className="text-sm text-blue-700">Gracia: {form.diasGracia} días después de cada cobro</p>
-          )}
-        </div>
-      )}
+      </details>
 
       <AccionesModal>
-        <Button type="submit" disabled={loading}>
-          {loading ? 'Creando...' : 'Crear Préstamo'}
-        </Button>
+        <div className="flex flex-col gap-3 sm:flex-1 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-apoyo text-texto" aria-live="polite">
+            {simulacion ? (
+              <>
+                {simulacion.cantidad} {simulacion.cantidad === 1 ? 'cuota' : `cuotas ${frecuencia.plural}`} de{' '}
+                <strong>{formatCurrency(simulacion.cuota)}</strong>
+                {simulacion.ultima !== simulacion.cuota && ` (la última de ${formatCurrency(simulacion.ultima)})`}
+                {simulacion.primera &&
+                  (simulacion.cantidad === 1
+                    ? `, el ${formatFechaLarga(simulacion.primera)}`
+                    : `, del ${formatFechaLarga(simulacion.primera)} al ${formatFechaLarga(simulacion.ultimaFecha)}`)}
+                . Ganás <strong>{formatCurrency(simulacion.ganancia)}</strong>.
+              </>
+            ) : (
+              <span className="text-texto-secundario">Completá monto, interés y cuotas para ver el resumen.</span>
+            )}
+          </p>
+          <Button type="submit" disabled={loading} className="shrink-0">
+            {loading ? 'Creando...' : 'Crear préstamo'}
+          </Button>
+        </div>
       </AccionesModal>
     </form>
   );
