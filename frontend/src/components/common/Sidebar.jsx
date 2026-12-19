@@ -13,7 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
-import Modal from './Modal';
+import Modal, { AccionesModal } from './Modal';
 import Button from './Button';
 import logo from '../../resources/logos/logo.png';
 import { rutaInicial } from '../../utils/session';
@@ -125,14 +125,14 @@ function Sidebar() {
       {/* Modal de confirmación de logout */}
       <Modal isOpen={showLogoutModal} onClose={() => setShowLogoutModal(false)} title="Cerrar sesión">
         <p className="text-texto-secundario mb-6">¿Estás seguro que querés cerrar sesión?</p>
-        <div className="flex gap-3 justify-end">
+        <AccionesModal>
           <Button variant="secundario" onClick={() => setShowLogoutModal(false)}>
             Cancelar
           </Button>
           <Button variant="peligro" onClick={handleLogout}>
             Cerrar sesión
           </Button>
-        </div>
+        </AccionesModal>
       </Modal>
 
       {/* Usuario actual */}
