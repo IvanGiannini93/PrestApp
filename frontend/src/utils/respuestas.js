@@ -27,3 +27,26 @@ export function contenidoDePagina(data) {
   }
   return { filas: data?.content || [], totalPages: data?.totalPages || 0 };
 }
+
+/**
+ * Reparte los mensajes de error del backend entre los campos de un formulario. El backend no dice el campo: se
+ * asigna el mensaje al primer campo cuya palabra clave aparece en él («Ya existe un cliente con el documento…» →
+ * `documento`). Lo que no corresponde a ningún campo queda en `general`.
+ * @param {Object} err - Error de axios
+ * @param {Object<string, string[]>} claves - Campo → palabras que lo identifican en el mensaje
+ * @param {string} porDefecto - Mensaje general si el backend no manda ninguno
+ * @returns {{ campos: Object<string, string>, general: string|null }} Errores por campo y error general
+ */
+export function erroresPorCampo(err, claves, porDefecto) {
+  const data = err?.response?.data;
+  const mensajes = data?.errors?.length > 0 ? data.errors : [data?.message || porDefecto];
+  const campos = {};
+  const sueltos = [];
+  for (const mensaje of mensajes) {
+    const texto = mensaje.toLowerCase();
+    const campo = Object.keys(claves).find((c) => !campos[c] && claves[c].some((clave) => texto.includes(clave)));
+    if (campo) campos[campo] = mensaje;
+    else sueltos.push(mensaje);
+  }
+  return { campos, general: sueltos.length > 0 ? sueltos.join('. ') : null };
+}

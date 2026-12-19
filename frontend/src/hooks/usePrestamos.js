@@ -48,9 +48,6 @@ export function usePrestamos() {
     try {
       const response = await createPrestamo(data);
       return response.data;
-    } catch (err) {
-      setError(mensajeDeError(err, 'Error al crear préstamo'));
-      throw err;
     } finally {
       setLoading(false);
     }

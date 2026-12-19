@@ -33,9 +33,6 @@ export function useClientes() {
     try {
       const response = await createCliente(data);
       return response.data;
-    } catch (err) {
-      setError(mensajeDeError(err, 'Error al crear cliente'));
-      throw err;
     } finally {
       setLoading(false);
     }

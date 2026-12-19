@@ -25,14 +25,11 @@ export function useConfiguracion() {
     }
   }, []);
 
+  // Si falla, relanza el error de axios: el formulario reparte sus mensajes entre los campos.
   const guardar = useCallback(async (data) => {
-    try {
-      const response = await actualizarConfiguracion(data);
-      setConfiguracion(response.data.data);
-      return response.data.data;
-    } catch (err) {
-      throw new Error(mensajeDeError(err, 'Error al guardar la configuración'));
-    }
+    const response = await actualizarConfiguracion(data);
+    setConfiguracion(response.data.data);
+    return response.data.data;
   }, []);
 
   useEffect(() => {

@@ -5,13 +5,25 @@ import { AccionesModal } from '../common/Modal';
 import { getClientes } from '../../api/clienteApi';
 import { formatCurrency } from '../../utils/formatters';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
+import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
+import Alerta from '../common/Alerta';
+
+/** Campo → palabras con que el backend lo nombra en sus errores (reglas del prestamista, cliente inexistente). */
+const CLAVES_DEL_SERVIDOR = {
+  clienteId: ['cliente'],
+  monto: ['monto'],
+  tasaInteres: ['tasa', 'interés'],
+  plazo: ['plazo', 'cuotas'],
+  diasGracia: ['gracia'],
+  fechaInicio: ['fecha'],
+};
 
 /**
  * Formulario de creación de préstamos con cálculo en vivo.
  * Los límites (monto, tasa, plazo, días de gracia) son los de la configuración del prestamista: el backend los
  * vuelve a validar, pero así el formulario avisa antes de enviar.
  * @param {Object} props
- * @param {Function} props.onSubmit - Callback al enviar
+ * @param {Function} props.onSubmit - `(datos) => Promise`; si falla, el error queda en el formulario, junto al campo
  * @param {boolean} props.loading - Estado de carga
  */
 function PrestamoForm({ onSubmit, loading }) {
@@ -27,6 +39,10 @@ function PrestamoForm({ onSubmit, loading }) {
   });
   const [preview, setPreview] = useState(null);
   const { configuracion: reglas } = useConfiguracion();
+  const { errores, setErrores, errorGeneral, enviar } = useEnvioFormulario(
+    CLAVES_DEL_SERVIDOR,
+    'No se pudo crear el préstamo'
+  );
 
   useEffect(() => {
     getClientes(0, 1000)
@@ -54,24 +70,32 @@ function PrestamoForm({ onSubmit, loading }) {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    onSubmit({
-      ...form,
-      clienteId: parseInt(form.clienteId),
-      monto: parseFloat(form.monto),
-      tasaInteres: parseFloat(form.tasaInteres),
-      plazo: parseInt(form.plazo),
-      diasGracia: parseInt(form.diasGracia) || 0,
-    });
+    setErrores({});
+    enviar(() =>
+      onSubmit({
+        ...form,
+        clienteId: parseInt(form.clienteId),
+        monto: parseFloat(form.monto),
+        tasaInteres: parseFloat(form.tasaInteres),
+        plazo: parseInt(form.plazo),
+        diasGracia: parseInt(form.diasGracia) || 0,
+      })
+    );
   };
 
-  const handleChange = (field) => (e) => setForm({ ...form, [field]: e.target.value });
+  const handleChange = (field) => (e) => {
+    setForm({ ...form, [field]: e.target.value });
+    if (errores[field]) setErrores({ ...errores, [field]: null });
+  };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
+      {errorGeneral && <Alerta tipo="error">{errorGeneral}</Alerta>}
       <Input
         as="select"
         label="Cliente"
         id="clienteId"
+        error={errores.clienteId}
         value={form.clienteId}
         onChange={handleChange('clienteId')}
         required
@@ -95,6 +119,7 @@ function PrestamoForm({ onSubmit, loading }) {
         <Input
           label="Monto"
           id="monto"
+          error={errores.monto}
           type="monto"
           value={form.monto}
           onChange={handleChange('monto')}
@@ -106,6 +131,7 @@ function PrestamoForm({ onSubmit, loading }) {
         <Input
           label="Tasa de Interés"
           id="tasaInteres"
+          error={errores.tasaInteres}
           type="porcentaje"
           step="0.1"
           value={form.tasaInteres}
@@ -120,6 +146,7 @@ function PrestamoForm({ onSubmit, loading }) {
         <Input
           label="Plazo (cuotas)"
           id="plazo"
+          error={errores.plazo}
           type="number"
           value={form.plazo}
           onChange={handleChange('plazo')}
@@ -145,6 +172,7 @@ function PrestamoForm({ onSubmit, loading }) {
         <Input
           label="Fecha primer cobro"
           id="fechaInicio"
+          error={errores.fechaInicio}
           type="date"
           value={form.fechaInicio}
           onChange={handleChange('fechaInicio')}
@@ -153,6 +181,7 @@ function PrestamoForm({ onSubmit, loading }) {
         <Input
           label="Días de gracia"
           id="diasGracia"
+          error={errores.diasGracia}
           type="number"
           value={form.diasGracia}
           onChange={handleChange('diasGracia')}
