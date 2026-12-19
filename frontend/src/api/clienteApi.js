@@ -1,4 +1,5 @@
 import api from './axiosConfig';
+import { contenidoDePagina } from '../utils/respuestas';
 
 /**
  * API de gestión de clientes.
@@ -32,3 +33,20 @@ export const createCliente = (data) => api.post('/clientes', data);
  * @returns {Promise} `{ url, expiraEn }`
  */
 export const generarInvitacion = (id) => api.post(`/clientes/${id}/invitacion`);
+
+/** Más clientes de los que tiene un prestamista individual: el backend acepta hasta 1000 por página. */
+const TODOS = 1000;
+
+/**
+ * Todos los clientes del prestamista, en orden alfabético. Con todos en memoria se busca sin tildes y en cualquier
+ * campo (nombre, comercio, documento) sin esperar a B6.
+ * @returns {Promise<Array>} Clientes ordenados por nombre
+ */
+export const getTodosLosClientes = () =>
+  getClientes(0, TODOS).then((res) =>
+    contenidoDePagina(res.data.data).filas.sort((a, b) =>
+      (a.nombreCompleto || a.razonSocial || '').localeCompare(b.nombreCompleto || b.razonSocial || '', 'es', {
+        sensitivity: 'base',
+      })
+    )
+  );

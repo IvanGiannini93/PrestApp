@@ -10,6 +10,7 @@ import CambioPasswordRoute from './CambioPasswordRoute';
 import Layout from '../components/common/Layout';
 import DashboardPage from '../pages/admin/DashboardPage';
 import ClientesPage from '../pages/admin/ClientesPage';
+import ClienteFichaPage from '../pages/admin/ClienteFichaPage';
 import PrestamosPage from '../pages/admin/PrestamosPage';
 import PrestamoDetallePage from '../pages/admin/PrestamoDetallePage';
 import ReportesPage from '../pages/admin/ReportesPage';
@@ -29,7 +30,8 @@ const RUTAS_CON_SESION = [
   { path: '/plataforma/cuenta', Guardia: SuperadminRoute, Pagina: CuentaPage },
   { path: '/plataforma/cambiar-password', Guardia: SuperadminRoute, Pagina: CambiarPasswordPage },
   { path: '/admin/dashboard', Guardia: AdminRoute, Pagina: DashboardPage },
-  { path: '/admin/clientes/:id?', Guardia: AdminRoute, Pagina: ClientesPage },
+  { path: '/admin/clientes', Guardia: AdminRoute, Pagina: ClientesPage },
+  { path: '/admin/clientes/:id', Guardia: AdminRoute, Pagina: ClienteFichaPage },
   { path: '/admin/prestamos', Guardia: AdminRoute, Pagina: PrestamosPage },
   { path: '/admin/prestamos/:id', Guardia: AdminRoute, Pagina: PrestamoDetallePage },
   { path: '/admin/reportes', Guardia: AdminRoute, Pagina: ReportesPage },

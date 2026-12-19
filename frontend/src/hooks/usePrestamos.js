@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { buscarPrestamos, getPrestamo, createPrestamo } from '../api/prestamoApi';
 import { contenidoDePagina, mensajeDeError } from '../utils/respuestas';
 
@@ -13,19 +13,23 @@ export function usePrestamos() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [totalPages, setTotalPages] = useState(0);
+  // Cada búsqueda tiene un número: si llega la respuesta de una anterior (se escribió rápido), se ignora.
+  const ultimoPedido = useRef(0);
 
   const fetchPrestamos = useCallback(async (page = 0, size = 20, estado = 'ACTIVO', texto = '') => {
+    const pedido = ++ultimoPedido.current;
     setLoading(true);
     setError(null);
     try {
       const response = await buscarPrestamos(page, size, estado, texto);
+      if (pedido !== ultimoPedido.current) return;
       const { filas, totalPages: paginas } = contenidoDePagina(response.data.data);
       setPrestamos(filas);
       setTotalPages(paginas);
     } catch (err) {
-      setError(mensajeDeError(err, 'Error al cargar préstamos'));
+      if (pedido === ultimoPedido.current) setError(mensajeDeError(err, 'Error al cargar préstamos'));
     } finally {
-      setLoading(false);
+      if (pedido === ultimoPedido.current) setLoading(false);
     }
   }, []);
 
