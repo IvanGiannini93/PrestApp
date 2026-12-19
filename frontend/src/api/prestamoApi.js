@@ -27,6 +27,28 @@ export const getPrestamos = (page = 0, size = 20, estado = 'ACTIVO', filtros = {
   });
 
 /**
+ * Búsqueda de préstamos con un solo texto. El backend filtra por nombre, apellido y documento por separado (B6 lo
+ * unificará): con dígitos busca por documento; con una palabra, por nombre y, si no hay ninguno, por apellido; con
+ * varias, la primera es el nombre y el resto el apellido.
+ * @param {number} page - Página (desde 0)
+ * @param {number} size - Tamaño de página
+ * @param {string} estado - Estado a filtrar o TODOS
+ * @param {string} texto - Lo que escribió el usuario (vacío: sin búsqueda)
+ * @returns {Promise} Respuesta paginada, como `getPrestamos`
+ */
+export const buscarPrestamos = async (page, size, estado, texto = '') => {
+  const limpio = texto.trim();
+  if (/^\d[\d.\s-]*$/.test(limpio)) {
+    return getPrestamos(page, size, estado, { documento: limpio.replace(/\D/g, '') });
+  }
+  const [primera, ...resto] = limpio.split(/\s+/);
+  if (resto.length > 0) return getPrestamos(page, size, estado, { nombre: primera, apellido: resto.join(' ') });
+  const porNombre = await getPrestamos(page, size, estado, { nombre: primera });
+  if (!primera || contenidoDePagina(porNombre.data.data).filas.length > 0 || page > 0) return porNombre;
+  return getPrestamos(page, size, estado, { apellido: primera });
+};
+
+/**
  * Obtiene el detalle de un préstamo con sus cuotas.
  * @param {number} id - ID del préstamo
  * @returns {Promise} Detalle del préstamo

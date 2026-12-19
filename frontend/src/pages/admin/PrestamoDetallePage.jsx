@@ -22,7 +22,10 @@ function PrestamoDetallePage() {
   // El cliente trae el comercio y el teléfono, que el préstamo no tiene.
   const cargar = useCallback(async () => {
     const prestamo = (await getPrestamo(id)).data.data;
-    const cliente = (await getCliente(prestamo.clienteId)).data.data;
+    // Sin el cliente el detalle se muestra igual, sin comercio ni contacto.
+    const cliente = await getCliente(prestamo.clienteId)
+      .then((res) => res.data.data)
+      .catch(() => null);
     return { ...prestamo, cliente };
   }, [id]);
   const { datos: prestamo, cargando, error, recargar } = useCarga(cargar, 'No se pudo cargar el préstamo');
