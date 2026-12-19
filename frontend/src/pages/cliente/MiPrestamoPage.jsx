@@ -53,7 +53,7 @@ function MiPrestamoPage() {
     }
   };
 
-  if (loading) return <p className="text-gray-500 p-4">Cargando...</p>;
+  if (loading) return <p className="text-texto-secundario p-4">Cargando...</p>;
 
   return (
     <div>
@@ -63,7 +63,7 @@ function MiPrestamoPage() {
         <p className="text-primary-200 text-sm mt-1 capitalize">{fechaFormateada}</p>
       </div>
 
-      <h3 className="text-lg font-semibold text-gray-700 mb-4">Mis Préstamos</h3>
+      <h3 className="text-lg font-semibold text-texto mb-4">Mis Préstamos</h3>
       <PrestamoActivo
         prestamos={prestamos}
         onSelect={handleToggle}

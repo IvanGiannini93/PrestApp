@@ -87,17 +87,17 @@ function ClienteDetalle({ cliente, onClose }) {
       {cliente && (
         <div className="space-y-4">
           <dl className="grid grid-cols-3 gap-y-1 text-sm">
-            <dt className="text-gray-500">Documento</dt>
-            <dd className="col-span-2 text-gray-800">{cliente.documento}</dd>
-            <dt className="text-gray-500">Email</dt>
-            <dd className="col-span-2 text-gray-800 break-all">{cliente.email}</dd>
-            <dt className="text-gray-500">Teléfono</dt>
-            <dd className="col-span-2 text-gray-800">{cliente.telefono}</dd>
+            <dt className="text-texto-secundario">Documento</dt>
+            <dd className="col-span-2 text-texto">{cliente.documento}</dd>
+            <dt className="text-texto-secundario">Email</dt>
+            <dd className="col-span-2 text-texto break-all">{cliente.email}</dd>
+            <dt className="text-texto-secundario">Teléfono</dt>
+            <dd className="col-span-2 text-texto">{cliente.telefono}</dd>
           </dl>
 
           <div className="border-t border-gray-100 pt-4">
-            <h4 className="text-sm font-semibold text-gray-700 mb-1">Invitación al portal</h4>
-            <p className="text-xs text-gray-500 mb-3">
+            <h4 className="text-sm font-semibold text-texto mb-1">Invitación al portal</h4>
+            <p className="text-xs text-texto-secundario mb-3">
               Un enlace de un solo uso para que el cliente elija su contraseña y entre. Generar uno nuevo anula el
               anterior.
             </p>
@@ -115,10 +115,10 @@ function ClienteDetalle({ cliente, onClose }) {
                   readOnly
                   value={invitacion.url}
                   onFocus={(e) => e.target.select()}
-                  className="w-full text-xs border border-gray-200 rounded px-2 py-1 text-gray-600"
+                  className="w-full text-xs border border-gray-200 rounded px-2 py-1 text-texto-secundario"
                   aria-label="Enlace de invitación"
                 />
-                <p className="text-xs text-gray-500">Vence el {fechaHoraLocal(invitacion.expiraEn)}</p>
+                <p className="text-xs text-texto-secundario">Vence el {fechaHoraLocal(invitacion.expiraEn)}</p>
                 <div className="flex gap-2 justify-center">
                   <Button type="button" variant="secondary" onClick={copiar}>
                     {copiado ? 'Copiado' : 'Copiar enlace'}

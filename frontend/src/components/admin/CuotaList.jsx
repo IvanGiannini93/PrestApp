@@ -13,7 +13,7 @@ import { etiquetaMedioPago } from '../../api/pagoApi';
  */
 function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
   if (!cuotas || cuotas.length === 0) {
-    return <p className="text-gray-500 text-center py-4">No hay cuotas</p>;
+    return <p className="text-texto-secundario text-center py-4">No hay cuotas</p>;
   }
 
   return (
@@ -21,12 +21,12 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">#</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Monto</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Vencimiento</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Pago</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Acción</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">#</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Monto</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Vencimiento</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Pago</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Estado</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Acción</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
@@ -40,7 +40,7 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
                 <td className="px-4 py-3 text-sm">
                   {cuota.fechaPago ? formatDate(cuota.fechaPago) : '-'}
                   {pagosVigentes[cuota.id] && (
-                    <span className="block text-xs text-gray-500">
+                    <span className="block text-xs text-texto-secundario">
                       {etiquetaMedioPago(pagosVigentes[cuota.id].medioPago)}
                     </span>
                   )}

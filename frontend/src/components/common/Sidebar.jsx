@@ -44,21 +44,21 @@ function Sidebar() {
   const subtitulo = { SUPERADMIN: 'Panel Plataforma', ADMIN: 'Panel Administrador' }[user?.rol] || 'Portal Cliente';
 
   const linkClass = ({ isActive }) =>
-    `flex items-center gap-3 px-5 py-3.5 text-sm font-medium transition-all border-l-[3px] ${
+    `flex items-center gap-3 px-5 py-3.5 text-apoyo font-medium transition-all border-l-[3px] ${
       isActive
-        ? 'border-l-primary-600 bg-primary-50/60 text-primary-700'
-        : 'border-l-transparent text-gray-500 hover:text-gray-800 hover:bg-gray-50'
+        ? 'border-l-marca bg-marca-suave text-marca-fuerte'
+        : 'border-l-transparent text-texto-secundario hover:text-texto hover:bg-fondo-suave'
     }`;
 
   const accountLinkClass = ({ isActive }) =>
-    `flex items-center gap-3 px-5 py-3 text-sm transition-all border-l-[3px] ${
+    `flex items-center gap-3 px-5 py-3 text-apoyo transition-all border-l-[3px] ${
       isActive
-        ? 'border-l-primary-600 bg-primary-50/60 text-primary-700 font-medium'
-        : 'border-l-transparent text-gray-400 hover:text-gray-600 hover:bg-gray-50'
+        ? 'border-l-marca bg-marca-suave text-marca-fuerte font-medium'
+        : 'border-l-transparent text-texto-secundario hover:text-texto-secundario hover:bg-fondo-suave'
     }`;
 
   return (
-    <aside className="w-64 bg-white border-r border-gray-100 min-h-screen flex flex-col">
+    <aside className="w-64 bg-superficie border-r border-borde min-h-screen flex flex-col">
       {/* Logo */}
       <div className="px-6 py-7 flex flex-col items-center cursor-pointer" onClick={() => navigate(homeRoute)}>
         <div className="h-16 mb-2 flex items-center justify-center">
@@ -70,26 +70,26 @@ function Sidebar() {
           />
         </div>
         {user?.prestamista && (
-          <p className="text-sm font-semibold text-gray-700 text-center leading-tight mb-1">{user.prestamista}</p>
+          <p className="text-apoyo font-semibold text-texto text-center leading-tight mb-1">{user.prestamista}</p>
         )}
-        <p className="text-[11px] text-gray-400 uppercase tracking-wider">{subtitulo}</p>
+        <p className="text-minimo text-texto-secundario uppercase tracking-wider">{subtitulo}</p>
       </div>
 
       {/* Separador sutil */}
-      <div className="mx-5 border-t border-gray-100"></div>
+      <div className="mx-5 border-t border-borde"></div>
 
       {/* Navegación principal */}
       <nav className="flex-1 py-4 space-y-0.5">
         {links.map((link) => (
           <NavLink key={link.to} to={link.to} className={linkClass}>
-            <span className="text-base">{link.icon}</span>
+            <span className="text-cuerpo">{link.icon}</span>
             <span>{link.label}</span>
           </NavLink>
         ))}
       </nav>
 
       {/* Separador */}
-      <div className="mx-5 border-t border-gray-100"></div>
+      <div className="mx-5 border-t border-borde"></div>
 
       {/* Opciones de cuenta */}
       <div className="py-3">
@@ -103,7 +103,7 @@ function Sidebar() {
         </NavLink>
         <button
           onClick={() => setShowLogoutModal(true)}
-          className="flex items-center gap-3 px-5 py-3 text-sm text-red-500 hover:text-red-600 hover:bg-red-50/50 w-full text-left transition-all border-l-[3px] border-l-transparent"
+          className="flex items-center gap-3 px-5 py-3 text-apoyo text-peligro hover:text-peligro-fuerte hover:bg-error-fondo w-full text-left transition-all border-l-[3px] border-l-transparent"
         >
           <span>🚪</span>
           <span>Cerrar sesión</span>
@@ -112,7 +112,7 @@ function Sidebar() {
 
       {/* Modal de confirmación de logout */}
       <Modal isOpen={showLogoutModal} onClose={() => setShowLogoutModal(false)} title="Cerrar sesión">
-        <p className="text-gray-600 mb-6">¿Estás seguro que querés cerrar sesión?</p>
+        <p className="text-texto-secundario mb-6">¿Estás seguro que querés cerrar sesión?</p>
         <div className="flex gap-3 justify-end">
           <Button variant="secondary" onClick={() => setShowLogoutModal(false)}>
             Cancelar
@@ -124,9 +124,9 @@ function Sidebar() {
       </Modal>
 
       {/* Usuario actual */}
-      <div className="px-5 py-4 border-t border-gray-100 bg-gray-50/50">
-        <p className="text-[10px] text-gray-400 uppercase tracking-wider">Sesión activa</p>
-        <p className="text-sm font-medium text-gray-700 truncate mt-0.5">{user?.username}</p>
+      <div className="px-5 py-4 border-t border-borde bg-fondo">
+        <p className="text-minimo text-texto-secundario uppercase tracking-wider">Sesión activa</p>
+        <p className="text-apoyo font-medium text-texto truncate mt-0.5">{user?.username}</p>
       </div>
     </aside>
   );

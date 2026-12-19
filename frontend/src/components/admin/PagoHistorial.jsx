@@ -13,21 +13,21 @@ function PagoHistorial({ pagos }) {
 
   return (
     <div className="bg-white rounded-lg shadow overflow-hidden mt-6">
-      <h4 className="px-4 py-3 font-semibold text-gray-800 border-b">Historial de pagos</h4>
+      <h4 className="px-4 py-3 font-semibold text-texto border-b">Historial de pagos</h4>
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cuota</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Fecha</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Monto</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Medio</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Registró</th>
-            <th className="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cuota</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Fecha</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Monto</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Medio</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Registró</th>
+            <th className="px-4 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Estado</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-gray-200">
           {pagos.map((pago) => (
-            <tr key={pago.id} className={pago.anulado ? 'text-gray-400' : ''}>
+            <tr key={pago.id} className={pago.anulado ? 'text-texto-secundario' : ''}>
               <td className="px-4 py-3 text-sm">#{pago.numeroCuota}</td>
               <td className="px-4 py-3 text-sm">{formatDate(pago.fechaPago)}</td>
               <td className={`px-4 py-3 text-sm ${pago.anulado ? 'line-through' : 'font-medium'}`}>

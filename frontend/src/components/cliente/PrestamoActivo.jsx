@@ -17,7 +17,7 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
   if (!prestamos || prestamos.length === 0) {
     return (
       <div className="text-center py-12 bg-white rounded-lg shadow">
-        <p className="text-gray-500 text-lg">No tenés préstamos vigentes</p>
+        <p className="text-texto-secundario text-lg">No tenés préstamos vigentes</p>
       </div>
     );
   }
@@ -45,8 +45,8 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
                 <div className="flex items-center gap-2">
                   <span className={`transform transition-transform ${isExpanded ? 'rotate-90' : ''}`}>▶</span>
                   <div>
-                    <p className="text-lg font-bold text-gray-800">Préstamo #{index + 1}</p>
-                    <p className="text-sm text-gray-500">
+                    <p className="text-lg font-bold text-texto">Préstamo #{index + 1}</p>
+                    <p className="text-sm text-texto-secundario">
                       {frecuenciaLabels[prestamo.frecuencia] || prestamo.frecuencia}
                     </p>
                   </div>
@@ -62,11 +62,11 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
 
               <div className="grid grid-cols-2 gap-4 mt-4">
                 <div>
-                  <p className="text-xs text-gray-500">Monto Total</p>
+                  <p className="text-xs text-texto-secundario">Monto Total</p>
                   <p className="font-semibold">{formatCurrency(prestamo.monto)}</p>
                 </div>
                 <div>
-                  <p className="text-xs text-gray-500">Cuotas Pendientes</p>
+                  <p className="text-xs text-texto-secundario">Cuotas Pendientes</p>
                   <p className="font-semibold">
                     {prestamo.cuotasPendientes} de {prestamo.totalCuotas}
                   </p>
@@ -81,7 +81,7 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
                     style={{ width: `${(prestamo.cuotasPagadas / prestamo.totalCuotas) * 100}%` }}
                   ></div>
                 </div>
-                <p className="text-xs text-gray-500 mt-1">
+                <p className="text-xs text-texto-secundario mt-1">
                   {prestamo.cuotasPagadas}/{prestamo.totalCuotas} cuotas pagadas
                 </p>
               </div>
@@ -90,9 +90,9 @@ function PrestamoActivo({ prestamos, onSelect, expandedId, cuotas, loadingCuotas
             {/* Cuotas desplegables */}
             {isExpanded && (
               <div className="border-t border-gray-200 bg-gray-50 p-4">
-                <h4 className="text-sm font-semibold text-gray-700 mb-3">Cuotas Pendientes</h4>
+                <h4 className="text-sm font-semibold text-texto mb-3">Cuotas Pendientes</h4>
                 {loadingCuotas ? (
-                  <p className="text-sm text-gray-500">Cargando cuotas...</p>
+                  <p className="text-sm text-texto-secundario">Cargando cuotas...</p>
                 ) : (
                   <CuotasPendientes cuotas={cuotas} />
                 )}

@@ -6,7 +6,7 @@ import { formatCurrency } from '../../utils/formatters';
  * @param {Object} props.reporte - Datos del reporte
  */
 function ReporteCobranza({ reporte }) {
-  if (!reporte) return <p className="text-gray-500 text-center py-8">Cargando reporte...</p>;
+  if (!reporte) return <p className="text-texto-secundario text-center py-8">Cargando reporte...</p>;
 
   const cards = [
     { label: 'Pagadas', cantidad: reporte.cantidadPagadas, monto: reporte.montoPagadas, color: 'green' },
@@ -26,8 +26,8 @@ function ReporteCobranza({ reporte }) {
         ))}
       </div>
       <div className="bg-gray-50 border border-gray-200 rounded-lg p-4">
-        <p className="text-sm font-medium text-gray-600">Total General</p>
-        <p className="text-3xl font-bold text-gray-900">{formatCurrency(reporte.montoTotal)}</p>
+        <p className="text-sm font-medium text-texto-secundario">Total General</p>
+        <p className="text-3xl font-bold text-texto">{formatCurrency(reporte.montoTotal)}</p>
       </div>
     </div>
   );

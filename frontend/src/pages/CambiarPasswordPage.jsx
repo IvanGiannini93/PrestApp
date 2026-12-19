@@ -60,11 +60,11 @@ function CambiarPasswordPage({ obligatorio = false }) {
 
   const contenido = (
     <>
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">
+      <h2 className="text-2xl font-bold text-texto mb-6">
         {obligatorio ? 'Elegí tu contraseña' : 'Cambiar Contraseña'}
       </h2>
       {obligatorio && (
-        <p className="text-sm text-gray-600 mb-4 max-w-md">
+        <p className="text-sm text-texto-secundario mb-4 max-w-md">
           Estás usando una contraseña temporal. Para continuar, ingresala y elegí una nueva.
         </p>
       )}

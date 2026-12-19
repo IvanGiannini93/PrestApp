@@ -8,33 +8,33 @@
  */
 function Table({ columns, data, onRowClick, renderCell }) {
   if (!data || data.length === 0) {
-    return <div className="text-center py-8 text-gray-500">No hay datos disponibles</div>;
+    return <div className="text-center py-8 text-texto-secundario">No hay datos disponibles</div>;
   }
 
   return (
     <div className="overflow-x-auto">
-      <table className="min-w-full divide-y divide-gray-200">
-        <thead className="bg-gray-50">
+      <table className="min-w-full divide-y divide-borde">
+        <thead className="bg-fondo-suave">
           <tr>
             {columns.map((col) => (
               <th
                 key={col.key}
-                className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider"
+                className="px-6 py-3 text-left text-minimo text-texto-secundario uppercase tracking-wider"
               >
                 {col.label}
               </th>
             ))}
           </tr>
         </thead>
-        <tbody className="bg-white divide-y divide-gray-200">
+        <tbody className="bg-superficie divide-y divide-borde">
           {data.map((row, index) => (
             <tr
               key={row.id || index}
               onClick={() => onRowClick && onRowClick(row)}
-              className={onRowClick ? 'cursor-pointer hover:bg-gray-50' : ''}
+              className={onRowClick ? 'cursor-pointer hover:bg-fondo-suave' : ''}
             >
               {columns.map((col) => (
-                <td key={col.key} className="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                <td key={col.key} className="px-6 py-4 whitespace-nowrap text-apoyo text-texto">
                   {renderCell ? renderCell(row, col.key, index) : row[col.key]}
                 </td>
               ))}

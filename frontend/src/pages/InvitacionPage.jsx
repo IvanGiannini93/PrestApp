@@ -54,7 +54,7 @@ function InvitacionPage() {
 
   return (
     <PantallaPublica titulo={invitacion ? invitacion.prestamistaNombre : 'Invitación'}>
-      {cargando && <p className="text-sm text-gray-500 text-center">Cargando…</p>}
+      {cargando && <p className="text-sm text-texto-secundario text-center">Cargando…</p>}
 
       {error && (
         <Alerta tipo="error" className="mb-4">
@@ -74,7 +74,7 @@ function InvitacionPage() {
 
       {invitacion && (
         <form onSubmit={handleSubmit} className="space-y-4">
-          <p className="text-sm text-gray-600">
+          <p className="text-sm text-texto-secundario">
             Hola{invitacion.nombre ? `, ${invitacion.nombre}` : ''}. Elegí tu contraseña para consultar tus préstamos.
             Tu usuario es <span className="font-medium">{invitacion.username}</span>.
           </p>

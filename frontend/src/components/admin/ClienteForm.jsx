@@ -46,7 +46,7 @@ function ClienteForm({ onSubmit, loading }) {
     <form onSubmit={handleSubmit} className="space-y-5">
       {/* Datos personales */}
       <div>
-        <p className="text-sm font-medium text-gray-600 mb-3">Datos personales</p>
+        <p className="text-sm font-medium text-texto-secundario mb-3">Datos personales</p>
         <div className="grid grid-cols-2 gap-4">
           <Input
             label="Nombre *"
@@ -98,8 +98,8 @@ function ClienteForm({ onSubmit, loading }) {
 
       {/* Datos del comercio */}
       <div className="border-t pt-4">
-        <p className="text-sm font-medium text-gray-600 mb-3">
-          Datos del comercio <span className="text-gray-400 font-normal">(opcional)</span>
+        <p className="text-sm font-medium text-texto-secundario mb-3">
+          Datos del comercio <span className="text-texto-secundario font-normal">(opcional)</span>
         </p>
         <Input
           label="Nombre del comercio"

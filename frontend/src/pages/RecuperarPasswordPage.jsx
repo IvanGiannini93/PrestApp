@@ -76,7 +76,7 @@ function RecuperarPasswordPage() {
 
       {step === 1 && (
         <form onSubmit={handleSolicitarCodigo} className="space-y-4">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-texto-secundario">
             Ingresá tu usuario y te enviaremos un código de recuperación por email.
           </p>
           <Input
@@ -102,7 +102,7 @@ function RecuperarPasswordPage() {
 
       {step === 2 && (
         <form onSubmit={handleResetear} className="space-y-4">
-          <p className="text-sm text-gray-500">
+          <p className="text-sm text-texto-secundario">
             Ingresá el código de 8 caracteres que recibiste por mail y tu nueva contraseña.
           </p>
           <Input
@@ -134,7 +134,7 @@ function RecuperarPasswordPage() {
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Restableciendo...' : 'Restablecer Contraseña'}
           </Button>
-          <button type="button" onClick={() => setStep(1)} className="w-full text-sm text-gray-500 hover:underline">
+          <button type="button" onClick={() => setStep(1)} className="w-full text-sm text-texto-secundario hover:underline">
             Volver a solicitar código
           </button>
         </form>

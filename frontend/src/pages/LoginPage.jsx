@@ -75,11 +75,11 @@ function LoginPage() {
         <div className="text-center mb-6">
           <img src={logoBanner} alt="PrestApp" className="w-44 mx-auto mb-3" />
           {slug === SLUG_PLATAFORMA ? (
-            <p className="text-sm font-medium text-gray-600">Panel de la plataforma</p>
+            <p className="text-sm font-medium text-texto-secundario">Panel de la plataforma</p>
           ) : prestamista ? (
-            <p className="text-base font-semibold text-gray-700">{prestamista.nombre}</p>
+            <p className="text-base font-semibold text-texto">{prestamista.nombre}</p>
           ) : (
-            <p className="text-sm text-gray-400">Gestión y seguimiento de préstamos</p>
+            <p className="text-sm text-texto-secundario">Gestión y seguimiento de préstamos</p>
           )}
         </div>
 
@@ -95,7 +95,7 @@ function LoginPage() {
           )}
 
           <div>
-            <label htmlFor="username" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="username" className="block text-sm font-medium text-texto mb-1">
               Usuario
             </label>
             <input
@@ -111,7 +111,7 @@ function LoginPage() {
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="password" className="block text-sm font-medium text-texto mb-1">
               Contraseña
             </label>
             <input

@@ -107,7 +107,7 @@ function PrestamistasPage() {
       case 'nombre':
         return (
           <div>
-            <p className="font-medium text-gray-800">{p.nombre}</p>
+            <p className="font-medium text-texto">{p.nombre}</p>
             <a href={p.url} target="_blank" rel="noreferrer" className="text-xs text-primary-600 hover:underline">
               {p.slug}
             </a>
@@ -121,13 +121,13 @@ function PrestamistasPage() {
         return (
           <div className="flex gap-3 justify-end text-xs font-medium">
             <button
-              className="text-gray-600 hover:text-gray-900"
+              className="text-texto-secundario hover:text-texto"
               onClick={() => setEdicion({ prestamista: p, nombre: p.nombre, enviando: false, error: '' })}
             >
               Editar
             </button>
             <button
-              className="text-gray-600 hover:text-gray-900"
+              className="text-texto-secundario hover:text-texto"
               onClick={() => setConfirmacion({ accion: 'reenviar', prestamista: p })}
             >
               Reenviar acceso
@@ -159,7 +159,7 @@ function PrestamistasPage() {
   return (
     <div>
       <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-gray-800">Prestamistas</h2>
+        <h2 className="text-2xl font-bold text-texto">Prestamistas</h2>
         <Button onClick={() => setAlta({ abierta: true, enviando: false, error: '' })}>Nuevo prestamista</Button>
       </div>
 
@@ -176,7 +176,7 @@ function PrestamistasPage() {
 
       <div className="bg-white rounded-xl shadow-sm border border-gray-100">
         {loading && prestamistas.length === 0 ? (
-          <p className="text-center py-8 text-gray-500">Cargando...</p>
+          <p className="text-center py-8 text-texto-secundario">Cargando...</p>
         ) : (
           <Table columns={COLUMNAS} data={prestamistas} renderCell={renderCell} />
         )}
@@ -208,7 +208,7 @@ function PrestamistasPage() {
               maxLength={100}
               required
             />
-            <p className="text-xs text-gray-500">El slug ({edicion.prestamista.slug}) no se puede cambiar.</p>
+            <p className="text-xs text-texto-secundario">El slug ({edicion.prestamista.slug}) no se puede cambiar.</p>
             <div className="flex gap-3 justify-end">
               <Button type="button" variant="secondary" onClick={() => setEdicion(null)}>
                 Cancelar
@@ -229,7 +229,7 @@ function PrestamistasPage() {
                 {confirmacion.error}
               </Alerta>
             )}
-            <p className="text-gray-600 mb-6">{textos.texto(confirmacion.prestamista)}</p>
+            <p className="text-texto-secundario mb-6">{textos.texto(confirmacion.prestamista)}</p>
             <div className="flex gap-3 justify-end">
               <Button variant="secondary" onClick={() => setConfirmacion(null)}>
                 Cancelar

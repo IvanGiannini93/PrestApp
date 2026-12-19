@@ -68,7 +68,7 @@ function PrestamoForm({ onSubmit, loading }) {
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
       <div>
-        <label className="block text-sm font-medium text-gray-700 mb-1">Cliente</label>
+        <label className="block text-sm font-medium text-texto mb-1">Cliente</label>
         <select
           value={form.clienteId}
           onChange={handleChange('clienteId')}
@@ -85,7 +85,7 @@ function PrestamoForm({ onSubmit, loading }) {
         </select>
       </div>
       {reglas && (
-        <p className="text-xs text-gray-500">
+        <p className="text-xs text-texto-secundario">
           Tus reglas: monto de {formatCurrency(reglas.montoMinimo)} a {formatCurrency(reglas.montoMaximo)}, tasa de{' '}
           {reglas.tasaMinima}% a {reglas.tasaMaxima}%, de {reglas.plazoMinimo} a {reglas.plazoMaximo} cuotas y hasta{' '}
           {reglas.diasGraciaMaximo} días de gracia (se cambian en Configuración).
@@ -129,7 +129,7 @@ function PrestamoForm({ onSubmit, loading }) {
           required
         />
         <div>
-          <label className="block text-sm font-medium text-gray-700 mb-1">Frecuencia</label>
+          <label className="block text-sm font-medium text-texto mb-1">Frecuencia</label>
           <select
             value={form.frecuencia}
             onChange={handleChange('frecuencia')}
