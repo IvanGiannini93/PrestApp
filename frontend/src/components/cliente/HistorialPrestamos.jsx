@@ -9,14 +9,6 @@ import { formatCurrency, formatDate } from '../../utils/formatters';
  * @param {boolean} props.showStatus - Si muestra la columna de estado
  */
 function HistorialPrestamos({ prestamos, showStatus = false }) {
-  if (!prestamos || prestamos.length === 0) {
-    return (
-      <div className="text-center py-8 bg-white rounded-lg shadow">
-        <p className="text-texto-secundario">No hay préstamos en esta categoría</p>
-      </div>
-    );
-  }
-
   const columns = [
     { key: 'id', label: '#' },
     { key: 'monto', label: 'Monto' },

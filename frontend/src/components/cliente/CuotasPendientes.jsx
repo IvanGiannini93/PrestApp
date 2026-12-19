@@ -3,17 +3,9 @@ import { diasHasta, formatCurrency, formatDate } from '../../utils/formatters';
 /**
  * Lista de cuotas pendientes del cliente con indicadores visuales.
  * @param {Object} props
- * @param {Array} props.cuotas - Lista de cuotas pendientes
+ * @param {Array} props.cuotas - Lista de cuotas pendientes (no vacía)
  */
 function CuotasPendientes({ cuotas }) {
-  if (!cuotas || cuotas.length === 0) {
-    return (
-      <div className="text-center py-8 bg-white rounded-lg shadow">
-        <p className="text-texto-secundario">No tenés cuotas pendientes</p>
-      </div>
-    );
-  }
-
   // La mora la decide el backend (estado EN_MORA); acá solo se avisa lo que está por vencer.
   const getEstadoVisual = (cuota) => {
     if (cuota.estado === 'EN_MORA') {

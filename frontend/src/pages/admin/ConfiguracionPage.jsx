@@ -4,6 +4,8 @@ import Button from '../../components/common/Button';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useAuth } from '../../hooks/useAuth';
 import Alerta from '../../components/common/Alerta';
+import Contenido from '../../components/common/Contenido';
+import Esqueleto from '../../components/common/Esqueleto';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
 
@@ -50,7 +52,7 @@ const CLAVES_DEL_SERVIDOR = {
 };
 
 function ConfiguracionPage() {
-  const { configuracion, loading, error, guardar } = useConfiguracion();
+  const { configuracion, error, recargar, guardar } = useConfiguracion();
   const { user, login, token } = useAuth();
   const [form, setForm] = useState(null);
   const [guardando, setGuardando] = useState(false);
@@ -90,14 +92,18 @@ function ConfiguracionPage() {
     setGuardando(false);
   };
 
-  if (loading && !form) {
-    return <p className="text-texto-secundario">Cargando...</p>;
-  }
-  if (error && !form) {
-    return <Alerta tipo="error">{error}</Alerta>;
-  }
   if (!form) {
-    return null;
+    return (
+      <div className="max-w-3xl">
+        <h2 className="text-2xl font-bold text-texto mb-6">Configuración</h2>
+        <Contenido
+          cargando={!error}
+          error={error}
+          onReintentar={recargar}
+          esqueleto={<Esqueleto filas={3} alto="h-40" />}
+        />
+      </div>
+    );
   }
 
   return (

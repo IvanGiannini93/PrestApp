@@ -8,7 +8,7 @@ import { contenidoDePagina, mensajeDeError } from '../utils/respuestas';
  */
 export function useClientes() {
   const [clientes, setClientes] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [totalPages, setTotalPages] = useState(0);
 

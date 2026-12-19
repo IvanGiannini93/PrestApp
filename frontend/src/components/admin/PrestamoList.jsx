@@ -6,15 +6,11 @@ import { formatCurrency } from '../../utils/formatters';
 /**
  * Lista de préstamos con acciones inline.
  * @param {Object} props
- * @param {Array} props.prestamos - Lista de préstamos
+ * @param {Array} props.prestamos - Lista de préstamos (no vacía)
  * @param {Function} props.onSelect - Callback al ver detalle
  * @param {Function} props.onCancelar - Callback al cancelar
  */
 function PrestamoList({ prestamos, onSelect, onCancelar }) {
-  if (!prestamos || prestamos.length === 0) {
-    return <div className="text-center py-8 text-texto-secundario">No hay préstamos en esta categoría</div>;
-  }
-
   return (
     <div className="overflow-x-auto">
       <table className="min-w-full divide-y divide-gray-200">

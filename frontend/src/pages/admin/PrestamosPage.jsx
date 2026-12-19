@@ -13,9 +13,10 @@ import { usePrestamos } from '../../hooks/usePrestamos';
 import { registrarPago, anularPago } from '../../api/pagoApi';
 import { cancelarPrestamo } from '../../api/prestamoApi';
 import { getContadoresPrestamos } from '../../api/reporteApi';
-import Alerta from '../../components/common/Alerta';
 import { mensajeDeError } from '../../utils/respuestas';
-import { HandCoins } from 'lucide-react';
+import { HandCoins, Banknote, SearchX } from 'lucide-react';
+import Contenido from '../../components/common/Contenido';
+import EstadoVacio from '../../components/common/EstadoVacio';
 import { useAvisos } from '../../hooks/useAvisos';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -23,11 +24,11 @@ import { formatCurrency } from '../../utils/formatters';
 const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
 
 const TABS = [
-  { key: 'ACTIVO', label: 'Activos' },
-  { key: 'EN_MORA', label: 'En Mora' },
-  { key: 'COMPLETADO', label: 'Completados' },
-  { key: 'CANCELADO', label: 'Cancelados' },
-  { key: 'TODOS', label: 'Todos' },
+  { key: 'ACTIVO', label: 'Activos', vacio: 'No hay préstamos activos' },
+  { key: 'EN_MORA', label: 'En Mora', vacio: 'No hay préstamos en mora' },
+  { key: 'COMPLETADO', label: 'Completados', vacio: 'Todavía no hay préstamos completados' },
+  { key: 'CANCELADO', label: 'Cancelados', vacio: 'No hay préstamos cancelados' },
+  { key: 'TODOS', label: 'Todos', vacio: 'Todavía no creaste préstamos' },
 ];
 
 /**
@@ -75,6 +76,8 @@ function PrestamosPage() {
   useEffect(() => {
     cargarContadores();
   }, [cargarContadores]);
+
+  const hayBusqueda = Object.values(filtros).some((v) => v.trim() !== '');
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);
@@ -162,11 +165,6 @@ function PrestamosPage() {
         </Button>
       </div>
 
-      {error && (
-        <Alerta tipo="error" className="mb-4">
-          {error}
-        </Alerta>
-      )}
       {/* Modal para nuevo préstamo */}
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Crear Préstamo" variante="formulario">
         <PrestamoForm onSubmit={handleCrear} loading={loading} />
@@ -198,7 +196,29 @@ function PrestamosPage() {
       </div>
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <PrestamoList prestamos={prestamos} onSelect={handleSelect} onCancelar={handleCancelarFromList} />
+        <Contenido
+          cargando={loading}
+          error={error}
+          onReintentar={() => fetchPrestamos(page, 10, activeTab, filtros)}
+          vacio={prestamos.length === 0}
+          estadoVacio={
+            hayBusqueda ? (
+              <EstadoVacio
+                icono={SearchX}
+                titulo="Ningún préstamo coincide con la búsqueda"
+                texto="Probá con otro nombre o documento, o buscá en la pestaña Todos."
+              />
+            ) : (
+              <EstadoVacio
+                icono={Banknote}
+                titulo={TABS.find((t) => t.key === activeTab).vacio}
+                accion={{ etiqueta: 'Nuevo Préstamo', icono: HandCoins, onClick: () => setShowForm(true) }}
+              />
+            )
+          }
+        >
+          <PrestamoList prestamos={prestamos} onSelect={handleSelect} onCancelar={handleCancelarFromList} />
+        </Contenido>
       </div>
       <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
 

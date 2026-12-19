@@ -7,8 +7,9 @@ import Button from '../../components/common/Button';
 import Modal from '../../components/common/Modal';
 import Pagination from '../../components/common/Pagination';
 import { useClientes } from '../../hooks/useClientes';
-import Alerta from '../../components/common/Alerta';
-import { UserPlus } from 'lucide-react';
+import { UserPlus, Users } from 'lucide-react';
+import Contenido from '../../components/common/Contenido';
+import EstadoVacio from '../../components/common/EstadoVacio';
 import { useAvisos } from '../../hooks/useAvisos';
 
 /**
@@ -43,19 +44,28 @@ function ClientesPage() {
         </Button>
       </div>
 
-      {error && (
-        <Alerta tipo="error" className="mb-4">
-          {error}
-        </Alerta>
-      )}
-
       {/* Modal para nuevo cliente */}
       <Modal isOpen={showForm} onClose={() => setShowForm(false)} title="Registrar Cliente" variante="formulario">
         <ClienteForm onSubmit={handleSubmit} loading={loading} />
       </Modal>
 
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm overflow-hidden">
-        <ClienteList clientes={clientes} onSelect={setSeleccionado} />
+        <Contenido
+          cargando={loading}
+          error={error}
+          onReintentar={() => fetchClientes(page, 10)}
+          vacio={clientes.length === 0}
+          estadoVacio={
+            <EstadoVacio
+              icono={Users}
+              titulo="Todavía no cargaste clientes"
+              texto="Cargá a tus clientes para poder darles préstamos e invitarlos al portal."
+              accion={{ etiqueta: 'Nuevo Cliente', icono: UserPlus, onClick: () => setShowForm(true) }}
+            />
+          }
+        >
+          <ClienteList clientes={clientes} onSelect={setSeleccionado} />
+        </Contenido>
       </div>
       <Pagination currentPage={page} totalPages={totalPages} onPageChange={setPage} />
       <ClienteDetalle cliente={seleccionado} onClose={() => setSeleccionado(null)} />

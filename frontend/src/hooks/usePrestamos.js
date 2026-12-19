@@ -10,7 +10,7 @@ import { contenidoDePagina, mensajeDeError } from '../utils/respuestas';
 export function usePrestamos() {
   const [prestamos, setPrestamos] = useState([]);
   const [prestamoActual, setPrestamoActual] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [totalPages, setTotalPages] = useState(0);
 
