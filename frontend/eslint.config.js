@@ -56,7 +56,6 @@ export default [
     ignores: [
       'src/theme/**',
       // Pantallas que todavía no se rediseñaron (v2.1.0): cada ticket saca de acá las que toca.
-      'src/components/admin/PrestamoForm.jsx',
       'src/pages/CambiarPasswordPage.jsx',
       'src/pages/LoginPage.jsx',
       'src/pages/admin/ConfiguracionPage.jsx',

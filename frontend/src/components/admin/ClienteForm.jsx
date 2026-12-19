@@ -14,8 +14,9 @@ const CLAVES_DEL_SERVIDOR = { documento: ['documento'], email: ['email'], telefo
  * @param {Object} props
  * @param {Function} props.onSubmit - `(datos) => Promise`; si falla, el error queda en el formulario
  * @param {boolean} props.loading - Estado de carga
+ * @param {Function} [props.onVolver] - Muestra «Volver» (cuando el alta es un paso de otro formulario)
  */
-function ClienteForm({ onSubmit, loading }) {
+function ClienteForm({ onSubmit, loading, onVolver }) {
   const [form, setForm] = useState({
     nombre: '',
     apellido: '',
@@ -126,8 +127,13 @@ function ClienteForm({ onSubmit, loading }) {
       </div>
 
       <AccionesModal>
+        {onVolver && (
+          <Button variant="secundario" onClick={onVolver} disabled={loading}>
+            Volver
+          </Button>
+        )}
         <Button type="submit" disabled={loading}>
-          {loading ? 'Registrando...' : 'Registrar Cliente'}
+          {loading ? 'Registrando...' : 'Registrar cliente'}
         </Button>
       </AccionesModal>
     </form>
