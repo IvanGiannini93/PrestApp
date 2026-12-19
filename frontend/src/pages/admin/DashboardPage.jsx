@@ -38,7 +38,7 @@ const celdaCuota = (cuota, columna) => {
     case 'fechaVencimiento':
       return formatDate(cuota.fechaVencimiento);
     case 'estado':
-      return <StatusBadge status={cuota.estado} />;
+      return <StatusBadge status={cuota.estado} fechaVencimiento={cuota.fechaVencimiento} />;
     default:
       return cuota[columna];
   }

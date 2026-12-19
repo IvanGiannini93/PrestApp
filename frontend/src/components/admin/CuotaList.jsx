@@ -46,7 +46,7 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
                   )}
                 </td>
                 <td className="px-4 py-3">
-                  <StatusBadge status={cuota.estado} />
+                  <StatusBadge status={cuota.estado} fechaVencimiento={cuota.fechaVencimiento} />
                 </td>
                 <td className="px-4 py-3">
                   {(cuota.estado === 'PENDIENTE' || cuota.estado === 'EN_MORA') && onPagar && (
