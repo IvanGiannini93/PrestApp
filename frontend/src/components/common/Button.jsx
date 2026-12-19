@@ -1,24 +1,56 @@
+import { LoaderCircle } from 'lucide-react';
+
 const VARIANTES = {
-  primary: 'bg-marca hover:bg-marca-fuerte text-white',
-  secondary: 'bg-fondo-suave hover:bg-borde text-texto',
-  danger: 'bg-peligro hover:bg-peligro-fuerte text-white',
+  principal: 'bg-marca hover:bg-marca-fuerte text-white',
+  secundario: 'bg-superficie border border-borde-campo hover:bg-fondo-suave text-texto',
+  texto: 'text-marca hover:bg-marca-suave',
+  textoPeligro: 'text-peligro hover:bg-error-fondo',
+  peligro: 'bg-peligro hover:bg-peligro-fuerte text-white',
+};
+
+/** Todos miden al menos 44 px de alto (alto de toque mínimo); la acción principal de una pantalla, 48. */
+const TAMANOS = {
+  sm: 'min-h-11 px-3 text-apoyo gap-1.5',
+  md: 'min-h-11 px-4 text-cuerpo gap-2',
+  lg: 'min-h-12 px-6 text-cuerpo gap-2',
 };
 
 /**
- * Componente de botón reutilizable con variantes.
+ * Botón con variantes. Un solo `principal` por vista; `peligro` solo para acciones irreversibles.
  * @param {Object} props
- * @param {'primary'|'secondary'|'danger'} props.variant - Variante visual
+ * @param {'principal'|'secundario'|'texto'|'textoPeligro'|'peligro'} props.variant - Variante visual
+ * @param {'sm'|'md'|'lg'} props.size - Tamaño
+ * @param {import('lucide-react').LucideIcon} props.icono - Ícono de Lucide antes del texto (opcional)
+ * @param {boolean} props.cargando - Muestra un indicador, deshabilita el botón y marca `aria-busy`
  * @param {boolean} props.disabled - Estado deshabilitado
  * @param {string} props.className - Clases adicionales
  * @param {React.ReactNode} props.children - Contenido del botón
  */
-function Button({ variant = 'primary', disabled = false, className = '', children, ...props }) {
+function Button({
+  variant = 'principal',
+  size = 'md',
+  icono: Icono,
+  cargando = false,
+  disabled = false,
+  type = 'button',
+  className = '',
+  children,
+  ...props
+}) {
+  const tamanoIcono = size === 'sm' ? 16 : 20;
   return (
     <button
-      className={`px-4 py-2 font-medium rounded-campo transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${VARIANTES[variant]} ${className}`}
-      disabled={disabled}
+      type={type}
+      className={`inline-flex items-center justify-center font-medium rounded-campo transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${VARIANTES[variant]} ${TAMANOS[size]} ${className}`}
+      disabled={disabled || cargando}
+      aria-busy={cargando || undefined}
       {...props}
     >
+      {cargando ? (
+        <LoaderCircle size={tamanoIcono} className="animate-spin" aria-hidden="true" />
+      ) : (
+        Icono && <Icono size={tamanoIcono} aria-hidden="true" />
+      )}
       {children}
     </button>
   );

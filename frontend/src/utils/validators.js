@@ -44,6 +44,9 @@ export function validatePhone(phone) {
 /** Largo mínimo de una contraseña (el mismo que valida el backend). */
 export const LARGO_MINIMO_CONTRASENA = 6;
 
+/** Requisito de la contraseña nueva, a la vista debajo del campo. */
+export const AYUDA_CONTRASENA = `Al menos ${LARGO_MINIMO_CONTRASENA} caracteres`;
+
 /**
  * Valida una contraseña nueva y su repetición.
  * @param {string} contrasena - Contraseña elegida

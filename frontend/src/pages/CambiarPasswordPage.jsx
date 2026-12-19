@@ -7,7 +7,7 @@ import { useAuth } from '../hooks/useAuth';
 import { rutaInicial, sesionDesdeRespuesta } from '../utils/session';
 import Alerta from '../components/common/Alerta';
 import { mensajeDeError } from '../utils/respuestas';
-import { validarContrasenaNueva } from '../utils/validators';
+import { AYUDA_CONTRASENA, validarContrasenaNueva } from '../utils/validators';
 
 /**
  * Página para cambiar la contraseña del usuario.
@@ -85,6 +85,7 @@ function CambiarPasswordPage({ obligatorio = false }) {
             label="Nueva contraseña"
             id="newPassword"
             type="password"
+            ayuda={AYUDA_CONTRASENA}
             value={form.newPassword}
             onChange={handleChange('newPassword')}
             required

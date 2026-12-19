@@ -7,7 +7,7 @@ import PantallaPublica from '../components/common/PantallaPublica';
 import { slugExplicito } from '../utils/prestamista';
 import Alerta from '../components/common/Alerta';
 import { mensajeDeError } from '../utils/respuestas';
-import { validarContrasenaNueva } from '../utils/validators';
+import { AYUDA_CONTRASENA, validarContrasenaNueva } from '../utils/validators';
 
 /**
  * Página de recuperación de contraseña.
@@ -90,13 +90,9 @@ function RecuperarPasswordPage() {
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Enviando...' : 'Enviar Código'}
           </Button>
-          <button
-            type="button"
-            onClick={() => navigate('/login')}
-            className="w-full text-sm text-primary-600 hover:underline"
-          >
+          <Button variant="texto" onClick={() => navigate('/login')} className="w-full">
             Volver al login
-          </button>
+          </Button>
         </form>
       )}
 
@@ -118,6 +114,7 @@ function RecuperarPasswordPage() {
           <Input
             label="Nueva contraseña"
             id="newPassword"
+            ayuda={AYUDA_CONTRASENA}
             type="password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
@@ -134,13 +131,9 @@ function RecuperarPasswordPage() {
           <Button type="submit" disabled={loading} className="w-full">
             {loading ? 'Restableciendo...' : 'Restablecer Contraseña'}
           </Button>
-          <button
-            type="button"
-            onClick={() => setStep(1)}
-            className="w-full text-sm text-texto-secundario hover:underline"
-          >
+          <Button variant="texto" onClick={() => setStep(1)} className="w-full">
             Volver a solicitar código
-          </button>
+          </Button>
         </form>
       )}
     </PantallaPublica>

@@ -25,14 +25,14 @@ const CONFIRMACIONES = {
     texto: (p) =>
       `¿Suspender a ${p.nombre}? Ninguno de sus usuarios (admin ni clientes) va a poder entrar y sus sesiones abiertas se cierran.`,
     boton: 'Suspender',
-    variante: 'danger',
+    variante: 'peligro',
     exito: (p) => `${p.nombre} quedó suspendido`,
   },
   reactivar: {
     titulo: 'Reactivar prestamista',
     texto: (p) => `¿Reactivar a ${p.nombre}? Sus usuarios vuelven a poder entrar.`,
     boton: 'Reactivar',
-    variante: 'primary',
+    variante: 'principal',
     exito: (p) => `${p.nombre} está activo de nuevo`,
   },
   reenviar: {
@@ -40,7 +40,7 @@ const CONFIRMACIONES = {
     texto: (p) =>
       `¿Enviarle al admin de ${p.nombre} una contraseña temporal nueva? La actual deja de funcionar y sus sesiones se cierran.`,
     boton: 'Reenviar',
-    variante: 'primary',
+    variante: 'principal',
     exito: (p) => `Le enviamos el acceso al admin de ${p.nombre}`,
   },
 };
@@ -119,33 +119,33 @@ function PrestamistasPage() {
         return p.ultimoAcceso ? formatDate(p.ultimoAcceso) : 'Nunca';
       case 'acciones':
         return (
-          <div className="flex gap-3 justify-end text-xs font-medium">
-            <button
-              className="text-texto-secundario hover:text-texto"
+          <div className="flex gap-1 justify-end">
+            <Button
+              variant="texto"
+              size="sm"
               onClick={() => setEdicion({ prestamista: p, nombre: p.nombre, enviando: false, error: '' })}
             >
               Editar
-            </button>
-            <button
-              className="text-texto-secundario hover:text-texto"
-              onClick={() => setConfirmacion({ accion: 'reenviar', prestamista: p })}
-            >
+            </Button>
+            <Button variant="texto" size="sm" onClick={() => setConfirmacion({ accion: 'reenviar', prestamista: p })}>
               Reenviar acceso
-            </button>
+            </Button>
             {p.estado === 'SUSPENDIDO' ? (
-              <button
-                className="text-primary-600 hover:text-primary-800"
+              <Button
+                variant="texto"
+                size="sm"
                 onClick={() => setConfirmacion({ accion: 'reactivar', prestamista: p })}
               >
                 Reactivar
-              </button>
+              </Button>
             ) : (
-              <button
-                className="text-red-600 hover:text-red-800"
+              <Button
+                variant="textoPeligro"
+                size="sm"
                 onClick={() => setConfirmacion({ accion: 'suspender', prestamista: p })}
               >
                 Suspender
-              </button>
+              </Button>
             )}
           </div>
         );
@@ -210,7 +210,7 @@ function PrestamistasPage() {
             />
             <p className="text-xs text-texto-secundario">El slug ({edicion.prestamista.slug}) no se puede cambiar.</p>
             <div className="flex gap-3 justify-end">
-              <Button type="button" variant="secondary" onClick={() => setEdicion(null)}>
+              <Button type="button" variant="secundario" onClick={() => setEdicion(null)}>
                 Cancelar
               </Button>
               <Button type="submit" disabled={edicion.enviando}>
@@ -231,7 +231,7 @@ function PrestamistasPage() {
             )}
             <p className="text-texto-secundario mb-6">{textos.texto(confirmacion.prestamista)}</p>
             <div className="flex gap-3 justify-end">
-              <Button variant="secondary" onClick={() => setConfirmacion(null)}>
+              <Button variant="secundario" onClick={() => setConfirmacion(null)}>
                 Cancelar
               </Button>
               <Button variant={textos.variante} disabled={confirmacion.enviando} onClick={handleConfirmacion}>

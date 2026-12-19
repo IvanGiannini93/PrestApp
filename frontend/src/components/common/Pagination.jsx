@@ -16,11 +16,11 @@ function Pagination({ currentPage, totalPages, onPageChange }) {
         Página {currentPage + 1} de {totalPages}
       </p>
       <div className="flex gap-2">
-        <Button variant="secondary" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 0}>
+        <Button variant="secundario" onClick={() => onPageChange(currentPage - 1)} disabled={currentPage === 0}>
           Anterior
         </Button>
         <Button
-          variant="secondary"
+          variant="secundario"
           onClick={() => onPageChange(currentPage + 1)}
           disabled={currentPage >= totalPages - 1}
         >

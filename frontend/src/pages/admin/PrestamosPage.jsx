@@ -7,6 +7,7 @@ import Pagination from '../../components/common/Pagination';
 import Tabs from '../../components/common/Tabs';
 import Modal from '../../components/common/Modal';
 import Button from '../../components/common/Button';
+import Input from '../../components/common/Input';
 import { usePrestamos } from '../../hooks/usePrestamos';
 import { registrarPago, anularPago } from '../../api/pagoApi';
 import { cancelarPrestamo } from '../../api/prestamoApi';
@@ -14,7 +15,6 @@ import { getContadoresPrestamos } from '../../api/reporteApi';
 import Alerta from '../../components/common/Alerta';
 import { mensajeDeError } from '../../utils/respuestas';
 import { HandCoins, X } from 'lucide-react';
-import AccionCircular from '../../components/common/AccionCircular';
 
 /** Búsqueda inicial: sin filtros. */
 const BUSQUEDA_VACIA = { nombre: '', apellido: '', documento: '' };
@@ -158,11 +158,13 @@ function PrestamosPage() {
     <div>
       <div className="flex justify-between items-center mb-6">
         <h2 className="text-2xl font-bold text-texto">Préstamos</h2>
-        <AccionCircular
+        <Button
+          variant={showForm ? 'secundario' : 'principal'}
           icono={showForm ? X : HandCoins}
-          etiqueta={showForm ? 'Cancelar' : 'Nuevo Préstamo'}
           onClick={() => setShowForm(!showForm)}
-        />
+        >
+          {showForm ? 'Cancelar' : 'Nuevo Préstamo'}
+        </Button>
       </div>
 
       {error && (
@@ -181,13 +183,14 @@ function PrestamosPage() {
         <div className="fixed inset-0 z-50 flex items-center justify-center">
           <div className="fixed inset-0 bg-black/40 backdrop-blur-sm" onClick={() => setShowForm(false)}></div>
           <div className="relative bg-white rounded-2xl shadow-2xl p-8 w-full max-w-lg mx-4 max-h-[90vh] overflow-y-auto">
-            <button
+            <Button
+              variant="texto"
+              size="sm"
+              icono={X}
               onClick={() => setShowForm(false)}
-              className="absolute top-4 right-4 text-texto-secundario hover:text-texto-secundario"
               aria-label="Cerrar"
-            >
-              <X size={24} aria-hidden="true" />
-            </button>
+              className="absolute top-3 right-3"
+            />
             <h3 className="text-lg font-semibold text-texto mb-6">Crear Préstamo</h3>
             <PrestamoForm onSubmit={handleCrear} loading={loading} />
           </div>
@@ -197,26 +200,23 @@ function PrestamosPage() {
       {/* Búsqueda + Tabs */}
       <div className="mb-4 space-y-3">
         <div className="grid grid-cols-3 gap-3">
-          <input
-            type="text"
+          <Input
             value={search.nombre}
             onChange={(e) => setSearch({ ...search, nombre: e.target.value })}
             placeholder="Nombre"
-            className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            aria-label="Buscar por nombre"
           />
-          <input
-            type="text"
+          <Input
             value={search.apellido}
             onChange={(e) => setSearch({ ...search, apellido: e.target.value })}
             placeholder="Apellido"
-            className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            aria-label="Buscar por apellido"
           />
-          <input
-            type="text"
+          <Input
             value={search.documento}
             onChange={(e) => setSearch({ ...search, documento: e.target.value })}
             placeholder="Documento"
-            className="px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent"
+            aria-label="Buscar por documento"
           />
         </div>
         <Tabs tabs={TABS} activeTab={activeTab} onChange={handleTabChange} counters={counters} />
@@ -234,10 +234,10 @@ function PrestamosPage() {
           Las cuotas pendientes se marcarán como canceladas. Esta acción no se puede deshacer.
         </p>
         <div className="flex gap-3 justify-end">
-          <Button variant="secondary" onClick={() => setCancelId(null)}>
+          <Button variant="secundario" onClick={() => setCancelId(null)}>
             Volver
           </Button>
-          <Button variant="danger" onClick={confirmarCancelacion}>
+          <Button variant="peligro" onClick={confirmarCancelacion}>
             Confirmar Cancelación
           </Button>
         </div>
