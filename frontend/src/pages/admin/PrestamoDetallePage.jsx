@@ -22,7 +22,6 @@ function PrestamoDetallePage() {
   const { datos: prestamo, cargando, error, recargar } = useCarga(cargar, 'No se pudo cargar el préstamo');
 
   // Los errores de anular los muestra el modal de PrestamoDetail: acá no se capturan.
-
   const handleAnular = async (pagoId, motivo) => {
     await anularPago(pagoId, motivo);
     avisar('Anulaste el pago: la cuota vuelve a quedar impaga');

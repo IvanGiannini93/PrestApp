@@ -63,7 +63,6 @@ export default [
       'src/pages/LoginPage.jsx',
       'src/pages/admin/ClientesPage.jsx',
       'src/pages/admin/ConfiguracionPage.jsx',
-      'src/pages/admin/DashboardPage.jsx',
       'src/pages/admin/PrestamosPage.jsx',
       'src/pages/admin/ReportesPage.jsx',
       'src/pages/plataforma/PrestamistasPage.jsx',

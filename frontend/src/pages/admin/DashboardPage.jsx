@@ -1,129 +1,228 @@
+import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { CalendarCheck, ChartColumn, HandCoins, UserPlus } from 'lucide-react';
+import { CalendarCheck, ChevronDown, HandCoins, UserPlus } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useAvisos } from '../../hooks/useAvisos';
 import { useCarga } from '../../hooks/useCarga';
-import { getProximasCuotas, getReporteCobranza } from '../../api/reporteApi';
-import { formatCurrency, formatDate } from '../../utils/formatters';
-import StatusBadge from '../../components/common/StatusBadge';
+import { getProximasCuotas } from '../../api/reporteApi';
+import { getPrestamoDeCuota, getPrestamosEnMora } from '../../api/prestamoApi';
+import { diasHasta, enlaceWhatsApp, formatCurrency, formatFechaLarga } from '../../utils/formatters';
+import { mensajeDeError } from '../../utils/respuestas';
 import Button from '../../components/common/Button';
-import Table from '../../components/common/Table';
 import Contenido from '../../components/common/Contenido';
 import Esqueleto from '../../components/common/Esqueleto';
 import EstadoVacio from '../../components/common/EstadoVacio';
+import CuotaACobrar from '../../components/admin/CuotaACobrar';
+import CobrarCuotaModal from '../../components/admin/CobrarCuotaModal';
 
-const cargarReporte = () => getReporteCobranza().then((res) => res.data.data);
-const cargarProximas = () => getProximasCuotas(5).then((res) => res.data.data || []);
+/** Días hacia adelante que muestra «Próximos días». */
+const DIAS_PROXIMOS = 7;
 
-const METRICAS = [
-  { titulo: 'Cobrado', monto: 'montoPagadas', cantidad: 'cantidadPagadas', color: 'text-exito' },
-  { titulo: 'Pendiente', monto: 'montoPendientes', cantidad: 'cantidadPendientes', color: 'text-aviso' },
-  { titulo: 'Vencido', monto: 'montoVencidas', cantidad: 'cantidadVencidas', color: 'text-error' },
-];
-
-const COLUMNAS_CUOTAS = [
-  { key: 'clienteNombre', label: 'Cliente' },
-  { key: 'cuota', label: 'Cuota' },
-  { key: 'monto', label: 'Monto' },
-  { key: 'fechaVencimiento', label: 'Vencimiento' },
-  { key: 'estado', label: 'Estado' },
-];
-
-/** Celdas de la tabla de próximas cuotas. */
-const celdaCuota = (cuota, columna) => {
-  switch (columna) {
-    case 'cuota':
-      return `#${cuota.numeroCuota} de ${cuota.totalCuotas}`;
-    case 'monto':
-      return <span className="font-semibold">{formatCurrency(cuota.monto)}</span>;
-    case 'fechaVencimiento':
-      return formatDate(cuota.fechaVencimiento);
-    case 'estado':
-      return <StatusBadge status={cuota.estado} fechaVencimiento={cuota.fechaVencimiento} />;
-    default:
-      return cuota[columna];
-  }
-};
+/** Cuotas que vencen desde hoy y préstamos en mora (con sus cuotas). */
+const cargarCobros = () =>
+  Promise.all([getProximasCuotas(50).then((res) => res.data.data || []), getPrestamosEnMora()]).then(
+    ([proximas, enMora]) => ({ proximas, enMora })
+  );
 
 /**
- * Dashboard principal del administrador.
+ * Una entrada de «Atrasadas» por préstamo en mora: total atrasado, días de la más vieja y la cuota a cobrar primero.
+ * @param {Object} prestamo - Préstamo en mora con cuotas y `clienteTelefono`
+ * @returns {Object|null} Datos de la fila, o `null` si ya no tiene cuotas en mora
+ */
+function atrasoDe(prestamo) {
+  // Las fechas yyyy-MM-dd se ordenan bien como texto.
+  const cuotas = prestamo.cuotas
+    .filter((c) => c.estado === 'EN_MORA')
+    .sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento));
+  if (cuotas.length === 0) return null;
+  const total = cuotas.reduce((suma, c) => suma + Number(c.monto), 0);
+  const dias = -diasHasta(cuotas[0].fechaVencimiento);
+  const cuales = cuotas.length === 1 ? `la cuota ${cuotas[0].numeroCuota}` : `${cuotas.length} cuotas`;
+  return {
+    prestamo,
+    cuota: cuotas[0],
+    total,
+    detalle: `${cuotas.length === 1 ? `Cuota ${cuotas[0].numeroCuota}` : `${cuotas.length} cuotas`} · ${dias} ${dias === 1 ? 'día' : 'días'} de atraso`,
+    whatsapp: enlaceWhatsApp(
+      prestamo.clienteTelefono,
+      `Hola ${prestamo.clienteNombre}, te escribo por ${cuales} de tu préstamo, que está atrasada. En total son ${formatCurrency(total)}.`
+    ),
+  };
+}
+
+/**
+ * Bloque de Inicio con título, cantidad y total.
+ * @param {Object} props
+ * @param {string} props.titulo - Título de la sección
+ * @param {number} props.cantidad - Filas
+ * @param {number} [props.total] - Suma de montos
+ * @param {string} props.vacio - Texto si no hay filas
+ * @param {React.ReactNode} props.children - Filas (`CuotaACobrar`)
+ */
+function Seccion({ titulo, cantidad, total, vacio, children }) {
+  return (
+    <section className="bg-superficie border border-borde rounded-tarjeta">
+      <div className="flex items-baseline justify-between gap-3 px-5 pt-4 pb-2">
+        <h2 className="text-minimo uppercase tracking-wider text-texto-secundario">
+          {titulo} ({cantidad})
+        </h2>
+        {cantidad > 0 && total !== undefined && (
+          <p className="text-apoyo font-semibold text-texto">{formatCurrency(total)}</p>
+        )}
+      </div>
+      {cantidad > 0 ? (
+        <ul className="divide-y divide-borde">{children}</ul>
+      ) : (
+        <p className="px-5 pb-4 text-apoyo text-texto-secundario">{vacio}</p>
+      )}
+    </section>
+  );
+}
+
+/**
+ * Inicio del admin: cuánto hay para cobrar hoy, las atrasadas (con WhatsApp), las de hoy y las de los próximos días,
+ * cada una con «Cobrar», que abre el cobro sin salir de la pantalla.
  */
 function DashboardPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
-  const reporte = useCarga(cargarReporte, 'No se pudo cargar el resumen de cobranza');
-  const proximas = useCarga(cargarProximas, 'No se pudieron cargar las próximas cuotas');
+  const { avisar } = useAvisos();
+  const { datos, cargando, error, recargar } = useCarga(cargarCobros, 'No se pudieron cargar los cobros');
+  const [cobro, setCobro] = useState(null);
+  const [buscando, setBuscando] = useState(null);
 
-  const hoy = new Date();
-  const opcionesFecha = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-  const fechaFormateada = hoy.toLocaleDateString('es-AR', opcionesFecha);
+  const atrasadas = (datos?.enMora || []).map(atrasoDe).filter(Boolean);
+  const proximas = datos?.proximas || [];
+  const hoy = proximas.filter((c) => diasHasta(c.fechaVencimiento) === 0);
+  const proximosDias = proximas.filter((c) => {
+    const dias = diasHasta(c.fechaVencimiento);
+    return dias > 0 && dias <= DIAS_PROXIMOS;
+  });
+  const sumar = (filas) => filas.reduce((suma, c) => suma + Number(c.monto), 0);
+
+  /** Las próximas cuotas no traen su préstamo: se busca antes de abrir el cobro. */
+  const cobrarProxima = async (proxima) => {
+    setBuscando(proxima.cuotaId);
+    try {
+      const prestamo = await getPrestamoDeCuota(proxima.cuotaId, proxima.clienteDocumento);
+      if (!prestamo) {
+        avisar('No se encontró el préstamo de esa cuota. Actualizá la página.', { tipo: 'error' });
+        return;
+      }
+      setCobro({ prestamo, cuota: prestamo.cuotas.find((c) => c.id === proxima.cuotaId) });
+    } catch (err) {
+      avisar(mensajeDeError(err, 'No se pudo abrir el cobro'), { tipo: 'error' });
+    } finally {
+      setBuscando(null);
+    }
+  };
+
+  const filaProxima = (c, detalle) => (
+    <CuotaACobrar
+      key={c.cuotaId}
+      cliente={c.clienteNombre}
+      monto={c.monto}
+      detalle={detalle}
+      onCobrar={() => cobrarProxima(c)}
+      buscando={buscando === c.cuotaId}
+    />
+  );
 
   return (
-    <div>
-      {/* Header con saludo */}
-      <div className="bg-gradient-to-r from-primary-700 to-primary-600 rounded-xl p-6 mb-6 text-white">
-        <h2 className="text-xl font-bold">Hola, {user?.displayName || user?.username}</h2>
-        <p className="text-primary-200 text-sm mt-1 capitalize">{fechaFormateada}</p>
-      </div>
-
-      {/* Atajos */}
-      <div className="flex flex-wrap justify-center gap-3 mb-6">
-        <Button variant="secundario" icono={UserPlus} onClick={() => navigate('/admin/clientes?nuevo=true')}>
-          Nuevo Cliente
-        </Button>
-        <Button variant="secundario" icono={HandCoins} onClick={() => navigate('/admin/prestamos?nuevo=true')}>
-          Nuevo Préstamo
-        </Button>
-        <Button variant="secundario" icono={ChartColumn} onClick={() => navigate('/admin/reportes')}>
-          Reportes
-        </Button>
-      </div>
-
-      {/* Métricas rápidas */}
-      <section className="mb-6" aria-label="Resumen de cobranza">
-        <Contenido
-          cargando={reporte.cargando}
-          error={reporte.error}
-          onReintentar={reporte.recargar}
-          esqueleto={<Esqueleto filas={3} alto="h-24" className="grid grid-cols-1 md:grid-cols-3 gap-4" />}
-        >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            {METRICAS.map(({ titulo, monto, cantidad, color }) => (
-              <div key={titulo} className="bg-superficie rounded-tarjeta border border-borde p-4">
-                <p className="text-minimo text-texto-secundario uppercase tracking-wide">{titulo}</p>
-                <p className={`text-xl font-bold mt-1 ${color}`}>{formatCurrency(reporte.datos?.[monto])}</p>
-                <p className="text-minimo text-texto-secundario mt-1">{reporte.datos?.[cantidad]} cuotas</p>
-              </div>
-            ))}
-          </div>
-        </Contenido>
-      </section>
-
-      {/* Próximas cuotas */}
-      <section className="bg-superficie rounded-tarjeta border border-borde overflow-hidden">
-        <div className="px-6 py-4 border-b border-borde">
-          <h3 className="text-apoyo font-semibold text-texto uppercase tracking-wide">Próximas cuotas a cobrar</h3>
+    <div className="max-w-5xl space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-titulo text-texto">Hola, {user?.displayName || user?.username}</h1>
+        {/* En celular, el (+) de la barra inferior hace lo mismo. */}
+        <div className="hidden lg:flex gap-2">
+          <Button variant="secundario" icono={UserPlus} onClick={() => navigate('/admin/clientes?nuevo=true')}>
+            Nuevo cliente
+          </Button>
+          <Button icono={HandCoins} onClick={() => navigate('/admin/prestamos?nuevo=true')}>
+            Nuevo préstamo
+          </Button>
         </div>
-        <Contenido
-          cargando={proximas.cargando}
-          error={proximas.error}
-          onReintentar={proximas.recargar}
-          vacio={proximas.datos?.length === 0}
-          estadoVacio={
-            <EstadoVacio
-              icono={CalendarCheck}
-              titulo="No hay cuotas por cobrar en los próximos días"
-              texto="Cuando crees un préstamo, sus cuotas van a aparecer acá."
-            />
-          }
-          esqueleto={<Esqueleto filas={5} className="p-4 space-y-3" />}
-        >
-          <Table
-            columns={COLUMNAS_CUOTAS}
-            data={(proximas.datos || []).map((c) => ({ ...c, id: c.cuotaId }))}
-            renderCell={celdaCuota}
+      </div>
+
+      <Contenido
+        cargando={cargando}
+        error={error}
+        onReintentar={recargar}
+        vacio={datos && atrasadas.length === 0 && proximas.length === 0}
+        estadoVacio={
+          <EstadoVacio
+            icono={CalendarCheck}
+            titulo="No hay cuotas por cobrar"
+            texto="Cuando des un préstamo, sus cuotas van a aparecer acá el día que vencen."
           />
-        </Contenido>
-      </section>
+        }
+        esqueleto={<Esqueleto filas={3} alto="h-32" />}
+      >
+        <div className="space-y-4">
+          <section
+            aria-label="Para cobrar hoy"
+            className="flex items-baseline justify-between gap-3 bg-superficie border border-borde rounded-tarjeta px-5 py-4"
+          >
+            <p className="text-cuerpo text-texto">Para cobrar hoy</p>
+            <p className="text-monto text-texto">{formatCurrency(sumar(hoy))}</p>
+          </section>
+
+          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+            <Seccion
+              titulo="Atrasadas"
+              cantidad={atrasadas.length}
+              total={atrasadas.reduce((suma, a) => suma + a.total, 0)}
+              vacio="Nadie está atrasado."
+            >
+              {atrasadas.map((a) => (
+                <CuotaACobrar
+                  key={a.prestamo.id}
+                  cliente={`${a.prestamo.clienteNombre} ${a.prestamo.clienteApellido ?? ''}`.trim()}
+                  monto={a.total}
+                  detalle={a.detalle}
+                  onCobrar={() => setCobro({ prestamo: a.prestamo, cuota: a.cuota })}
+                  whatsapp={a.whatsapp}
+                />
+              ))}
+            </Seccion>
+
+            <Seccion titulo="Hoy" cantidad={hoy.length} total={sumar(hoy)} vacio="No vence ninguna cuota hoy.">
+              {hoy.map((c) => filaProxima(c, `Cuota ${c.numeroCuota} de ${c.totalCuotas}`))}
+            </Seccion>
+          </div>
+
+          {proximosDias.length > 0 && (
+            <details className="group bg-superficie border border-borde rounded-tarjeta">
+              <summary className="flex items-center justify-between gap-3 px-5 min-h-14 cursor-pointer list-none">
+                <span className="text-minimo uppercase tracking-wider text-texto-secundario">
+                  Próximos {DIAS_PROXIMOS} días ({proximosDias.length})
+                </span>
+                <span className="flex items-center gap-2 text-apoyo font-semibold text-texto">
+                  {formatCurrency(sumar(proximosDias))}
+                  <ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+                </span>
+              </summary>
+              <ul className="divide-y divide-borde border-t border-borde">
+                {proximosDias.map((c) =>
+                  filaProxima(c, `${formatFechaLarga(c.fechaVencimiento)} · cuota ${c.numeroCuota} de ${c.totalCuotas}`)
+                )}
+              </ul>
+            </details>
+          )}
+        </div>
+      </Contenido>
+
+      {cobro && (
+        <CobrarCuotaModal
+          cuota={cobro.cuota}
+          prestamo={cobro.prestamo}
+          onClose={() => setCobro(null)}
+          onCobrado={() => {
+            setCobro(null);
+            recargar();
+          }}
+          enlazarPrestamo
+        />
+      )}
     </div>
   );
 }

@@ -62,6 +62,20 @@ export function cuantoFalta(dateString) {
 }
 
 /**
+ * Enlace para escribirle por WhatsApp a un teléfono argentino, con un mensaje ya escrito.
+ * @param {string} telefono - Como lo cargó el prestamista (con o sin 54, espacios o guiones)
+ * @param {string} texto - Mensaje inicial
+ * @returns {string|null} URL de wa.me, o `null` si no hay teléfono
+ */
+export function enlaceWhatsApp(telefono, texto) {
+  let numero = (telefono || '').replace(/\D/g, '');
+  if (!numero) return null;
+  // Sin código de país se asume Argentina (54) con el 9 de celulares.
+  if (!numero.startsWith('54')) numero = `549${numero.replace(/^0/, '')}`;
+  return `https://wa.me/${numero}?text=${encodeURIComponent(texto)}`;
+}
+
+/**
  * Formatea un porcentaje.
  * @param {number} value - Valor del porcentaje
  * @returns {string} Porcentaje formateado
