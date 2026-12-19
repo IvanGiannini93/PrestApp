@@ -23,6 +23,7 @@ const TAMANOS = {
  * @param {import('lucide-react').LucideIcon} props.icono - Ícono de Lucide antes del texto (opcional)
  * @param {boolean} props.cargando - Muestra un indicador, deshabilita el botón y marca `aria-busy`
  * @param {boolean} props.disabled - Estado deshabilitado
+ * @param {string} [props.href] - Si viene, es un enlace (`<a>`) con el aspecto de un botón
  * @param {string} props.className - Clases adicionales
  * @param {React.ReactNode} props.children - Contenido del botón
  */
@@ -38,20 +39,27 @@ function Button({
   ...props
 }) {
   const tamanoIcono = size === 'sm' ? 16 : 20;
-  return (
-    <button
-      type={type}
-      className={`inline-flex items-center justify-center font-medium rounded-campo transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${VARIANTES[variant]} ${TAMANOS[size]} ${className}`}
-      disabled={disabled || cargando}
-      aria-busy={cargando || undefined}
-      {...props}
-    >
+  const clases = `inline-flex items-center justify-center font-medium rounded-campo transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${VARIANTES[variant]} ${TAMANOS[size]} ${className}`;
+  const contenido = (
+    <>
       {cargando ? (
         <LoaderCircle size={tamanoIcono} className="animate-spin" aria-hidden="true" />
       ) : (
         Icono && <Icono size={tamanoIcono} aria-hidden="true" />
       )}
       {children}
+    </>
+  );
+  if (props.href) {
+    return (
+      <a className={clases} {...props}>
+        {contenido}
+      </a>
+    );
+  }
+  return (
+    <button type={type} className={clases} disabled={disabled || cargando} aria-busy={cargando || undefined} {...props}>
+      {contenido}
     </button>
   );
 }

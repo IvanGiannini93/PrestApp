@@ -35,7 +35,9 @@ function CobrarCuotaModal({ cuota, prestamo, onClose, onCobrado, enlazarPrestamo
 
   const cliente = `${prestamo.clienteNombre} ${prestamo.clienteApellido ?? ''}`.trim();
   const anterioresImpagas = cuota
-    ? (prestamo.cuotas || []).filter((c) => c.estado !== 'PAGADA' && c.numeroCuota < cuota.numeroCuota)
+    ? (prestamo.cuotas || []).filter(
+        (c) => (c.estado === 'PENDIENTE' || c.estado === 'EN_MORA') && c.numeroCuota < cuota.numeroCuota
+      )
     : [];
 
   const cobrar = async () => {
