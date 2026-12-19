@@ -10,7 +10,7 @@ import { formatCurrency } from '../../utils/formatters';
  */
 function PrestamoList({ prestamos, onSelect, onCancelar }) {
   if (!prestamos || prestamos.length === 0) {
-    return <div className="text-center py-8 text-gray-500">No hay préstamos en esta categoría</div>;
+    return <div className="text-center py-8 text-texto-secundario">No hay préstamos en esta categoría</div>;
   }
 
   return (
@@ -18,11 +18,11 @@ function PrestamoList({ prestamos, onSelect, onCancelar }) {
       <table className="min-w-full divide-y divide-gray-200">
         <thead className="bg-gray-50">
           <tr>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cliente</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Monto</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cuotas</th>
-            <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Estado</th>
-            <th className="px-6 py-3 text-center text-xs font-medium text-gray-500 uppercase">Acciones</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cliente</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Monto</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cuotas</th>
+            <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Estado</th>
+            <th className="px-6 py-3 text-center text-xs font-medium text-texto-secundario uppercase">Acciones</th>
           </tr>
         </thead>
         <tbody className="bg-white divide-y divide-gray-200">
@@ -30,11 +30,11 @@ function PrestamoList({ prestamos, onSelect, onCancelar }) {
             const canCancel = prestamo.estado !== 'COMPLETADO' && prestamo.estado !== 'CANCELADO';
             return (
               <tr key={prestamo.id} className="hover:bg-gray-50">
-                <td className="px-6 py-4 text-sm font-medium text-gray-900">
+                <td className="px-6 py-4 text-sm font-medium text-texto">
                   {prestamo.clienteNombre} {prestamo.clienteApellido}
                 </td>
-                <td className="px-6 py-4 text-sm text-gray-900">{formatCurrency(prestamo.monto)}</td>
-                <td className="px-6 py-4 text-sm text-gray-500">
+                <td className="px-6 py-4 text-sm text-texto">{formatCurrency(prestamo.monto)}</td>
+                <td className="px-6 py-4 text-sm text-texto-secundario">
                   {prestamo.cuotasPagadas}/{prestamo.totalCuotas}
                 </td>
                 <td className="px-6 py-4">
@@ -63,7 +63,7 @@ function PrestamoList({ prestamos, onSelect, onCancelar }) {
                           />
                         </svg>
                       </div>
-                      <span className="text-xs text-gray-500">Detalle</span>
+                      <span className="text-xs text-texto-secundario">Detalle</span>
                     </button>
 
                     {canCancel && onCancelar && (
@@ -85,7 +85,7 @@ function PrestamoList({ prestamos, onSelect, onCancelar }) {
                             />
                           </svg>
                         </div>
-                        <span className="text-xs text-gray-500">Cancelar</span>
+                        <span className="text-xs text-texto-secundario">Cancelar</span>
                       </button>
                     )}
                   </div>

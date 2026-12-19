@@ -79,31 +79,31 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
       <div className="bg-white rounded-lg shadow p-6 mb-6">
         <div className="flex justify-between items-start">
           <div>
-            <h3 className="text-xl font-bold text-gray-800">{prestamo.clienteNombre}</h3>
-            <p className="text-gray-500">Préstamo #{prestamo.id}</p>
+            <h3 className="text-xl font-bold text-texto">{prestamo.clienteNombre}</h3>
+            <p className="text-texto-secundario">Préstamo #{prestamo.id}</p>
           </div>
           <StatusBadge status={prestamo.estado} />
         </div>
 
         <div className="grid grid-cols-3 md:grid-cols-5 gap-4 mt-4">
           <div>
-            <p className="text-sm text-gray-500">Monto</p>
+            <p className="text-sm text-texto-secundario">Monto</p>
             <p className="font-semibold">{formatCurrency(prestamo.monto)}</p>
           </div>
           <div>
-            <p className="text-sm text-gray-500">Saldo Restante</p>
+            <p className="text-sm text-texto-secundario">Saldo Restante</p>
             <p className="font-semibold">{formatCurrency(prestamo.saldoRestante)}</p>
           </div>
           <div>
-            <p className="text-sm text-gray-500">Tasa</p>
+            <p className="text-sm text-texto-secundario">Tasa</p>
             <p className="font-semibold">{prestamo.tasaInteres}%</p>
           </div>
           <div>
-            <p className="text-sm text-gray-500">Primer cobro</p>
+            <p className="text-sm text-texto-secundario">Primer cobro</p>
             <p className="font-semibold">{formatDate(prestamo.fechaInicio)}</p>
           </div>
           <div>
-            <p className="text-sm text-gray-500">Creado</p>
+            <p className="text-sm text-texto-secundario">Creado</p>
             <p className="font-semibold">{formatDate(prestamo.createdAt)}</p>
           </div>
         </div>
@@ -111,7 +111,7 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
         <div className="mt-4 flex gap-4 text-sm">
           <span className="text-green-600">Pagadas: {prestamo.cuotasPagadas}</span>
           <span className="text-yellow-600">Pendientes: {prestamo.cuotasPendientes}</span>
-          <span className="text-gray-600">Total: {prestamo.totalCuotas}</span>
+          <span className="text-texto-secundario">Total: {prestamo.totalCuotas}</span>
         </div>
       </div>
 
@@ -137,10 +137,10 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
 
       {/* Modal de pago */}
       <Modal isOpen={!!cuotaAPagar} onClose={cerrarModales} title={`Pagar cuota #${cuotaAPagar?.numeroCuota ?? ''}`}>
-        <p className="text-gray-600 mb-4">
+        <p className="text-texto-secundario mb-4">
           Monto: <span className="font-semibold">{formatCurrency(cuotaAPagar?.monto)}</span>
         </p>
-        <label htmlFor="medioPago" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="medioPago" className="block text-sm font-medium text-texto mb-1">
           Medio de pago
         </label>
         <select
@@ -172,10 +172,10 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
         onClose={cerrarModales}
         title={`Anular pago de la cuota #${pagoAAnular?.numeroCuota ?? ''}`}
       >
-        <p className="text-sm text-gray-500 mb-4">
+        <p className="text-sm text-texto-secundario mb-4">
           La cuota vuelve a quedar pendiente (o en mora, si ya venció) y el monto vuelve al saldo del préstamo.
         </p>
-        <label htmlFor="motivo" className="block text-sm font-medium text-gray-700 mb-1">
+        <label htmlFor="motivo" className="block text-sm font-medium text-texto mb-1">
           Motivo
         </label>
         <textarea
@@ -203,8 +203,8 @@ function PrestamoDetail({ prestamo, onPagar, onAnular, onCancelar, onBack }) {
 
       {/* Modal de confirmación de cancelación */}
       <Modal isOpen={showCancelModal} onClose={() => setShowCancelModal(false)} title="Cancelar Préstamo">
-        <p className="text-gray-600 mb-2">¿Estás seguro que querés cancelar este préstamo?</p>
-        <p className="text-sm text-gray-500 mb-6">
+        <p className="text-texto-secundario mb-2">¿Estás seguro que querés cancelar este préstamo?</p>
+        <p className="text-sm text-texto-secundario mb-6">
           Las cuotas pendientes se marcarán como canceladas. Esta acción no se puede deshacer.
         </p>
         <div className="flex gap-3 justify-end">

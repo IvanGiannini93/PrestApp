@@ -71,7 +71,7 @@ function ConfiguracionPage() {
   };
 
   if (loading && !form) {
-    return <p className="text-gray-500">Cargando...</p>;
+    return <p className="text-texto-secundario">Cargando...</p>;
   }
   if (error && !form) {
     return <Alerta tipo="error">{error}</Alerta>;
@@ -82,7 +82,7 @@ function ConfiguracionPage() {
 
   return (
     <div className="max-w-3xl">
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Configuración</h2>
+      <h2 className="text-2xl font-bold text-texto mb-6">Configuración</h2>
 
       {mensaje.texto && (
         <Alerta tipo={mensaje.tipo === 'ok' ? 'exito' : 'error'} className="mb-4">
@@ -92,7 +92,7 @@ function ConfiguracionPage() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-          <h3 className="font-semibold text-gray-700">Reglas de préstamo</h3>
+          <h3 className="font-semibold text-texto">Reglas de préstamo</h3>
           <div className="grid grid-cols-2 gap-4">
             <Input
               label="Monto mínimo ($)"
@@ -163,7 +163,7 @@ function ConfiguracionPage() {
         </section>
 
         <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-          <h3 className="font-semibold text-gray-700">Zona horaria</h3>
+          <h3 className="font-semibold text-texto">Zona horaria</h3>
           <div>
             <Input
               label="Zona (define el «hoy» de vencimientos, mora y recordatorios)"
@@ -181,7 +181,7 @@ function ConfiguracionPage() {
         </section>
 
         <section className="bg-white rounded-xl shadow-sm border border-gray-100 p-6 space-y-4">
-          <h3 className="font-semibold text-gray-700">Mails</h3>
+          <h3 className="font-semibold text-texto">Mails</h3>
           <Input
             label="Nombre visible (remitente, asunto y encabezado)"
             value={form.nombreVisible}
@@ -190,7 +190,7 @@ function ConfiguracionPage() {
             required
           />
           <div>
-            <label htmlFor="firmaMails" className="block text-sm font-medium text-gray-700 mb-1">
+            <label htmlFor="firmaMails" className="block text-sm font-medium text-texto mb-1">
               Firma de los mails
             </label>
             <textarea

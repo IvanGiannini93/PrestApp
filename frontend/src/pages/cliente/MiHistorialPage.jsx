@@ -40,11 +40,11 @@ function MiHistorialPage() {
     fetchHistorial();
   }, [activeTab]);
 
-  if (loading) return <p className="text-gray-500 p-4">Cargando...</p>;
+  if (loading) return <p className="text-texto-secundario p-4">Cargando...</p>;
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-800 mb-4">Mis Préstamos</h2>
+      <h2 className="text-2xl font-bold text-texto mb-4">Mis Préstamos</h2>
       <div className="mb-4">
         <Tabs tabs={TABS} activeTab={activeTab} onChange={setActiveTab} />
       </div>

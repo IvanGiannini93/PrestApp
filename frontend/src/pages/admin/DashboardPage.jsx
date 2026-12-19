@@ -51,7 +51,7 @@ function DashboardPage() {
               />
             </svg>
           </div>
-          <span className="text-xs text-gray-600 font-medium">Nuevo Cliente</span>
+          <span className="text-xs text-texto-secundario font-medium">Nuevo Cliente</span>
         </button>
 
         <button
@@ -68,7 +68,7 @@ function DashboardPage() {
               />
             </svg>
           </div>
-          <span className="text-xs text-gray-600 font-medium">Nuevo Préstamo</span>
+          <span className="text-xs text-texto-secundario font-medium">Nuevo Préstamo</span>
         </button>
 
         <button onClick={() => navigate('/admin/reportes')} className="flex flex-col items-center gap-2 group">
@@ -82,7 +82,7 @@ function DashboardPage() {
               />
             </svg>
           </div>
-          <span className="text-xs text-gray-600 font-medium">Reportes</span>
+          <span className="text-xs text-texto-secundario font-medium">Reportes</span>
         </button>
       </div>
 
@@ -90,19 +90,19 @@ function DashboardPage() {
       {reporte && (
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
           <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Cobrado</p>
+            <p className="text-xs text-texto-secundario uppercase tracking-wide">Cobrado</p>
             <p className="text-xl font-bold text-green-600 mt-1">{formatCurrency(reporte.montoPagadas)}</p>
-            <p className="text-xs text-gray-400 mt-1">{reporte.cantidadPagadas} cuotas</p>
+            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadPagadas} cuotas</p>
           </div>
           <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Pendiente</p>
+            <p className="text-xs text-texto-secundario uppercase tracking-wide">Pendiente</p>
             <p className="text-xl font-bold text-yellow-600 mt-1">{formatCurrency(reporte.montoPendientes)}</p>
-            <p className="text-xs text-gray-400 mt-1">{reporte.cantidadPendientes} cuotas</p>
+            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadPendientes} cuotas</p>
           </div>
           <div className="bg-white rounded-xl border border-gray-100 p-4 shadow-sm">
-            <p className="text-xs text-gray-500 uppercase tracking-wide">Vencido</p>
+            <p className="text-xs text-texto-secundario uppercase tracking-wide">Vencido</p>
             <p className="text-xl font-bold text-red-600 mt-1">{formatCurrency(reporte.montoVencidas)}</p>
-            <p className="text-xs text-gray-400 mt-1">{reporte.cantidadVencidas} cuotas</p>
+            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadVencidas} cuotas</p>
           </div>
         </div>
       )}
@@ -110,31 +110,33 @@ function DashboardPage() {
       {/* Próximas cuotas */}
       <div className="bg-white rounded-xl border border-gray-100 shadow-sm">
         <div className="px-6 py-4 border-b border-gray-100">
-          <h3 className="text-sm font-semibold text-gray-700 uppercase tracking-wide">Próximas cuotas a cobrar</h3>
+          <h3 className="text-sm font-semibold text-texto uppercase tracking-wide">Próximas cuotas a cobrar</h3>
         </div>
         {proximasCuotas.length === 0 ? (
-          <div className="p-6 text-center text-gray-400 text-sm">No hay cuotas próximas a vencer</div>
+          <div className="p-6 text-center text-texto-secundario text-sm">No hay cuotas próximas a vencer</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="min-w-full divide-y divide-gray-100">
               <thead className="bg-gray-50/50">
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Cliente</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Cuota</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Monto</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Vencimiento</th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-400 uppercase">Estado</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cliente</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Cuota</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Monto</th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">
+                    Vencimiento
+                  </th>
+                  <th className="px-6 py-3 text-left text-xs font-medium text-texto-secundario uppercase">Estado</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-50">
                 {proximasCuotas.map((cuota) => (
                   <tr key={cuota.cuotaId} className="hover:bg-gray-50/50">
-                    <td className="px-6 py-3.5 text-sm font-medium text-gray-800">{cuota.clienteNombre}</td>
-                    <td className="px-6 py-3.5 text-sm text-gray-500">
+                    <td className="px-6 py-3.5 text-sm font-medium text-texto">{cuota.clienteNombre}</td>
+                    <td className="px-6 py-3.5 text-sm text-texto-secundario">
                       #{cuota.numeroCuota} de {cuota.totalCuotas}
                     </td>
-                    <td className="px-6 py-3.5 text-sm font-semibold text-gray-800">{formatCurrency(cuota.monto)}</td>
-                    <td className="px-6 py-3.5 text-sm text-gray-500">{formatDate(cuota.fechaVencimiento)}</td>
+                    <td className="px-6 py-3.5 text-sm font-semibold text-texto">{formatCurrency(cuota.monto)}</td>
+                    <td className="px-6 py-3.5 text-sm text-texto-secundario">{formatDate(cuota.fechaVencimiento)}</td>
                     <td className="px-6 py-3.5">
                       <StatusBadge status={cuota.estado} />
                     </td>

@@ -9,7 +9,7 @@ function CuotasPendientes({ cuotas }) {
   if (!cuotas || cuotas.length === 0) {
     return (
       <div className="text-center py-8 bg-white rounded-lg shadow">
-        <p className="text-gray-500">No tenés cuotas pendientes</p>
+        <p className="text-texto-secundario">No tenés cuotas pendientes</p>
       </div>
     );
   }
@@ -26,7 +26,7 @@ function CuotasPendientes({ cuotas }) {
     if (dias > 0 && dias <= 3) {
       return { bg: 'bg-yellow-50 border-yellow-200', text: 'text-yellow-800', label: 'Próxima a vencer' };
     }
-    return { bg: 'bg-white border-gray-200', text: 'text-gray-800', label: 'Pendiente' };
+    return { bg: 'bg-white border-gray-200', text: 'text-texto', label: 'Pendiente' };
   };
 
   // Las fechas yyyy-MM-dd se ordenan bien como texto.
@@ -41,7 +41,7 @@ function CuotasPendientes({ cuotas }) {
             <div className="flex justify-between items-center">
               <div>
                 <p className={`font-medium ${visual.text}`}>Cuota #{cuota.numeroCuota}</p>
-                <p className="text-sm text-gray-500">Vence: {formatDate(cuota.fechaVencimiento)}</p>
+                <p className="text-sm text-texto-secundario">Vence: {formatDate(cuota.fechaVencimiento)}</p>
               </div>
               <div className="text-right">
                 <p className={`text-lg font-bold ${visual.text}`}>{formatCurrency(cuota.monto)}</p>

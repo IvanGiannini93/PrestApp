@@ -84,8 +84,8 @@ function PrestamistaForm({ onSubmit, onCancel, enviando, error }) {
           maxLength={50}
           required
         />
-        <p className="mt-1 text-xs text-gray-500">
-          Va a entrar por <span className="font-mono text-gray-700">{urlDelPrestamista(slug)}</span>
+        <p className="mt-1 text-xs text-texto-secundario">
+          Va a entrar por <span className="font-mono text-texto">{urlDelPrestamista(slug)}</span>
         </p>
       </div>
       <Input
@@ -102,7 +102,7 @@ function PrestamistaForm({ onSubmit, onCancel, enviando, error }) {
         maxLength={50}
         required
       />
-      <p className="text-xs text-gray-500">Le vamos a enviar una contraseña temporal a ese email.</p>
+      <p className="text-xs text-texto-secundario">Le vamos a enviar una contraseña temporal a ese email.</p>
       <div className="flex gap-3 justify-end pt-2">
         <Button type="button" variant="secondary" onClick={onCancel}>
           Cancelar

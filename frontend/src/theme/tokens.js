@@ -1,0 +1,63 @@
+/**
+ * Tokens de diseño de PrestApp: la única fuente de colores, tipografía, radios y sombras.
+ * Tailwind los lee (tailwind.config.js) y los publica como variables CSS; los componentes usan solo sus nombres
+ * (`bg-marca`, `text-texto-secundario`, `text-monto`), nunca un color directo. Es un archivo de datos para que
+ * sirva también a una futura app mobile. Ver docs/ux/diagnostico-v2.1.md, sección 3.
+ */
+
+/** Colores base. El contraste indicado es contra blanco (o con texto blanco, en los de fondo). */
+export const colores = {
+  marca: '#217A4B', // botón principal, ítem activo (5,32:1 con blanco). Cambia por prestamista.
+  'marca-fuerte': '#1B5E3B', // hover y texto sobre marca-suave (6,86:1)
+  'marca-suave': '#E8F4ED', // fondo del ítem activo
+  texto: '#111827', // títulos, montos y datos (17,74:1)
+  'texto-secundario': '#4B5563', // etiquetas y ayudas (7,56:1)
+  'borde-campo': '#8A94A3', // borde de campos (3,07:1)
+  borde: '#E5E7EB', // separadores y bordes de tarjeta (decorativo)
+  fondo: '#F7F9F8', // fondo de página
+  'fondo-suave': '#F3F4F6', // fondos secundarios: cabecera de tabla, hover, pestañas
+  superficie: '#FFFFFF', // tarjetas, modales, campos
+  foco: '#1D4ED8', // contorno de foco, igual para todas las marcas (6,70:1)
+  peligro: '#B91C1C', // acción irreversible (6,47:1 con blanco)
+  'peligro-fuerte': '#991B1B', // hover de peligro
+};
+
+/** Colores de estado: significan siempre lo mismo, en todas las marcas. Texto sobre su fondo, todos AA. */
+export const estados = {
+  exito: { texto: '#166534', fondo: '#DCFCE7' }, // Pagada, Completado (6,49:1)
+  neutro: { texto: '#374151', fondo: '#F3F4F6' }, // Pendiente, Cancelado, Anulado, Suspendido (9,37:1)
+  aviso: { texto: '#92400E', fondo: '#FEF3C7' }, // Vence hoy (6,37:1)
+  error: { texto: '#991B1B', fondo: '#FEE2E2' }, // Atrasada (6,80:1)
+  info: { texto: '#1E40AF', fondo: '#DBEAFE' }, // Activo (7,15:1)
+};
+
+/** Colores de marca que puede elegir un prestamista: todos AA con texto blanco y ajenos a los de estado. */
+export const coloresDeMarca = {
+  verde: '#217A4B',
+  petroleo: '#0F766E',
+  azul: '#1D4ED8',
+  violeta: '#6D28D9',
+  grafito: '#334155',
+};
+
+/** Escala tipográfica: [tamaño, { lineHeight, fontWeight }]. */
+export const tipografia = {
+  monto: ['2rem', { lineHeight: '2.5rem', fontWeight: '700' }], // 32/40: próxima cuota, total a cobrar
+  titulo: ['1.5rem', { lineHeight: '2rem', fontWeight: '700' }], // 24/32: un h1 por pantalla
+  seccion: ['1.125rem', { lineHeight: '1.75rem', fontWeight: '600' }], // 18/28: tarjetas y modales
+  cuerpo: ['1rem', { lineHeight: '1.5rem' }], // 16/24: texto y campos (menos hace zoom en iOS)
+  apoyo: ['0.875rem', { lineHeight: '1.25rem' }], // 14/20: etiquetas, tablas, badges
+  minimo: ['0.75rem', { lineHeight: '1rem', fontWeight: '500' }], // 12/16: solo datos accesorios
+};
+
+/** Familia: Inter (servida desde la app) con la del sistema de respaldo. */
+export const fuente = ['"Inter Variable"', 'system-ui', '-apple-system', '"Segoe UI"', 'Roboto', 'sans-serif'];
+
+/** Radios: campos y botones, tarjetas y modales (los badges usan `rounded-full`). */
+export const radios = { campo: '0.5rem', tarjeta: '0.75rem' };
+
+/** Sombras: tarjetas sin sombra (con borde); baja para menús; alta para modales y avisos. */
+export const sombras = {
+  baja: '0 1px 3px 0 rgb(17 24 39 / 0.08), 0 1px 2px -1px rgb(17 24 39 / 0.08)',
+  alta: '0 10px 25px -5px rgb(17 24 39 / 0.15), 0 8px 10px -6px rgb(17 24 39 / 0.1)',
+};

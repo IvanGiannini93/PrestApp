@@ -1,7 +1,6 @@
-const ESTILOS = {
-  error: 'bg-red-50 border-red-200 text-red-700',
-  exito: 'bg-green-50 border-green-200 text-green-700',
-};
+import { CLASES_DE_ESTADO } from '../../theme/clasesDeEstado';
+
+const BORDES = { error: 'border-error/20', exito: 'border-exito/20' };
 
 /**
  * Mensaje de error o de éxito en un recuadro de color.
@@ -14,7 +13,7 @@ function Alerta({ tipo = 'error', className = '', children }) {
   return (
     <div
       role={tipo === 'error' ? 'alert' : 'status'}
-      className={`border px-4 py-3 rounded-lg text-sm ${ESTILOS[tipo]} ${className}`}
+      className={`border px-4 py-3 rounded-campo text-apoyo ${CLASES_DE_ESTADO[tipo]} ${BORDES[tipo]} ${className}`}
     >
       {children}
     </div>

@@ -12,7 +12,7 @@ function Pagination({ currentPage, totalPages, onPageChange }) {
 
   return (
     <div className="flex items-center justify-between mt-4">
-      <p className="text-sm text-gray-700">
+      <p className="text-apoyo text-texto">
         Página {currentPage + 1} de {totalPages}
       </p>
       <div className="flex gap-2">

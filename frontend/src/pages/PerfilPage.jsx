@@ -25,12 +25,12 @@ function PerfilPage() {
       .finally(() => setLoading(false));
   }, []);
 
-  if (loading) return <p className="text-gray-500">Cargando perfil...</p>;
-  if (!perfil) return <p className="text-gray-500">No se pudo cargar el perfil</p>;
+  if (loading) return <p className="text-texto-secundario">Cargando perfil...</p>;
+  if (!perfil) return <p className="text-texto-secundario">No se pudo cargar el perfil</p>;
 
   return (
     <div>
-      <h2 className="text-2xl font-bold text-gray-800 mb-6">Mi Perfil</h2>
+      <h2 className="text-2xl font-bold text-texto mb-6">Mi Perfil</h2>
       <div className="bg-white rounded-lg shadow p-6 max-w-lg">
         <div className="space-y-4">
           <div className="flex items-center gap-4 mb-6">
@@ -38,41 +38,41 @@ function PerfilPage() {
               <span className="text-2xl">👤</span>
             </div>
             <div>
-              <p className="text-lg font-bold text-gray-800">{nombreVisible(perfil)}</p>
-              {perfil.responsable && <p className="text-sm text-gray-500">{perfil.responsable}</p>}
+              <p className="text-lg font-bold text-texto">{nombreVisible(perfil)}</p>
+              {perfil.responsable && <p className="text-sm text-texto-secundario">{perfil.responsable}</p>}
             </div>
           </div>
 
           <div className="border-t pt-4 space-y-3">
             <div className="flex justify-between">
-              <span className="text-sm text-gray-500">Usuario</span>
-              <span className="text-sm font-medium text-gray-800">{perfil.username}</span>
+              <span className="text-sm text-texto-secundario">Usuario</span>
+              <span className="text-sm font-medium text-texto">{perfil.username}</span>
             </div>
 
             {perfil.documento && (
               <div className="flex justify-between">
-                <span className="text-sm text-gray-500">Documento</span>
-                <span className="text-sm font-medium text-gray-800">{perfil.documento}</span>
+                <span className="text-sm text-texto-secundario">Documento</span>
+                <span className="text-sm font-medium text-texto">{perfil.documento}</span>
               </div>
             )}
 
             {perfil.email && (
               <div className="flex justify-between">
-                <span className="text-sm text-gray-500">Email</span>
-                <span className="text-sm font-medium text-gray-800">{perfil.email}</span>
+                <span className="text-sm text-texto-secundario">Email</span>
+                <span className="text-sm font-medium text-texto">{perfil.email}</span>
               </div>
             )}
 
             {perfil.telefono && (
               <div className="flex justify-between">
-                <span className="text-sm text-gray-500">Teléfono</span>
-                <span className="text-sm font-medium text-gray-800">{perfil.telefono}</span>
+                <span className="text-sm text-texto-secundario">Teléfono</span>
+                <span className="text-sm font-medium text-texto">{perfil.telefono}</span>
               </div>
             )}
 
             <div className="flex justify-between">
-              <span className="text-sm text-gray-500">Miembro desde</span>
-              <span className="text-sm font-medium text-gray-800">{formatDate(perfil.createdAt)}</span>
+              <span className="text-sm text-texto-secundario">Miembro desde</span>
+              <span className="text-sm font-medium text-texto">{formatDate(perfil.createdAt)}</span>
             </div>
           </div>
         </div>
