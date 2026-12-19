@@ -143,15 +143,25 @@ function PrestamosPage() {
     }
   };
 
+  // Va en las dos vistas: el (+) de la barra inferior puede abrirlo también desde el detalle.
+  const formularioNuevo = (
+    <Modal isOpen={showForm} onClose={cerrarForm} title="Crear Préstamo" variante="formulario">
+      <PrestamoForm onSubmit={handleCrear} loading={loading} />
+    </Modal>
+  );
+
   if (view === 'detail' && prestamoActual) {
     return (
-      <PrestamoDetail
-        prestamo={prestamoActual}
-        onPagar={handlePagar}
-        onAnular={handleAnular}
-        onCancelar={handleCancelar}
-        onBack={() => setView('list')}
-      />
+      <>
+        <PrestamoDetail
+          prestamo={prestamoActual}
+          onPagar={handlePagar}
+          onAnular={handleAnular}
+          onCancelar={handleCancelar}
+          onBack={() => setView('list')}
+        />
+        {formularioNuevo}
+      </>
     );
   }
 
@@ -164,10 +174,7 @@ function PrestamosPage() {
         </Button>
       </div>
 
-      {/* Modal para nuevo préstamo */}
-      <Modal isOpen={showForm} onClose={cerrarForm} title="Crear Préstamo" variante="formulario">
-        <PrestamoForm onSubmit={handleCrear} loading={loading} />
-      </Modal>
+      {formularioNuevo}
 
       {/* Búsqueda + Tabs */}
       <div className="mb-4 space-y-3">
