@@ -1,3 +1,4 @@
+import StatusBadge from '../common/StatusBadge';
 import { etiquetaMedioPago } from '../../api/pagoApi';
 import { formatCurrency, formatDate } from '../../utils/formatters';
 
@@ -36,10 +37,11 @@ function PagoHistorial({ pagos }) {
               <td className="px-4 py-3 text-sm">{etiquetaMedioPago(pago.medioPago)}</td>
               <td className="px-4 py-3 text-sm">{pago.registradoPor}</td>
               <td className="px-4 py-3 text-sm">
-                {pago.anulado ? (
-                  <span title={`Anulado por ${pago.anuladoPor}`}>Anulado: {pago.motivoAnulacion}</span>
-                ) : (
-                  <span className="text-green-700">Vigente</span>
+                <StatusBadge status={pago.anulado ? 'ANULADO' : 'VIGENTE'} />
+                {pago.anulado && (
+                  <p className="mt-1 text-minimo" title={`Anulado por ${pago.anuladoPor}`}>
+                    {pago.motivoAnulacion}
+                  </p>
                 )}
               </td>
             </tr>
