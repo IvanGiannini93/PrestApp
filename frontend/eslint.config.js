@@ -60,7 +60,6 @@ export default [
       'src/components/admin/PrestamoDetail.jsx',
       'src/components/admin/PrestamoForm.jsx',
       'src/components/cliente/HistorialPrestamos.jsx',
-      'src/components/cliente/PrestamoActivo.jsx',
       'src/pages/CambiarPasswordPage.jsx',
       'src/pages/LoginPage.jsx',
       'src/pages/admin/ClientesPage.jsx',
@@ -68,7 +67,6 @@ export default [
       'src/pages/admin/DashboardPage.jsx',
       'src/pages/admin/PrestamosPage.jsx',
       'src/pages/admin/ReportesPage.jsx',
-      'src/pages/cliente/MiPrestamoPage.jsx',
       'src/pages/plataforma/PrestamistasPage.jsx',
     ],
     rules: {

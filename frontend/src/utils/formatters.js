@@ -37,6 +37,31 @@ export function formatDate(dateString) {
 }
 
 /**
+ * Fecha `yyyy-MM-dd` en palabras, sin año: «sábado 2 de enero». No usa `new Date('yyyy-MM-dd')`, que la corre un día.
+ * @param {string} dateString - Fecha en formato ISO (yyyy-mm-dd)
+ * @returns {string} Día de la semana, número y mes
+ */
+export function formatFechaLarga(dateString) {
+  if (!dateString) return '-';
+  const [y, m, d] = dateString.split('T')[0].split('-').map(Number);
+  return new Date(y, m - 1, d)
+    .toLocaleDateString('es-AR', { weekday: 'long', day: 'numeric', month: 'long' })
+    .replace(',', '');
+}
+
+/**
+ * Cuánto falta para una fecha, en palabras: «vence hoy», «falta 1 día», «faltan 14 días», «hace 10 días».
+ * @param {string} dateString - Fecha en formato ISO (yyyy-mm-dd)
+ * @returns {string} Distancia a hoy
+ */
+export function cuantoFalta(dateString) {
+  const dias = diasHasta(dateString);
+  if (dias === 0) return 'vence hoy';
+  if (dias < 0) return `venció hace ${-dias} ${dias === -1 ? 'día' : 'días'}`;
+  return dias === 1 ? 'falta 1 día' : `faltan ${dias} días`;
+}
+
+/**
  * Formatea un porcentaje.
  * @param {number} value - Valor del porcentaje
  * @returns {string} Porcentaje formateado
