@@ -25,7 +25,9 @@ public class JdbcMetricasPlataformaRepository implements MetricasPlataformaRepos
                    (SELECT COUNT(*) FROM clientes c WHERE c.prestamista_id = p.id) AS clientes,
                    (SELECT COUNT(*) FROM prestamos pr
                      WHERE pr.prestamista_id = p.id AND pr.estado IN ('ACTIVO', 'EN_MORA')) AS prestamos_activos,
-                   (SELECT MAX(u.ultimo_acceso) FROM usuarios u WHERE u.prestamista_id = p.id) AS ultimo_acceso
+                   (SELECT MAX(u.ultimo_acceso) FROM usuarios u WHERE u.prestamista_id = p.id) AS ultimo_acceso,
+                   (SELECT u.username FROM usuarios u WHERE u.prestamista_id = p.id AND u.rol = 'ADMIN'
+                     ORDER BY u.id LIMIT 1) AS email_admin
             FROM prestamistas p
             """;
 
@@ -37,7 +39,8 @@ public class JdbcMetricasPlataformaRepository implements MetricasPlataformaRepos
             fecha(rs.getTimestamp("created_at")),
             rs.getLong("clientes"),
             rs.getLong("prestamos_activos"),
-            fecha(rs.getTimestamp("ultimo_acceso")));
+            fecha(rs.getTimestamp("ultimo_acceso")),
+            rs.getString("email_admin"));
 
     private final NamedParameterJdbcTemplate jdbc;
 

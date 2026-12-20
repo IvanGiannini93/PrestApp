@@ -3,6 +3,7 @@ package com.prestapp.application.usecase;
 import com.prestapp.application.dto.request.EditarPrestamistaRequest;
 import com.prestapp.application.dto.response.PrestamistaPlataformaResponse;
 import com.prestapp.application.exception.BusinessException;
+import com.prestapp.application.exception.DuplicateResourceException;
 import com.prestapp.application.exception.ResourceNotFoundException;
 import com.prestapp.application.port.EnvioMail;
 import com.prestapp.application.service.GeneradorContrasenas;
@@ -22,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 /**
  * Panel de la plataforma (SUPERADMIN): lista los prestamistas con sus métricas, los edita, los suspende, los
@@ -54,17 +56,24 @@ public class PlataformaUseCase {
     }
 
     /**
-     * Cambia el nombre del prestamista (el slug no se edita).
+     * Cambia el nombre del prestamista (el slug no se edita) y, si viene otro, el mail de su admin: el admin pasa a
+     * entrar con el mail nuevo y recibe ahí una contraseña temporal (la anterior y sus sesiones dejan de valer). Así se
+     * corrige un alta con el mail mal cargado sin recrear el prestamista.
      *
      * @param prestamistaId prestamista
-     * @param request       nombre nuevo
+     * @param request       nombre nuevo y, opcional, mail del admin
      * @return el prestamista actualizado
+     * @throws DuplicateResourceException si otro usuario del prestamista ya usa ese mail
      */
     @OperacionDePlataforma
     @Transactional
     public PrestamistaPlataformaResponse editar(long prestamistaId, EditarPrestamistaRequest request) {
         Prestamista prestamista = buscar(prestamistaId);
         prestamista.setNombre(request.getNombre().trim());
+        if (request.getEmailAdmin() != null && !request.getEmailAdmin().isBlank()) {
+            cambiarEmailAdmin(prestamistaId, request.getEmailAdmin().trim().toLowerCase(Locale.ROOT));
+        }
+        // El flush baja también el usuario: las métricas se leen por SQL y tienen que ver el mail nuevo.
         prestamistaRepository.saveAndFlush(prestamista);
         return respuesta(metricas.de(prestamistaId));
     }
@@ -104,19 +113,41 @@ public class PlataformaUseCase {
     @Transactional
     public void reenviarAccesoAdmin(long prestamistaId) {
         buscar(prestamistaId);
-        Usuario admin = usuarioRepository.findAdmins(prestamistaId).stream().findFirst()
-                .orElseThrow(() -> new BusinessException("El prestamista no tiene un admin"));
+        Usuario admin = admin(prestamistaId);
         if (!admin.getUsername().contains("@")) {
             throw new BusinessException("El usuario del admin (" + admin.getUsername()
                     + ") no es un mail: no se le puede enviar el acceso");
         }
+        enviarAcceso(prestamistaId, admin);
+    }
 
+    /** Pasa al admin a un mail nuevo y le manda ahí el acceso. Si el mail es el mismo, no hace nada. */
+    private void cambiarEmailAdmin(long prestamistaId, String email) {
+        Usuario admin = admin(prestamistaId);
+        if (email.equals(admin.getUsername())) {
+            return;
+        }
+        if (usuarioRepository.existsByPrestamistaIdAndUsername(prestamistaId, email)) {
+            throw new DuplicateResourceException("Otro usuario de este prestamista ya entra con " + email);
+        }
+        admin.setUsername(email);
+        enviarAcceso(prestamistaId, admin);
+        log.info("Mail del admin del prestamista {} corregido", prestamistaId);
+    }
+
+    /** Le fija al admin una contraseña temporal nueva y se la manda por mail cuando confirma la transacción. */
+    private void enviarAcceso(long prestamistaId, Usuario admin) {
         String password = generadorContrasenas.generar();
         admin.fijarContrasenaTemporal(passwordEncoder.encode(password));
         usuarioRepository.save(admin);
         envioMail.enviarDespuesDelCommit(
                 mails.bienvenidaAdmin(prestamistaId, admin.getUsername(), null, admin.getUsername(), password));
         log.info("Acceso reenviado al admin del prestamista {}", prestamistaId);
+    }
+
+    private Usuario admin(long prestamistaId) {
+        return usuarioRepository.findAdmins(prestamistaId).stream().findFirst()
+                .orElseThrow(() -> new BusinessException("El prestamista no tiene un admin"));
     }
 
     private PrestamistaPlataformaResponse cambiarEstado(long prestamistaId, EstadoPrestamista estado) {

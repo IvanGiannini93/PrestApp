@@ -50,7 +50,7 @@ export function usePrestamistas() {
     [ejecutar]
   );
   const editar = useCallback(
-    (id, nombre) => ejecutar(() => editarPrestamista(id, nombre), 'No se pudo editar el prestamista'),
+    (id, data) => ejecutar(() => editarPrestamista(id, data), 'No se pudo editar el prestamista'),
     [ejecutar]
   );
   const suspender = useCallback(
