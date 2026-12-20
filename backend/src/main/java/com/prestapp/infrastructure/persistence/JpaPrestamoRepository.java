@@ -61,7 +61,7 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
             WHERE (:todos = true OR p.estado = :estado)
               AND (:patron = ''
                    OR LOWER(FUNCTION('translate', CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''), ' ',
-                                                       COALESCE(c.razonSocial, '')),
+                                                       COALESCE(c.razonSocial, ''), ' ', c.documento),
                                      :conTilde, :sinTilde)) LIKE :patron ESCAPE '\\'
                    OR (:digitos <> '' AND c.documento LIKE :digitos ESCAPE '\\'))
             ORDER BY CASE WHEN :porVencimiento = true THEN (

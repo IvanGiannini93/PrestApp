@@ -78,6 +78,25 @@ class BusquedaPrestamosTest {
     }
 
     @Test
+    void unDocumentoConLetrasSeEncuentraPorCualquierParte() throws Exception {
+        long pasaporte = prestamoDe("Ana", "Pérez", null, "AB123456");
+
+        assertThat(buscar("ab1234")).containsExactly(pasaporte);
+    }
+
+    @Test
+    void encuentraFueraDeLaPrimeraPaginaYRespetaElEstado() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            datos.crearPrestamo(a.token(), 1000, 10, 2);
+        }
+        // Con páginas de 2 y del más nuevo al más viejo, el de María no está en la primera página sin filtro.
+        assertThat(ids(pagina("estado=ACTIVO&page=0&size=2"))).doesNotContain(maria);
+
+        assertThat(ids(pagina("estado=ACTIVO&page=0&size=2&q=lopez"))).containsExactly(maria);
+        assertThat(ids(pagina("estado=COMPLETADO&q=lopez"))).isEmpty();
+    }
+
+    @Test
     void losComodinesSeBuscanLiteralmente() throws Exception {
         assertThat(buscar("%")).isEmpty();
         assertThat(buscar("_")).isEmpty();
@@ -107,6 +126,13 @@ class BusquedaPrestamosTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return ids(objectMapper.readTree(respuesta).at("/data/content"));
+    }
+
+    private JsonNode pagina(String query) throws Exception {
+        String respuesta = mockMvc.perform(get("/api/v1/prestamos?" + query).header("Authorization", a.token()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        return objectMapper.readTree(respuesta).at("/data/content");
     }
 
     private static List<Long> ids(JsonNode filas) {

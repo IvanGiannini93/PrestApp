@@ -34,7 +34,7 @@ public interface PrestamoRepository {
      *
      * @param todosLosEstados  si es true, se ignora {@code estado}
      * @param estado           estado a filtrar
-     * @param patron           patrón en minúsculas y sin tildes sobre «nombre apellido razón social» del cliente
+     * @param patron           patrón en minúsculas y sin tildes sobre «nombre apellido razón social documento» del cliente
      *                         (sin tildes ni mayúsculas del lado de la base)
      * @param digitos          patrón sobre el documento (solo dígitos); vacío si el término no tiene dígitos
      * @param porVencimiento   si es true, por la próxima cuota impaga (los que no tienen, al final); si no, recientes
