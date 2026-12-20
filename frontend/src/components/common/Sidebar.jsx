@@ -38,7 +38,7 @@ function Sidebar({ navegacion }) {
             />
           </div>
         )}
-        <p className="text-minimo text-texto-secundario uppercase tracking-wider">{navegacion.subtitulo}</p>
+        <p className="text-minimo text-texto-secundario">{navegacion.subtitulo}</p>
       </button>
 
       <div className="mx-5 border-t border-borde"></div>
@@ -56,7 +56,7 @@ function Sidebar({ navegacion }) {
       </div>
 
       <div className="px-5 py-4 border-t border-borde bg-fondo">
-        <p className="text-minimo text-texto-secundario uppercase tracking-wider">Sesión activa</p>
+        <p className="text-minimo text-texto-secundario">Sesión activa</p>
         <p className="text-apoyo font-medium text-texto truncate mt-0.5">{user?.username}</p>
         {user?.prestamista && <ConTecnologiaDePrestApp className="mt-3" />}
       </div>

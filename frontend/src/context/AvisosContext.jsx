@@ -27,7 +27,8 @@ function Aviso({ aviso, onCerrar }) {
 
   return (
     <div
-      role={aviso.tipo === 'error' ? 'alert' : 'status'}
+      // Los errores se anuncian de inmediato (alert); el resto, por la región aria-live del contenedor.
+      role={aviso.tipo === 'error' ? 'alert' : undefined}
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       onFocus={() => setPausado(true)}
@@ -84,7 +85,11 @@ export function AvisosProvider({ children }) {
   return (
     <AvisosContext.Provider value={valor}>
       {children}
-      <div className="fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 pointer-events-none sm:items-end">
+      {/* Región permanente: un lector anuncia lo que se agrega; una región que aparece con el texto adentro se pierde. */}
+      <div
+        aria-live="polite"
+        className="fixed inset-x-0 bottom-0 z-[60] flex flex-col items-center gap-2 p-4 pointer-events-none sm:items-end"
+      >
         {avisos.map((aviso) => (
           <AvisoConCierre key={aviso.id} aviso={aviso} quitar={quitar} />
         ))}
