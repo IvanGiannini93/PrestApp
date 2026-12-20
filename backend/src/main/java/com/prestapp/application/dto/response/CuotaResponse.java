@@ -26,10 +26,16 @@ public class CuotaResponse {
     /** Monto a pagar. */
     private BigDecimal monto;
 
+    /** Cuánto se pagó (pagos parciales; igual al monto si está pagada). */
+    private BigDecimal montoPagado;
+
+    /** Lo que falta pagar (cero si está pagada). */
+    private BigDecimal saldo;
+
     /** Fecha de vencimiento. */
     private LocalDate fechaVencimiento;
 
-    /** Fecha de pago (null si no fue pagada). */
+    /** Fecha real del pago que la completó (null si no está pagada entera). */
     private LocalDate fechaPago;
 
     /** Estado de la cuota (PENDIENTE, PAGADA, EN_MORA). */

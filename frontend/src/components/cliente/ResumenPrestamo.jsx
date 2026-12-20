@@ -49,7 +49,7 @@ function ResumenPrestamo({ prestamo, omitirCuotaId, titulo }) {
               <li key={c.id} className="flex items-center gap-3 py-2 text-apoyo">
                 <span className="w-6 text-texto-secundario">{c.numeroCuota}</span>
                 <span className="flex-1 text-texto first-letter:uppercase">{formatFechaLarga(c.fechaVencimiento)}</span>
-                <span className="font-medium text-texto">{formatCurrency(c.monto)}</span>
+                <span className="font-medium text-texto">{formatCurrency(c.saldo ?? c.monto)}</span>
               </li>
             ))}
           </ul>

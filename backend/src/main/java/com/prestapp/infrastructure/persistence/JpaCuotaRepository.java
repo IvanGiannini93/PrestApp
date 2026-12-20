@@ -79,7 +79,7 @@ public interface JpaCuotaRepository extends JpaRepository<Cuota, Long>, CuotaRep
     @Override
     @Query(value = """
             SELECT new com.prestapp.domain.repository.AtrasoDePrestamo(
-                   c.prestamo.id, MIN(c.fechaVencimiento), COUNT(c), SUM(c.monto))
+                   c.prestamo.id, MIN(c.fechaVencimiento), COUNT(c), SUM(c.monto - c.montoPagado))
             FROM Cuota c
             WHERE c.estado = com.prestapp.domain.model.enums.EstadoCuota.EN_MORA
               AND c.prestamo.estado IN (com.prestapp.domain.model.enums.EstadoPrestamo.ACTIVO,
@@ -99,7 +99,7 @@ public interface JpaCuotaRepository extends JpaRepository<Cuota, Long>, CuotaRep
      */
     @Override
     @Query("""
-            SELECT COALESCE(SUM(c.monto), 0) FROM Cuota c
+            SELECT COALESCE(SUM(c.monto - c.montoPagado), 0) FROM Cuota c
             WHERE c.estado = com.prestapp.domain.model.enums.EstadoCuota.EN_MORA
               AND c.prestamo.estado IN (com.prestapp.domain.model.enums.EstadoPrestamo.ACTIVO,
                                         com.prestapp.domain.model.enums.EstadoPrestamo.EN_MORA)

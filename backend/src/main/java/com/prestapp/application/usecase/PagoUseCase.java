@@ -1,5 +1,6 @@
 package com.prestapp.application.usecase;
 
+import com.prestapp.application.dto.request.PagoRequest;
 import com.prestapp.application.dto.response.PagoResponse;
 import com.prestapp.application.mapper.PagoMapper;
 import com.prestapp.application.security.CurrentUser;
@@ -21,9 +22,13 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.util.List;
+
+import static com.prestapp.application.util.Formatos.fecha;
+import static com.prestapp.application.util.Formatos.moneda;
 
 /**
  * Registro y anulación de pagos de cuotas.
@@ -41,6 +46,9 @@ import java.util.List;
 @RequiredArgsConstructor
 public class PagoUseCase {
 
+    /** Hasta cuántos días atrás se puede registrar un cobro (la fecha real, si se carga tarde). */
+    public static final int DIAS_HACIA_ATRAS = 30;
+
 
     private final CuotaRepository cuotaRepository;
     private final PrestamoRepository prestamoRepository;
@@ -50,19 +58,23 @@ public class PagoUseCase {
     private final Clock clock;
 
     /**
-     * Registra el pago de una cuota por su monto completo. Queda registrado a nombre del usuario logueado.
+     * Registra un pago de una cuota, a nombre del usuario logueado. Por defecto es lo que falta de la cuota, con
+     * fecha de hoy; puede ser parcial (la cuota sigue impaga con su saldo) y con la fecha real del cobro, hasta
+     * {@link #DIAS_HACIA_ATRAS} días atrás y nunca antes del alta del préstamo. La cuota queda PAGADA cuando se
+     * completa, con la fecha real del pago que la completó.
      *
-     * @param cuotaId   ID de la cuota
-     * @param medioPago medio de pago (EFECTIVO, TRANSFERENCIA u OTRO)
+     * @param cuotaId ID de la cuota
+     * @param request medio de pago (EFECTIVO, TRANSFERENCIA u OTRO), monto y fecha opcionales
      * @return pago registrado
      * @throws ResourceNotFoundException si la cuota no existe
      * @throws ConflictException si la cuota ya está pagada
-     * @throws BusinessException si la cuota está cancelada o el medio de pago no es válido
+     * @throws BusinessException si la cuota está cancelada, el medio no es válido, el monto supera lo que falta o la
+     *                           fecha está fuera de rango
      */
     @Transactional
-    public PagoResponse registrarPago(Long cuotaId, String medioPago) {
+    public PagoResponse registrarPago(Long cuotaId, PagoRequest request) {
         String usuario = currentUser.username();
-        MedioPago medio = parsearMedioPago(medioPago);
+        MedioPago medio = parsearMedioPago(request.getMedioPago());
         Cuota cuota = bloquearCuotaYPrestamo(cuotaId);
 
         if (cuota.getEstado() == EstadoCuota.PAGADA) {
@@ -72,29 +84,33 @@ public class PagoUseCase {
             throw new BusinessException("La cuota #" + cuota.getNumeroCuota() + " está cancelada y no se puede pagar");
         }
 
-        LocalDate hoy = LocalDate.now(clock);
-        cuota.setEstado(EstadoCuota.PAGADA);
-        cuota.setFechaPago(hoy);
-
         Prestamo prestamo = cuota.getPrestamo();
+        BigDecimal monto = request.getMonto() != null ? request.getMonto() : cuota.saldo();
+        if (monto.compareTo(cuota.saldo()) > 0) {
+            throw new BusinessException("El monto supera lo que falta de la cuota #" + cuota.getNumeroCuota()
+                    + " (" + moneda(cuota.saldo()) + "). Para adelantar, cobrá la cuota siguiente aparte.");
+        }
+        LocalDate fecha = fechaDelCobro(request.getFecha(), prestamo);
+
+        cuota.sumarPago(monto, fecha);
         prestamo.recalcularEstadoYSaldo();
 
         Pago pago = pagoRepository.save(Pago.builder()
                 .prestamistaId(cuota.getPrestamistaId())
                 .cuota(cuota)
-                .monto(cuota.getMonto())
-                .fechaPago(hoy)
+                .monto(monto)
+                .fechaPago(fecha)
                 .medioPago(medio)
                 .registradoPor(usuario)
                 .build());
-        log.info("Pago {} registrado: cuota {} del préstamo {}, {} por {}",
-                pago.getId(), cuota.getId(), prestamo.getId(), medio, usuario);
+        log.info("Pago {} registrado: {} de la cuota {} del préstamo {} con fecha {}, {} por {}",
+                pago.getId(), monto, cuota.getId(), prestamo.getId(), fecha, medio, usuario);
         return pagoMapper.toResponse(pago);
     }
 
     /**
-     * Anula un pago: la cuota vuelve a PENDIENTE (o EN_MORA si ya venció), el monto vuelve al saldo
-     * y se recalcula el estado del préstamo. Queda registrada a nombre del usuario logueado.
+     * Anula un pago: su monto vuelve a lo que falta de la cuota; si estaba PAGADA, vuelve a PENDIENTE (o EN_MORA si
+     * ya venció), y se recalcula el estado del préstamo. Queda registrada a nombre del usuario logueado.
      *
      * @param pagoId  ID del pago
      * @param motivo  motivo de la anulación
@@ -121,9 +137,7 @@ public class PagoUseCase {
         }
 
         pago.anular(motivo.trim(), usuario);
-        cuota.setEstado(EstadoCuota.PENDIENTE);
-        cuota.setFechaPago(null);
-        cuota.marcarEnMoraSiVencio(LocalDate.now(clock));
+        cuota.restarPago(pago.getMonto(), LocalDate.now(clock));
         prestamo.recalcularEstadoYSaldo();
 
         log.info("Pago {} anulado por {}: cuota {} del préstamo {} vuelve a {}",
@@ -158,6 +172,29 @@ public class PagoUseCase {
                 .orElseThrow(() -> new ResourceNotFoundException("Prestamo", prestamoId));
         return cuotaRepository.findByIdParaActualizar(cuotaId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cuota", cuotaId));
+    }
+
+    /**
+     * Fecha real del cobro: la pedida o, sin ella, hoy. No puede ser futura, ni de más de {@link #DIAS_HACIA_ATRAS}
+     * días atrás, ni anterior al alta del préstamo.
+     */
+    private LocalDate fechaDelCobro(LocalDate pedida, Prestamo prestamo) {
+        LocalDate hoy = LocalDate.now(clock);
+        if (pedida == null) {
+            return hoy;
+        }
+        if (pedida.isAfter(hoy)) {
+            throw new BusinessException("La fecha del cobro no puede ser futura");
+        }
+        if (pedida.isBefore(hoy.minusDays(DIAS_HACIA_ATRAS))) {
+            throw new BusinessException("La fecha del cobro puede ser de hasta " + DIAS_HACIA_ATRAS + " días atrás");
+        }
+        LocalDate alta = prestamo.getCreatedAt().toLocalDate();
+        if (pedida.isBefore(alta)) {
+            throw new BusinessException("La fecha del cobro no puede ser anterior al alta del préstamo ("
+                    + fecha(alta) + ")");
+        }
+        return pedida;
     }
 
     /** NO_REGISTRADO solo existe para los pagos anteriores al registro del medio: no se acepta en uno nuevo. */

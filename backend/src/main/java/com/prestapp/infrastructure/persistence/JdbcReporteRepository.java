@@ -32,12 +32,14 @@ public class JdbcReporteRepository implements ReporteRepository {
     @Override
     public ResumenCobranza resumenCobranza(long prestamistaId, LocalDate hoy) {
         Map<String, TotalCuotas> totales = new HashMap<>();
+        BigDecimal[] parciales = {BigDecimal.ZERO};
         jdbc.query("""
                 SELECT CASE WHEN c.estado = 'PAGADA' THEN 'PAGADAS'
                             WHEN c.fecha_vencimiento < :hoy THEN 'VENCIDAS'
                             ELSE 'PENDIENTES' END AS categoria,
                        COUNT(*) AS cantidad,
-                       SUM(c.monto) AS monto
+                       SUM(CASE WHEN c.estado = 'PAGADA' THEN c.monto ELSE c.monto - c.monto_pagado END) AS monto,
+                       SUM(CASE WHEN c.estado = 'PAGADA' THEN 0 ELSE c.monto_pagado END) AS parcial
                 FROM cuotas c
                 JOIN prestamos p ON p.id = c.prestamo_id
                 WHERE c.prestamista_id = :prestamistaId AND p.prestamista_id = :prestamistaId
@@ -47,9 +49,13 @@ public class JdbcReporteRepository implements ReporteRepository {
                 rs -> {
                     totales.put(rs.getString("categoria"),
                             new TotalCuotas(rs.getLong("cantidad"), rs.getBigDecimal("monto")));
+                    parciales[0] = parciales[0].add(rs.getBigDecimal("parcial"));
                 });
+        // Lo pagado de cuotas a medias suma al monto cobrado (no a la cantidad de cuotas pagadas): así
+        // pagadas + vencidas + pendientes sigue siendo el total de la cartera.
+        TotalCuotas pagadas = totales.getOrDefault("PAGADAS", TotalCuotas.VACIO);
         return new ResumenCobranza(
-                totales.getOrDefault("PAGADAS", TotalCuotas.VACIO),
+                new TotalCuotas(pagadas.cantidad(), pagadas.monto().add(parciales[0])),
                 totales.getOrDefault("VENCIDAS", TotalCuotas.VACIO),
                 totales.getOrDefault("PENDIENTES", TotalCuotas.VACIO));
     }

@@ -7,11 +7,9 @@ import com.prestapp.domain.model.Prestamo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
-import java.math.BigDecimal;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+import static com.prestapp.application.util.Formatos.fecha;
+import static com.prestapp.application.util.Formatos.moneda;
+
 
 /**
  * Arma el mail de recordatorio de una cuota que vence mañana, con el nombre, la firma y el enlace de su prestamista.
@@ -26,8 +24,6 @@ public class RecordatorioMail {
     /** Asunto (sin el nombre del prestamista, que agrega {@link MailsDelPrestamista}). */
     public static final String ASUNTO = "Recordatorio de pago";
 
-    private static final DateTimeFormatter FECHA = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-    private static final Locale ES_AR = Locale.forLanguageTag("es-AR");
 
     private final MailsDelPrestamista mails;
 
@@ -54,16 +50,19 @@ public class RecordatorioMail {
         Prestamo prestamo = cuota.getPrestamo();
         Cliente cliente = prestamo.getCliente();
         return "Hola " + cliente.getNombre() + ",\n\n"
-                + "Te recordamos que el " + cuota.getFechaVencimiento().format(FECHA)
+                + "Te recordamos que el " + fecha(cuota.getFechaVencimiento())
                 + " vence la cuota " + cuota.getNumeroCuota() + " de " + prestamo.getPlazo() + " de tu préstamo.\n\n"
-                + "- Monto de la cuota: " + moneda(cuota.getMonto()) + "\n"
+                + montoDeLaCuota(cuota)
                 + "- Saldo pendiente del préstamo: " + moneda(prestamo.getSaldoRestante()) + "\n\n"
                 + "Podés ver el detalle en " + enlace + "\n\n"
                 + "Si ya la pagaste, no tenés que hacer nada.";
     }
 
-    private static String moneda(BigDecimal monto) {
-        DecimalFormat formato = new DecimalFormat("#,##0.00", DecimalFormatSymbols.getInstance(ES_AR));
-        return "$ " + formato.format(monto);
+    /** El monto de la cuota o, si ya pagó una parte, lo que le falta. */
+    private static String montoDeLaCuota(Cuota cuota) {
+        if (cuota.getMontoPagado().signum() == 0) {
+            return "- Monto de la cuota: " + moneda(cuota.getMonto()) + "\n";
+        }
+        return "- Te falta pagar de la cuota: " + moneda(cuota.saldo()) + " (de " + moneda(cuota.getMonto()) + ")\n";
     }
 }

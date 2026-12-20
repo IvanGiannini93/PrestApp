@@ -118,7 +118,7 @@ function DashboardPage() {
     const dias = diasHasta(c.fechaVencimiento);
     return dias > 0 && dias <= DIAS_PROXIMOS;
   });
-  const sumar = (filas) => filas.reduce((suma, c) => suma + Number(c.monto), 0);
+  const sumar = (filas) => filas.reduce((suma, c) => suma + Number(c.saldo ?? c.monto), 0);
 
   /** Después de un cobro: todo de nuevo desde la primera página. */
   const refrescar = () => {
@@ -164,7 +164,7 @@ function DashboardPage() {
     <CuotaACobrar
       key={c.cuotaId}
       cliente={c.clienteNombre}
-      monto={c.monto}
+      monto={c.saldo ?? c.monto}
       detalle={detalle}
       onCobrar={() => abrirCobro(c.prestamoId, c.cuotaId)}
       buscando={buscando === c.cuotaId}

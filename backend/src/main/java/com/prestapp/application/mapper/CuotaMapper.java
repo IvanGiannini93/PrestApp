@@ -24,6 +24,8 @@ public class CuotaMapper {
                 .id(cuota.getId())
                 .numeroCuota(cuota.getNumeroCuota())
                 .monto(cuota.getMonto())
+                .montoPagado(cuota.getMontoPagado())
+                .saldo(cuota.saldo())
                 .fechaVencimiento(cuota.getFechaVencimiento())
                 .fechaPago(cuota.getFechaPago())
                 .estado(cuota.getEstado().name())

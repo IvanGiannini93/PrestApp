@@ -110,7 +110,7 @@ public class ReporteUseCase {
                     Cliente cliente = cuota.getPrestamo().getCliente();
                     return new PrestamoAtrasadoResponse(atraso.prestamoId(), cliente.getId(),
                             ClienteMapper.nombreCompleto(cliente), cliente.getTelefono(), atraso.cuotas(), atraso.total(),
-                            cuota.getId(), cuota.getNumeroCuota(), cuota.getMonto(), cuota.getFechaVencimiento(),
+                            cuota.getId(), cuota.getNumeroCuota(), cuota.getMonto(), cuota.saldo(), cuota.getFechaVencimiento(),
                             ChronoUnit.DAYS.between(cuota.getFechaVencimiento(), hoy));
                 })
                 .toList();
@@ -129,6 +129,7 @@ public class ReporteUseCase {
                 .clienteTelefono(cliente.getTelefono())
                 .numeroCuota(cuota.getNumeroCuota())
                 .monto(cuota.getMonto())
+                .saldo(cuota.saldo())
                 .fechaVencimiento(cuota.getFechaVencimiento())
                 .estado(cuota.getEstado().name())
                 .frecuencia(cuota.getPrestamo().getFrecuencia().name())

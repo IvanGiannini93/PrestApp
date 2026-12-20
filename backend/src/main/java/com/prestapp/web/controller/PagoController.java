@@ -29,17 +29,17 @@ public class PagoController {
     private final PagoUseCase pagoUseCase;
 
     /**
-     * Registra el pago de una cuota por su monto completo.
+     * Registra un pago de una cuota: entero (por defecto) o parcial, con la fecha real del cobro.
      *
      * @param cuotaId ID de la cuota
-     * @param request medio de pago
+     * @param request medio de pago, monto (opcional) y fecha (opcional)
      * @return pago registrado (201)
      */
     @PostMapping("/cuotas/{cuotaId}/pagos")
     public ResponseEntity<ApiResponse<PagoResponse>> registrar(
             @PathVariable Long cuotaId,
             @Valid @RequestBody PagoRequest request) {
-        PagoResponse response = pagoUseCase.registrarPago(cuotaId, request.getMedioPago());
+        PagoResponse response = pagoUseCase.registrarPago(cuotaId, request);
         return ResponseEntity
                 .status(HttpStatus.CREATED)
                 .body(ApiResponse.success(response, "Pago registrado exitosamente"));
