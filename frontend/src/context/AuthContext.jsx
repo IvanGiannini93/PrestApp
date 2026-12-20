@@ -1,37 +1,36 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { AuthContext } from './authContextValue';
 import { olvidarTemporal } from '../utils/contrasenaTemporal';
+import { borrarSesion, escucharSesion, guardarSesion, leerSesion } from '../utils/sesionGuardada';
 
 /**
- * Proveedor del contexto de autenticación.
+ * Proveedor del contexto de autenticación. La sesión sobrevive al cierre de la pestaña y se comparte entre pestañas
+ * (`utils/sesionGuardada.js`): entrar o salir en una se refleja en las demás.
  * @param {Object} props - Props del componente
  * @param {React.ReactNode} props.children - Componentes hijos
  */
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    const stored = sessionStorage.getItem('user');
-    return stored ? JSON.parse(stored) : null;
-  });
-  const [token, setToken] = useState(sessionStorage.getItem('token'));
+  const [sesion, setSesion] = useState(leerSesion);
 
-  const login = useCallback((tokenValue, userData) => {
-    sessionStorage.setItem('token', tokenValue);
-    sessionStorage.setItem('user', JSON.stringify(userData));
-    setToken(tokenValue);
-    setUser(userData);
+  useEffect(() => escucharSesion(setSesion), []);
+
+  const login = useCallback((token, user) => {
+    guardarSesion(token, user);
+    setSesion({ token, user });
   }, []);
 
   const logout = useCallback(() => {
     olvidarTemporal();
-    sessionStorage.removeItem('token');
-    sessionStorage.removeItem('user');
-    setToken(null);
-    setUser(null);
+    borrarSesion();
+    setSesion(null);
   }, []);
 
-  const isAuthenticated = !!token;
+  const user = sesion?.user ?? null;
+  const token = sesion?.token ?? null;
 
   return (
-    <AuthContext.Provider value={{ user, token, isAuthenticated, login, logout }}>{children}</AuthContext.Provider>
+    <AuthContext.Provider value={{ user, token, isAuthenticated: !!token, login, logout }}>
+      {children}
+    </AuthContext.Provider>
   );
 }
