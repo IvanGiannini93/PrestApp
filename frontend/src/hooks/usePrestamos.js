@@ -27,7 +27,7 @@ export function usePrestamos() {
       setPrestamos(filas);
       setTotalPages(paginas);
     } catch (err) {
-      if (pedido === ultimoPedido.current) setError(mensajeDeError(err, 'Error al cargar préstamos'));
+      if (pedido === ultimoPedido.current) setError(mensajeDeError(err, 'No se pudieron cargar los préstamos'));
     } finally {
       if (pedido === ultimoPedido.current) setLoading(false);
     }
@@ -40,7 +40,7 @@ export function usePrestamos() {
       const response = await getPrestamo(id);
       setPrestamoActual(response.data.data);
     } catch (err) {
-      setError(mensajeDeError(err, 'Error al cargar préstamo'));
+      setError(mensajeDeError(err, 'No se pudo cargar el préstamo'));
     } finally {
       setLoading(false);
     }

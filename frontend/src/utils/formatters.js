@@ -57,8 +57,8 @@ export function formatFechaLarga(dateString) {
 export function cuantoFalta(dateString) {
   const dias = diasHasta(dateString);
   if (dias === 0) return 'vence hoy';
-  if (dias < 0) return `venció hace ${-dias} ${dias === -1 ? 'día' : 'días'}`;
-  return dias === 1 ? 'falta 1 día' : `faltan ${dias} días`;
+  if (dias < 0) return `venció hace ${cantidad(-dias, 'día')}`;
+  return dias === 1 ? 'falta 1 día' : `faltan ${cantidad(dias, 'día')}`;
 }
 
 /**
@@ -134,4 +134,24 @@ export function montoSinFormato(texto) {
   const [entero, ...resto] = texto.replace(/[^\d,]/g, '').split(',');
   const sinCeros = entero.replace(/^0+(?=\d)/, '');
   return resto.length ? `${sinCeros || '0'}.${resto.join('').slice(0, 2)}` : sinCeros;
+}
+
+/**
+ * Cantidad con la palabra en singular o plural: «1 cuota», «3 cuotas», «1 día».
+ * @param {number} n - Cantidad
+ * @param {string} singular - Palabra para 1
+ * @param {string} [plural] - Palabra para el resto (por defecto, el singular con «s»)
+ * @returns {string} Cantidad y palabra
+ */
+export function cantidad(n, singular, plural = `${singular}s`) {
+  return `${n} ${n === 1 ? singular : plural}`;
+}
+
+/**
+ * Nombre del cliente de un préstamo, igual en todas las pantallas: nombre y apellido (el comercio va aparte).
+ * @param {Object} prestamo - Préstamo con `clienteNombre` y `clienteApellido`
+ * @returns {string} Nombre completo
+ */
+export function nombreDelCliente(prestamo) {
+  return `${prestamo?.clienteNombre ?? ''} ${prestamo?.clienteApellido ?? ''}`.trim();
 }

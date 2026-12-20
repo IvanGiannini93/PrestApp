@@ -11,7 +11,14 @@ import Button from '../common/Button';
 import Alerta from '../common/Alerta';
 import Input from '../common/Input';
 import { getPagosPrestamo } from '../../api/pagoApi';
-import { diasHasta, enlaceWhatsApp, formatCurrency, formatDate } from '../../utils/formatters';
+import {
+  cantidad,
+  diasHasta,
+  enlaceWhatsApp,
+  formatCurrency,
+  formatDate,
+  nombreDelCliente,
+} from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
 
 /**
@@ -62,7 +69,7 @@ function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
 
   const vigente = prestamo.estado !== 'COMPLETADO' && prestamo.estado !== 'CANCELADO';
   const pagosVigentes = Object.fromEntries(pagos.filter((p) => !p.anulado).map((p) => [p.cuotaId, p]));
-  const cliente = `${prestamo.clienteNombre} ${prestamo.clienteApellido ?? ''}`.trim();
+  const cliente = nombreDelCliente(prestamo);
   const telefono = prestamo.cliente?.telefono;
   // Las fechas yyyy-MM-dd se ordenan bien como texto.
   const masVieja = prestamo.cuotas
@@ -116,7 +123,7 @@ function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
           </div>
           {diasAtraso > 0 ? (
             <span className="inline-flex items-center rounded-full bg-error-fondo px-3 py-1 text-apoyo font-medium text-error">
-              {diasAtraso} {diasAtraso === 1 ? 'día' : 'días'} de atraso
+              {cantidad(diasAtraso, 'día')} de atraso
             </span>
           ) : (
             <StatusBadge status={prestamo.estado} />
@@ -226,8 +233,8 @@ function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
           <Button variant="secundario" onClick={() => setPagoAAnular(null)} disabled={enviando}>
             Volver
           </Button>
-          <Button variant="peligro" onClick={anular} disabled={enviando || !motivo.trim()}>
-            {enviando ? 'Anulando...' : 'Anular pago'}
+          <Button variant="peligro" onClick={anular} cargando={enviando} disabled={!motivo.trim()}>
+            Anular pago
           </Button>
         </AccionesModal>
       </Modal>

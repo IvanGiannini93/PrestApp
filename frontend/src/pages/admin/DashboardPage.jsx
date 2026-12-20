@@ -5,11 +5,18 @@ import { useAuth } from '../../hooks/useAuth';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useCarga } from '../../hooks/useCarga';
 import { getContadoresPrestamos, getProximasCuotas } from '../../api/reporteApi';
-import { getClientes } from '../../api/clienteApi';
+import { getClientes, getTodosLosClientes } from '../../api/clienteApi';
 import { configuracionRevisada } from '../../utils/primerosPasos';
 import PrimerosPasos from '../../components/admin/PrimerosPasos';
 import { getPrestamoDeCuota, getPrestamosEnMora } from '../../api/prestamoApi';
-import { diasHasta, enlaceWhatsApp, formatCurrency, formatFechaLarga } from '../../utils/formatters';
+import {
+  cantidad,
+  diasHasta,
+  enlaceWhatsApp,
+  formatCurrency,
+  formatFechaLarga,
+  nombreDelCliente,
+} from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
 import Button from '../../components/common/Button';
 import Contenido from '../../components/common/Contenido';
@@ -25,6 +32,12 @@ const DIAS_PROXIMOS = 7;
  * Cuotas que vencen desde hoy, préstamos en mora (con sus cuotas) y cuántos clientes y préstamos hay: sin ningún
  * préstamo, Inicio muestra la bienvenida en lugar de los cobros.
  */
+/** Documento → nombre y apellido de cada cliente. Si falla, cada cuota queda con el nombre del reporte. */
+const nombresPorDocumento = () =>
+  getTodosLosClientes()
+    .then((todos) => new Map(todos.map((c) => [c.documento, c.nombreCompleto])))
+    .catch(() => new Map());
+
 const cargarCobros = async () => {
   const [contadores, clientes] = await Promise.all([
     getContadoresPrestamos().then((res) => res.data.data || {}),
@@ -32,11 +45,14 @@ const cargarCobros = async () => {
   ]);
   const prestamos = Object.values(contadores).reduce((suma, n) => suma + n, 0);
   if (prestamos === 0) return { prestamos, clientes, proximas: [], enMora: [] };
-  const [proximas, enMora] = await Promise.all([
+  const [proximas, enMora, nombres] = await Promise.all([
     getProximasCuotas(50).then((res) => res.data.data || []),
     getPrestamosEnMora(),
+    nombresPorDocumento(),
   ]);
-  return { prestamos, clientes, proximas, enMora };
+  // El reporte nombra al cliente por su comercio si tiene: se usa el mismo nombre que en el resto de la app.
+  const conNombre = proximas.map((c) => ({ ...c, clienteNombre: nombres.get(c.clienteDocumento) ?? c.clienteNombre }));
+  return { prestamos, clientes, proximas: conNombre, enMora };
 };
 
 /**
@@ -52,14 +68,14 @@ function atrasoDe(prestamo) {
   if (cuotas.length === 0) return null;
   const total = cuotas.reduce((suma, c) => suma + Number(c.monto), 0);
   const dias = -diasHasta(cuotas[0].fechaVencimiento);
-  const cuales = cuotas.length === 1 ? `la cuota ${cuotas[0].numeroCuota}` : `${cuotas.length} cuotas`;
+  const cuales = cuotas.length === 1 ? `la cuota ${cuotas[0].numeroCuota}` : cantidad(cuotas.length, 'cuota');
   return {
     prestamo,
     cuota: cuotas[0],
     total,
     // El total es de todas; el cobro, de a una, empezando por la más vieja.
     etiquetaCobrar: cuotas.length === 1 ? 'Cobrar' : `Cobrar cuota ${cuotas[0].numeroCuota}`,
-    detalle: `${cuotas.length === 1 ? `Cuota ${cuotas[0].numeroCuota}` : `${cuotas.length} cuotas`} · ${dias} ${dias === 1 ? 'día' : 'días'} de atraso`,
+    detalle: `${cuotas.length === 1 ? `Cuota ${cuotas[0].numeroCuota}` : cantidad(cuotas.length, 'cuota')} · ${cantidad(dias, 'día')} de atraso`,
     whatsapp: enlaceWhatsApp(
       prestamo.clienteTelefono,
       `Hola ${prestamo.clienteNombre}, te escribo por ${cuales} de tu préstamo, que está atrasada. En total son ${formatCurrency(total)}.`
@@ -220,7 +236,7 @@ function DashboardPage() {
                 {atrasadas.map((a) => (
                   <CuotaACobrar
                     key={a.prestamo.id}
-                    cliente={`${a.prestamo.clienteNombre} ${a.prestamo.clienteApellido ?? ''}`.trim()}
+                    cliente={nombreDelCliente(a.prestamo)}
                     monto={a.total}
                     detalle={a.detalle}
                     onCobrar={() => setCobro({ prestamo: a.prestamo, cuota: a.cuota })}

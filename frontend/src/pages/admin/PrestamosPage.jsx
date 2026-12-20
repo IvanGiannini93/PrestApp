@@ -14,7 +14,7 @@ import Input from '../../components/common/Input';
 import Contenido from '../../components/common/Contenido';
 import EstadoVacio from '../../components/common/EstadoVacio';
 import { getContadoresPrestamos } from '../../api/reporteApi';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, nombreDelCliente } from '../../utils/formatters';
 
 const TABS = [
   { key: 'ACTIVO', label: 'En curso', vacio: 'No hay préstamos en curso' },
@@ -120,10 +120,9 @@ function PrestamosPage() {
     cerrarFormulario();
     cargarContadores();
     recargarLista();
-    avisar(
-      `Creaste el préstamo de ${formatCurrency(prestamo.monto)} para ${prestamo.clienteNombre} ${prestamo.clienteApellido}`,
-      { accion: { etiqueta: 'Ver préstamo', onClick: () => abrirDetalle(prestamo) } }
-    );
+    avisar(`Creaste el préstamo de ${formatCurrency(prestamo.monto)} para ${nombreDelCliente(prestamo)}`, {
+      accion: { etiqueta: 'Ver préstamo', onClick: () => abrirDetalle(prestamo) },
+    });
   };
 
   return (

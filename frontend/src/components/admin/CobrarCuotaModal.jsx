@@ -6,7 +6,7 @@ import Alerta from '../common/Alerta';
 import StatusBadge from '../common/StatusBadge';
 import { useAvisos } from '../../hooks/useAvisos';
 import { MEDIOS_PAGO, registrarPago } from '../../api/pagoApi';
-import { diasHasta, formatCurrency, formatFechaLarga } from '../../utils/formatters';
+import { diasHasta, formatCurrency, formatFechaLarga, nombreDelCliente } from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
 
 /**
@@ -33,7 +33,7 @@ function CobrarCuotaModal({ cuota, prestamo, onClose, onCobrado, enlazarPrestamo
     }
   }, [cuota]);
 
-  const cliente = `${prestamo.clienteNombre} ${prestamo.clienteApellido ?? ''}`.trim();
+  const cliente = nombreDelCliente(prestamo);
   const anterioresImpagas = cuota
     ? (prestamo.cuotas || []).filter(
         (c) => (c.estado === 'PENDIENTE' || c.estado === 'EN_MORA') && c.numeroCuota < cuota.numeroCuota
@@ -114,8 +114,8 @@ function CobrarCuotaModal({ cuota, prestamo, onClose, onCobrado, enlazarPrestamo
             <Button variant="secundario" onClick={onClose} disabled={enviando}>
               Volver
             </Button>
-            <Button onClick={cobrar} disabled={enviando}>
-              {enviando ? 'Cobrando...' : `Cobrar ${formatCurrency(cuota.monto)}`}
+            <Button onClick={cobrar} cargando={enviando}>
+              {`Cobrar ${formatCurrency(cuota.monto)}`}
             </Button>
           </AccionesModal>
         </div>

@@ -75,7 +75,7 @@ function LoginPage() {
       authLogin(sesion.token, sesion.user);
       navigate(rutaInicial(sesion.user), { replace: true });
     } catch (err) {
-      setError(mensajeDeError(err, 'Error al iniciar sesión'));
+      setError(mensajeDeError(err, 'No se pudo entrar. Probá de nuevo.'));
     } finally {
       setLoading(false);
     }
