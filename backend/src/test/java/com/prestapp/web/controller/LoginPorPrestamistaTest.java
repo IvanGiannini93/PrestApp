@@ -164,12 +164,13 @@ class LoginPorPrestamistaTest {
     }
 
     @Test
-    void elEndpointPublicoDaNombreYEstadoDelPrestamista() throws Exception {
+    void elEndpointPublicoDaNombreEstadoYColorDelPrestamista() throws Exception {
         mockMvc.perform(get("/api/v1/prestamistas/{slug}", slugA))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.slug").value(slugA))
                 .andExpect(jsonPath("$.data.nombre").isNotEmpty())
-                .andExpect(jsonPath("$.data.estado").value("ACTIVO"));
+                .andExpect(jsonPath("$.data.estado").value("ACTIVO"))
+                .andExpect(jsonPath("$.data.color").value("VERDE"));
         mockMvc.perform(get("/api/v1/prestamistas/{slug}", "no-existe"))
                 .andExpect(status().isNotFound());
     }

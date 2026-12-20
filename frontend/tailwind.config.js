@@ -1,8 +1,5 @@
 import plugin from 'tailwindcss/plugin';
-import { colores, estados, fuente, radios, sombras, tipografia } from './src/theme/tokens.js';
-
-/** `#217A4B` → `33 122 75`, el formato que Tailwind necesita para aplicar opacidad (`bg-marca/50`). */
-const canales = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ');
+import { canales, colores, estados, fuente, radios, sombras, tipografia } from './src/theme/tokens.js';
 
 /** Variable CSS de cada color: `--color-marca`, `--color-exito`, `--color-exito-fondo`... */
 const variables = {

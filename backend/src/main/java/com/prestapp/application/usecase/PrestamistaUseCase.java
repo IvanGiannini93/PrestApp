@@ -32,8 +32,8 @@ public class PrestamistaUseCase {
         String normalizado = Prestamista.normalizarSlug(slug);
         Prestamista prestamista = prestamistaRepository.findBySlug(normalizado)
                 .orElseThrow(() -> new ResourceNotFoundException("No existe el prestamista '" + slug + "'"));
-        return new PrestamistaPublicoResponse(prestamista.getSlug(),
-                configuraciones.de(prestamista.getId()).nombreVisible(),
-                prestamista.getEstado().name());
+        var configuracion = configuraciones.de(prestamista.getId());
+        return new PrestamistaPublicoResponse(prestamista.getSlug(), configuracion.nombreVisible(),
+                prestamista.getEstado().name(), configuracion.color().name());
     }
 }

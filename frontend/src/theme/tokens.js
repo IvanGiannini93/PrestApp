@@ -5,11 +5,27 @@
  * sirva también a una futura app mobile. Ver docs/ux/diagnostico-v2.1.md, sección 3.
  */
 
+/**
+ * Colores de marca que puede elegir un prestamista (`ColorMarca` del backend, en minúscula), con sus variantes:
+ * `fuerte` (23 % más oscuro) para hover y texto sobre `suave` (90 % hacia blanco). Todos AA: marca con texto blanco
+ * (≥ 5,3:1), fuerte sobre suave (≥ 6,8:1) y marca sobre suave (≥ 4,6:1); ninguno se confunde con los de estado.
+ */
+export const coloresDeMarca = {
+  verde: { marca: '#217A4B', fuerte: '#1B5E3B', suave: '#E8F4ED' },
+  petroleo: { marca: '#0F766E', fuerte: '#0C5B55', suave: '#E7F1F1' },
+  azul: { marca: '#1D4ED8', fuerte: '#163CA6', suave: '#E8EDFB' },
+  violeta: { marca: '#6D28D9', fuerte: '#541FA7', suave: '#F0EAFB' },
+  grafito: { marca: '#334155', fuerte: '#273241', suave: '#EBECEE' },
+};
+
+/** `#217A4B` → `33 122 75`: el formato de las variables CSS, para que Tailwind aplique opacidad (`bg-marca/50`). */
+export const canales = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(' ');
+
 /** Colores base. El contraste indicado es contra blanco (o con texto blanco, en los de fondo). */
 export const colores = {
-  marca: '#217A4B', // botón principal, ítem activo (5,32:1 con blanco). Cambia por prestamista.
-  'marca-fuerte': '#1B5E3B', // hover y texto sobre marca-suave (6,86:1)
-  'marca-suave': '#E8F4ED', // fondo del ítem activo
+  marca: coloresDeMarca.verde.marca, // botón principal, ítem activo. Cambia por prestamista (utils/colorDeMarca.js).
+  'marca-fuerte': coloresDeMarca.verde.fuerte, // hover y texto sobre marca-suave
+  'marca-suave': coloresDeMarca.verde.suave, // fondo del ítem activo
   texto: '#111827', // títulos, montos y datos (17,74:1)
   'texto-secundario': '#4B5563', // etiquetas y ayudas (7,56:1)
   'borde-campo': '#7F8998', // borde de campos: 3,54:1 con blanco y >= 3,2:1 sobre fondo y fondo-suave (WCAG 1.4.11)
@@ -40,15 +56,6 @@ export const series = {
   ganancia: '#217A4B', // intereses cobrados; también lo cobrado en la cartera
   capital: '#3B6FD4', // capital devuelto; también lo que falta cobrar
   vencido: '#991B1B', // cuotas atrasadas
-};
-
-/** Colores de marca que puede elegir un prestamista: todos AA con texto blanco y ajenos a los de estado. */
-export const coloresDeMarca = {
-  verde: '#217A4B',
-  petroleo: '#0F766E',
-  azul: '#1D4ED8',
-  violeta: '#6D28D9',
-  grafito: '#334155',
 };
 
 /** Escala tipográfica: [tamaño, { lineHeight, fontWeight }]. */
