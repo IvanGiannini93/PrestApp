@@ -91,7 +91,7 @@ function UiPage() {
       <Seccion titulo="Colores">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           {Object.entries(colores).map(([nombre, valor]) => (
-            <Muestra key={nombre} nombre={nombre} valor={valor.marca} />
+            <Muestra key={nombre} nombre={nombre} valor={valor} />
           ))}
         </div>
         <h3 className="text-apoyo font-semibold text-texto">Estados</h3>
@@ -106,7 +106,7 @@ function UiPage() {
         <h3 className="text-apoyo font-semibold text-texto">Marcas elegibles</h3>
         <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
           {Object.entries(coloresDeMarca).map(([nombre, valor]) => (
-            <Muestra key={nombre} nombre={nombre} valor={valor} />
+            <Muestra key={nombre} nombre={nombre} valor={valor.marca} />
           ))}
         </div>
       </Seccion>
