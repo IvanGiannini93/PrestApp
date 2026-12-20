@@ -53,7 +53,7 @@ function InvitacionPage() {
   };
 
   return (
-    <PantallaPublica titulo={invitacion ? invitacion.prestamistaNombre : 'Invitación'}>
+    <PantallaPublica titulo={invitacion ? 'Activá tu cuenta' : 'Invitación'} marca={invitacion?.prestamistaNombre}>
       {cargando && <p className="text-sm text-texto-secundario text-center">Cargando…</p>}
 
       {error && (

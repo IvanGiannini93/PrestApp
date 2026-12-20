@@ -155,3 +155,20 @@ export function cantidad(n, singular, plural = `${singular}s`) {
 export function nombreDelCliente(prestamo) {
   return `${prestamo?.clienteNombre ?? ''} ${prestamo?.clienteApellido ?? ''}`.trim();
 }
+
+/** Palabras que no cuentan para las iniciales de un nombre. */
+const SIN_INICIAL = new Set(['de', 'del', 'la', 'las', 'los', 'el', 'y', 'e', 'srl', 'sa', 's.a.', 's.r.l.']);
+
+/**
+ * Iniciales de un nombre, hasta dos: «Préstamos Demo» → «PD», «Créditos del Sur» → «CS», «Nuevo» → «NU».
+ * @param {string} nombre - Nombre del prestamista
+ * @returns {string} Iniciales en mayúscula
+ */
+export function iniciales(nombre) {
+  const palabras = (nombre || '').trim().split(/\s+/).filter(Boolean);
+  const importantes = palabras.filter((p) => !SIN_INICIAL.has(p.toLowerCase()));
+  const usadas = importantes.length > 0 ? importantes : palabras;
+  if (usadas.length === 0) return '';
+  if (usadas.length === 1) return usadas[0].slice(0, 2).toUpperCase();
+  return (usadas[0][0] + usadas[1][0]).toUpperCase();
+}

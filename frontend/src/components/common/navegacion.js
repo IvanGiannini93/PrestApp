@@ -18,7 +18,7 @@ import {
  */
 export const NAVEGACION = {
   ADMIN: {
-    subtitulo: 'Panel Administrador',
+    subtitulo: 'Panel del prestamista',
     cuenta: '/admin',
     principal: [
       { to: '/admin/dashboard', label: 'Inicio', icono: House, barra: true },
@@ -30,12 +30,12 @@ export const NAVEGACION = {
     nuevo: { to: '/admin/prestamos?nuevo=true', label: 'Nuevo préstamo', icono: HandCoins },
   },
   SUPERADMIN: {
-    subtitulo: 'Panel Plataforma',
+    subtitulo: 'Panel de la plataforma',
     cuenta: '/plataforma',
     principal: [{ to: '/plataforma/prestamistas', label: 'Prestamistas', icono: Building2, barra: true }],
   },
   CLIENTE: {
-    subtitulo: 'Portal Cliente',
+    subtitulo: 'Portal del cliente',
     cuenta: '/cliente',
     principal: [
       { to: '/cliente/mi-prestamo', label: 'Inicio', icono: House, barra: true },

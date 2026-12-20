@@ -85,11 +85,11 @@ function LoginPage() {
     slug === SLUG_PLATAFORMA
       ? 'Panel de la plataforma'
       : prestamista
-        ? prestamista.nombre
+        ? 'Entrá a tu cuenta'
         : 'Gestión y seguimiento de préstamos';
 
   return (
-    <PantallaPublica titulo={titulo}>
+    <PantallaPublica titulo={titulo} marca={prestamista?.nombre}>
       <form onSubmit={handleSubmit} className="space-y-5">
         {aviso && <Alerta tipo="exito">{aviso}</Alerta>}
         {errorPrestamista && <Alerta tipo="error">{errorPrestamista}</Alerta>}

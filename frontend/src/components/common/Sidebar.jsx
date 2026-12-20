@@ -4,6 +4,7 @@ import { useAuth } from '../../hooks/useAuth';
 import EnlaceNav from './EnlaceNav';
 import logo from '../../resources/logos/logo.png';
 import { rutaInicial } from '../../utils/session';
+import MarcaPrestamista, { ConTecnologiaDePrestApp } from './MarcaPrestamista';
 
 /**
  * Barra lateral (desde 1024 px): marca, secciones y la cuenta.
@@ -23,16 +24,19 @@ function Sidebar({ navegacion }) {
         onClick={() => navigate(rutaInicial(user))}
         aria-label="Ir al inicio"
       >
-        <div className="h-16 mb-2 flex items-center justify-center">
-          <img
-            src={logo}
-            alt=""
-            className={`h-16 w-auto transition-opacity duration-200 ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
-            onLoad={() => setLogoLoaded(true)}
-          />
-        </div>
-        {user?.prestamista && (
-          <p className="text-apoyo font-semibold text-texto text-center leading-tight mb-1">{user.prestamista}</p>
+        {user?.prestamista ? (
+          <div className="mb-2">
+            <MarcaPrestamista nombre={user.prestamista} tamano="grande" apilada />
+          </div>
+        ) : (
+          <div className="h-16 mb-2 flex items-center justify-center">
+            <img
+              src={logo}
+              alt="PrestApp"
+              className={`h-16 w-auto transition-opacity duration-200 ${logoLoaded ? 'opacity-100' : 'opacity-0'}`}
+              onLoad={() => setLogoLoaded(true)}
+            />
+          </div>
         )}
         <p className="text-minimo text-texto-secundario uppercase tracking-wider">{navegacion.subtitulo}</p>
       </button>
@@ -54,6 +58,7 @@ function Sidebar({ navegacion }) {
       <div className="px-5 py-4 border-t border-borde bg-fondo">
         <p className="text-minimo text-texto-secundario uppercase tracking-wider">Sesión activa</p>
         <p className="text-apoyo font-medium text-texto truncate mt-0.5">{user?.username}</p>
+        {user?.prestamista && <ConTecnologiaDePrestApp className="mt-3" />}
       </div>
     </aside>
   );
