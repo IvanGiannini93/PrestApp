@@ -197,7 +197,7 @@ class AislamientoEntrePrestamistasTest {
         assertThat(ids(todos.get("content"))).containsExactly(a.prestamoId());
 
         JsonNode porDocumento = leer(get("/api/v1/prestamos").param("estado", "TODOS")
-                .param("documento", b.documento()), a.tokenAdmin());
+                .param("q", b.documento()), a.tokenAdmin());
         assertThat(porDocumento.get("content")).isEmpty();
     }
 

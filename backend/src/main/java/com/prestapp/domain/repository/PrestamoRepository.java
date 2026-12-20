@@ -28,21 +28,21 @@ public interface PrestamoRepository {
     Page<Prestamo> findByEstado(EstadoPrestamo estado, Pageable pageable);
 
     /**
-     * Busca préstamos por estado y por datos del cliente, del más nuevo al más viejo o por próximo vencimiento.
-     * Cada patrón es un {@code LIKE} ya armado (en minúsculas, con {@code %} y con la barra invertida como carácter de escape);
-     * un patrón vacío no filtra.
+     * Busca préstamos por estado y por un término sobre el cliente, del más nuevo al más viejo o por próximo
+     * vencimiento. Cada patrón es un {@code LIKE} ya armado (con {@code %} y con la barra invertida como carácter de
+     * escape); si los dos están vacíos, no filtra.
      *
      * @param todosLosEstados  si es true, se ignora {@code estado}
      * @param estado           estado a filtrar
-     * @param nombrePatron     patrón sobre el nombre del cliente
-     * @param apellidoPatron   patrón sobre el apellido del cliente
-     * @param documentoPatron  patrón sobre el documento del cliente
+     * @param patron           patrón en minúsculas y sin tildes sobre «nombre apellido razón social» del cliente
+     *                         (sin tildes ni mayúsculas del lado de la base)
+     * @param digitos          patrón sobre el documento (solo dígitos); vacío si el término no tiene dígitos
      * @param porVencimiento   si es true, por la próxima cuota impaga (los que no tienen, al final); si no, recientes
      * @param pageable         paginación
      * @return página de préstamos
      */
-    Page<Prestamo> buscar(boolean todosLosEstados, EstadoPrestamo estado, String nombrePatron,
-                          String apellidoPatron, String documentoPatron, boolean porVencimiento, Pageable pageable);
+    Page<Prestamo> buscar(boolean todosLosEstados, EstadoPrestamo estado, String patron, String digitos,
+                          boolean porVencimiento, Pageable pageable);
 
     /**
      * Busca un préstamo por su ID.

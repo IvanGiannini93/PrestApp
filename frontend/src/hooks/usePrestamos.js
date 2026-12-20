@@ -1,5 +1,5 @@
 import { useState, useCallback, useRef } from 'react';
-import { buscarPrestamos, getPrestamo, createPrestamo } from '../api/prestamoApi';
+import { getPrestamos, getPrestamo, createPrestamo } from '../api/prestamoApi';
 import { contenidoDePagina, mensajeDeError } from '../utils/respuestas';
 
 /**
@@ -21,7 +21,7 @@ export function usePrestamos() {
     setLoading(true);
     setError(null);
     try {
-      const response = await buscarPrestamos(page, size, estado, texto, orden);
+      const response = await getPrestamos(page, size, estado, { q: texto, orden });
       if (pedido !== ultimoPedido.current) return;
       const { filas, totalPages: paginas } = contenidoDePagina(response.data.data);
       setPrestamos(filas);

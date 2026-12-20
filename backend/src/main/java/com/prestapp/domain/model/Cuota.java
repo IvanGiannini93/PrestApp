@@ -85,7 +85,7 @@ public class Cuota implements PerteneceAPrestamista {
      * @return true si está impaga
      */
     public boolean estaImpaga() {
-        return estado == EstadoCuota.PENDIENTE || estado == EstadoCuota.EN_MORA;
+        return EstadoCuota.IMPAGAS.contains(estado);
     }
 
     /**

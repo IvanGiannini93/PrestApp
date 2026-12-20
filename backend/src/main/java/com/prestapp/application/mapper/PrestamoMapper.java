@@ -82,15 +82,15 @@ public class PrestamoMapper {
     }
 
     /**
-     * Próxima cuota a cobrar: la impaga (en mora o pendiente) de vencimiento más cercano. Es el mismo criterio que el
-     * orden por vencimiento del listado.
+     * Próxima cuota a cobrar: la impaga ({@link Cuota#estaImpaga()}) de vencimiento más cercano. El orden por
+     * vencimiento del listado usa el mismo criterio ({@link EstadoCuota#IMPAGAS}).
      */
     private static Optional<Cuota> proximaImpaga(Prestamo prestamo) {
         if (prestamo.getCuotas() == null) {
             return Optional.empty();
         }
         return prestamo.getCuotas().stream()
-                .filter(c -> c.getEstado() == EstadoCuota.PENDIENTE || c.getEstado() == EstadoCuota.EN_MORA)
+                .filter(Cuota::estaImpaga)
                 .min(Comparator.comparing(Cuota::getFechaVencimiento).thenComparing(Cuota::getNumeroCuota));
     }
 

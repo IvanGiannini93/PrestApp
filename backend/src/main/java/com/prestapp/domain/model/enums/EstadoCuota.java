@@ -1,5 +1,7 @@
 package com.prestapp.domain.model.enums;
 
+import java.util.Set;
+
 /**
  * Estados posibles de una cuota.
  * <p>
@@ -19,5 +21,8 @@ public enum EstadoCuota {
     EN_MORA,
 
     /** Cuota cancelada (préstamo cancelado). */
-    CANCELADA
+    CANCELADA;
+
+    /** Estados de una cuota que todavía se debe. Único criterio de «impaga», en Java y en las consultas. */
+    public static final Set<EstadoCuota> IMPAGAS = Set.of(PENDIENTE, EN_MORA);
 }
