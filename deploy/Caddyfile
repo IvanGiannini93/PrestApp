@@ -1,5 +1,5 @@
 # Caddy delante de PrestApp: HTTPS para el dominio base, el panel (admin.) y cada prestamista (<slug>.).
-# Reemplazá ejemplo.com por tu DOMINIO_BASE y 8080 por tu HTTP_PORT. Ver DEPLOY.md, sección HTTPS.
+# Reemplazá ejemplo.com por tu DOMINIO_BASE y 8080 por el puerto de tu HTTP_PORT (ej. HTTP_PORT=127.0.0.1:8080). Ver DEPLOY.md, sección HTTPS.
 #
 # On-demand TLS: el certificado de un subdominio se pide la primera vez que alguien entra, y solo si el backend
 # dice que existe (endpoint "ask"). Un prestamista nuevo tiene HTTPS sin tocar este archivo; un subdominio
@@ -7,7 +7,7 @@
 {
 	email ops@ejemplo.com
 	on_demand_tls {
-		ask http://localhost:8080/api/v1/tls/permitido
+		ask http://127.0.0.1:8080/api/v1/tls/permitido
 	}
 }
 
@@ -15,5 +15,5 @@ ejemplo.com, *.ejemplo.com {
 	tls {
 		on_demand
 	}
-	reverse_proxy localhost:8080
+	reverse_proxy 127.0.0.1:8080
 }

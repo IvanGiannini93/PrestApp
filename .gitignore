@@ -4,3 +4,7 @@ CLAUDE.local.md
 
 # Variables de entorno locales
 .env
+
+# Backups del servidor (deploy/backup.sh)
+backups/
+backup.log
