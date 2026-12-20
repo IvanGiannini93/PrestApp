@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { AuthContext } from './authContextValue';
+import { olvidarTemporal } from '../utils/contrasenaTemporal';
 
 /**
  * Proveedor del contexto de autenticación.
@@ -21,6 +22,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    olvidarTemporal();
     sessionStorage.removeItem('token');
     sessionStorage.removeItem('user');
     setToken(null);

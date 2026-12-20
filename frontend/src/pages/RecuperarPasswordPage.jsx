@@ -30,6 +30,7 @@ function RecuperarPasswordPage() {
 
   const irA = (paso) => {
     setError('');
+    setEnviado(false);
     setStep(paso);
   };
 

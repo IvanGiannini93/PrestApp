@@ -4,7 +4,10 @@ import { CalendarCheck, ChevronDown, HandCoins, UserPlus } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useCarga } from '../../hooks/useCarga';
-import { getProximasCuotas } from '../../api/reporteApi';
+import { getContadoresPrestamos, getProximasCuotas } from '../../api/reporteApi';
+import { getClientes } from '../../api/clienteApi';
+import { configuracionRevisada } from '../../utils/primerosPasos';
+import PrimerosPasos from '../../components/admin/PrimerosPasos';
 import { getPrestamoDeCuota, getPrestamosEnMora } from '../../api/prestamoApi';
 import { diasHasta, enlaceWhatsApp, formatCurrency, formatFechaLarga } from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
@@ -18,11 +21,23 @@ import CobrarCuotaModal from '../../components/admin/CobrarCuotaModal';
 /** Días hacia adelante que muestra «Próximos días». */
 const DIAS_PROXIMOS = 7;
 
-/** Cuotas que vencen desde hoy y préstamos en mora (con sus cuotas). */
-const cargarCobros = () =>
-  Promise.all([getProximasCuotas(50).then((res) => res.data.data || []), getPrestamosEnMora()]).then(
-    ([proximas, enMora]) => ({ proximas, enMora })
-  );
+/**
+ * Cuotas que vencen desde hoy, préstamos en mora (con sus cuotas) y cuántos clientes y préstamos hay: sin ningún
+ * préstamo, Inicio muestra la bienvenida en lugar de los cobros.
+ */
+const cargarCobros = async () => {
+  const [contadores, clientes] = await Promise.all([
+    getContadoresPrestamos().then((res) => res.data.data || {}),
+    getClientes(0, 1).then((res) => res.data.data?.totalElements ?? 0),
+  ]);
+  const prestamos = Object.values(contadores).reduce((suma, n) => suma + n, 0);
+  if (prestamos === 0) return { prestamos, clientes, proximas: [], enMora: [] };
+  const [proximas, enMora] = await Promise.all([
+    getProximasCuotas(50).then((res) => res.data.data || []),
+    getPrestamosEnMora(),
+  ]);
+  return { prestamos, clientes, proximas, enMora };
+};
 
 /**
  * Una entrada de «Atrasadas» por préstamo en mora: total atrasado, días de la más vieja y la cuota a cobrar primero.
@@ -145,74 +160,105 @@ function DashboardPage() {
         </div>
       </div>
 
-      <Contenido
-        cargando={cargando}
-        error={error}
-        onReintentar={recargar}
-        vacio={datos && atrasadas.length === 0 && proximas.length === 0}
-        estadoVacio={
-          <EstadoVacio
-            icono={CalendarCheck}
-            titulo="No hay cuotas por cobrar"
-            texto="Cuando des un préstamo, sus cuotas van a aparecer acá el día que vencen."
-          />
-        }
-        esqueleto={<Esqueleto filas={3} alto="h-32" />}
-      >
-        <div className="space-y-4">
-          <section
-            aria-label="Para cobrar hoy"
-            className="flex items-baseline justify-between gap-3 bg-superficie border border-borde rounded-tarjeta px-5 py-4"
-          >
-            <p className="text-cuerpo text-texto">Para cobrar hoy</p>
-            <p className="text-monto text-texto">{formatCurrency(sumar(hoy))}</p>
-          </section>
+      {datos?.prestamos === 0 && (
+        <PrimerosPasos
+          prestamista={user?.prestamista || 'PrestApp'}
+          pasos={[
+            {
+              titulo: 'Revisá tus montos y tasas',
+              texto: 'Los límites que vas a usar al dar préstamos.',
+              hecho: configuracionRevisada(user?.prestamista),
+              onClick: () => navigate('/admin/configuracion'),
+            },
+            {
+              titulo: 'Cargá tu primer cliente',
+              texto: 'Nombre, documento y teléfono.',
+              hecho: datos.clientes > 0,
+              onClick: () => navigate('/admin/clientes?nuevo=true'),
+            },
+            {
+              titulo: 'Creá el primer préstamo',
+              texto: 'Elegís el cliente, el monto y las cuotas.',
+              hecho: false,
+              onClick: () => navigate('/admin/prestamos?nuevo=true'),
+            },
+          ]}
+        />
+      )}
 
-          <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
-            <Seccion
-              titulo="Atrasadas"
-              cantidad={atrasadas.length}
-              total={atrasadas.reduce((suma, a) => suma + a.total, 0)}
-              vacio="Nadie está atrasado."
+      {datos?.prestamos !== 0 && (
+        <Contenido
+          cargando={cargando}
+          error={error}
+          onReintentar={recargar}
+          vacio={datos && atrasadas.length === 0 && proximas.length === 0}
+          estadoVacio={
+            <EstadoVacio
+              icono={CalendarCheck}
+              titulo="No hay cuotas por cobrar"
+              texto="Cuando des un préstamo, sus cuotas van a aparecer acá el día que vencen."
+            />
+          }
+          esqueleto={<Esqueleto filas={3} alto="h-32" />}
+        >
+          <div className="space-y-4">
+            <section
+              aria-label="Para cobrar hoy"
+              className="flex items-baseline justify-between gap-3 bg-superficie border border-borde rounded-tarjeta px-5 py-4"
             >
-              {atrasadas.map((a) => (
-                <CuotaACobrar
-                  key={a.prestamo.id}
-                  cliente={`${a.prestamo.clienteNombre} ${a.prestamo.clienteApellido ?? ''}`.trim()}
-                  monto={a.total}
-                  detalle={a.detalle}
-                  onCobrar={() => setCobro({ prestamo: a.prestamo, cuota: a.cuota })}
-                  etiquetaCobrar={a.etiquetaCobrar}
-                  whatsapp={a.whatsapp}
-                />
-              ))}
-            </Seccion>
+              <p className="text-cuerpo text-texto">Para cobrar hoy</p>
+              <p className="text-monto text-texto">{formatCurrency(sumar(hoy))}</p>
+            </section>
 
-            <Seccion titulo="Hoy" cantidad={hoy.length} total={sumar(hoy)} vacio="No vence ninguna cuota hoy.">
-              {hoy.map((c) => filaProxima(c, `Cuota ${c.numeroCuota} de ${c.totalCuotas}`))}
-            </Seccion>
+            <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
+              <Seccion
+                titulo="Atrasadas"
+                cantidad={atrasadas.length}
+                total={atrasadas.reduce((suma, a) => suma + a.total, 0)}
+                vacio="Nadie está atrasado."
+              >
+                {atrasadas.map((a) => (
+                  <CuotaACobrar
+                    key={a.prestamo.id}
+                    cliente={`${a.prestamo.clienteNombre} ${a.prestamo.clienteApellido ?? ''}`.trim()}
+                    monto={a.total}
+                    detalle={a.detalle}
+                    onCobrar={() => setCobro({ prestamo: a.prestamo, cuota: a.cuota })}
+                    etiquetaCobrar={a.etiquetaCobrar}
+                    whatsapp={a.whatsapp}
+                  />
+                ))}
+              </Seccion>
+
+              <Seccion titulo="Hoy" cantidad={hoy.length} total={sumar(hoy)} vacio="No vence ninguna cuota hoy.">
+                {hoy.map((c) => filaProxima(c, `Cuota ${c.numeroCuota} de ${c.totalCuotas}`))}
+              </Seccion>
+            </div>
+
+            {proximosDias.length > 0 && (
+              <details className="group bg-superficie border border-borde rounded-tarjeta">
+                <summary className="flex items-center justify-between gap-3 px-5 min-h-14 cursor-pointer list-none">
+                  <span className="text-minimo uppercase tracking-wider text-texto-secundario">
+                    Próximos {DIAS_PROXIMOS} días ({proximosDias.length})
+                  </span>
+                  <span className="flex items-center gap-2 text-apoyo font-semibold text-texto">
+                    {formatCurrency(sumar(proximosDias))}
+                    <ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden="true" />
+                  </span>
+                </summary>
+                <ul className="divide-y divide-borde border-t border-borde">
+                  {proximosDias.map((c) =>
+                    filaProxima(
+                      c,
+                      `${formatFechaLarga(c.fechaVencimiento)} · cuota ${c.numeroCuota} de ${c.totalCuotas}`
+                    )
+                  )}
+                </ul>
+              </details>
+            )}
           </div>
-
-          {proximosDias.length > 0 && (
-            <details className="group bg-superficie border border-borde rounded-tarjeta">
-              <summary className="flex items-center justify-between gap-3 px-5 min-h-14 cursor-pointer list-none">
-                <span className="text-minimo uppercase tracking-wider text-texto-secundario">
-                  Próximos {DIAS_PROXIMOS} días ({proximosDias.length})
-                </span>
-                <span className="flex items-center gap-2 text-apoyo font-semibold text-texto">
-                  {formatCurrency(sumar(proximosDias))}
-                  <ChevronDown size={20} className="transition-transform group-open:rotate-180" aria-hidden="true" />
-                </span>
-              </summary>
-              <ul className="divide-y divide-borde border-t border-borde">
-                {proximosDias.map((c) =>
-                  filaProxima(c, `${formatFechaLarga(c.fechaVencimiento)} · cuota ${c.numeroCuota} de ${c.totalCuotas}`)
-                )}
-              </ul>
-            </details>
-          )}
-        </div>
-      </Contenido>
+        </Contenido>
+      )}
 
       {cobro && (
         <CobrarCuotaModal

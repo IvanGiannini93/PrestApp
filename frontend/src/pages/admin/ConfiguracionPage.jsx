@@ -8,6 +8,7 @@ import Contenido from '../../components/common/Contenido';
 import Esqueleto from '../../components/common/Esqueleto';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
+import { marcarConfiguracionRevisada } from '../../utils/primerosPasos';
 
 /** Zonas horarias que se ofrecen en la lista (se puede escribir cualquier otra zona IANA). */
 const ZONAS_SUGERIDAS = [
@@ -54,6 +55,11 @@ const CLAVES_DEL_SERVIDOR = {
 function ConfiguracionPage() {
   const { configuracion, error, recargar, guardar } = useConfiguracion();
   const { user, login, token } = useAuth();
+
+  // Primer paso de la bienvenida: abrir esta pantalla ya cuenta como revisar montos y tasas.
+  useEffect(() => {
+    marcarConfiguracionRevisada(user?.prestamista);
+  }, [user?.prestamista]);
   const [form, setForm] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const { avisar } = useAvisos();

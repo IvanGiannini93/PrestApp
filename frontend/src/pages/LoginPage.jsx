@@ -10,6 +10,7 @@ import Alerta from '../components/common/Alerta';
 import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import { mensajeDeError } from '../utils/respuestas';
+import { guardarTemporal } from '../utils/contrasenaTemporal';
 
 /**
  * Login de los tres roles, con la marca del prestamista. «Olvidé mi contraseña» está siempre a la vista y lleva el
@@ -19,6 +20,7 @@ import { mensajeDeError } from '../utils/respuestas';
 function LoginPage() {
   const { state } = useLocation();
   const [username, setUsername] = useState(state?.usuario || '');
+  const [aviso] = useState(state?.aviso || '');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
@@ -28,6 +30,11 @@ function LoginPage() {
   const [slug] = useState(slugDelPrestamista);
   const [prestamista, setPrestamista] = useState(null);
   const [errorPrestamista, setErrorPrestamista] = useState('');
+
+  // El aviso de la recuperación se muestra una vez: se saca del historial para que no vuelva al recargar.
+  useEffect(() => {
+    if (state?.aviso) navigate('.', { replace: true, state: null });
+  }, [state, navigate]);
 
   useEffect(() => {
     if (!slug || slug === SLUG_PLATAFORMA) {
@@ -63,6 +70,8 @@ function LoginPage() {
     try {
       const response = await login(username, password, slugExplicito());
       const sesion = sesionDesdeRespuesta(response.data.data);
+      // Con una contraseña temporal, el cambio obligatorio no la vuelve a pedir (queda solo en memoria).
+      if (sesion.user.debeCambiarPassword) guardarTemporal(password);
       authLogin(sesion.token, sesion.user);
       navigate(rutaInicial(sesion.user), { replace: true });
     } catch (err) {
@@ -82,7 +91,7 @@ function LoginPage() {
   return (
     <PantallaPublica titulo={titulo}>
       <form onSubmit={handleSubmit} className="space-y-5">
-        {state?.aviso && <Alerta tipo="exito">{state.aviso}</Alerta>}
+        {aviso && <Alerta tipo="exito">{aviso}</Alerta>}
         {errorPrestamista && <Alerta tipo="error">{errorPrestamista}</Alerta>}
         {error && <Alerta tipo="error">{error}</Alerta>}
 
