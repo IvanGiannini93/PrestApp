@@ -17,13 +17,13 @@ import InvitacionCliente from '../../components/admin/InvitacionCliente';
 const VIGENTES = ['ACTIVO', 'EN_MORA'];
 
 /**
- * Cliente con sus préstamos. El backend busca por documento con «contiene»: se quedan solo los de este cliente.
+ * Cliente con sus préstamos. El backend busca el documento con «contiene»: se quedan solo los de este cliente.
  * @param {string} id - ID del cliente
  * @returns {Promise<{ cliente: Object, prestamos: Array }>} Ficha
  */
 const cargarFicha = async (id) => {
   const cliente = (await getCliente(id)).data.data;
-  const pagina = (await getPrestamos(0, 100, 'TODOS', { documento: cliente.documento })).data.data;
+  const pagina = (await getPrestamos(0, 100, 'TODOS', { q: cliente.documento })).data.data;
   const prestamos = contenidoDePagina(pagina).filas.filter((p) => p.clienteId === cliente.id);
   return { cliente, prestamos };
 };

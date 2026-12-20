@@ -49,6 +49,7 @@ public class PrestamoController {
      * @param page   número de página (default 0)
      * @param size   tamaño de página (default 20, máximo 100)
      * @param estado estado a filtrar (default ACTIVO). Usar "TODOS" para todos.
+     * @param q      búsqueda en nombre, apellido, razón social o documento del cliente, sin distinguir tildes
      * @param orden  RECIENTES (default) o VENCIMIENTO (próxima cuota impaga primero)
      * @return página de préstamos
      */
@@ -57,12 +58,10 @@ public class PrestamoController {
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "20") int size,
             @RequestParam(defaultValue = "ACTIVO") String estado,
-            @RequestParam(required = false) String nombre,
-            @RequestParam(required = false) String apellido,
-            @RequestParam(required = false) String documento,
+            @RequestParam(required = false) String q,
             @RequestParam(defaultValue = "RECIENTES") String orden) {
         Page<PrestamoResponse> prestamos = prestamoUseCase.buscar(
-                estado, nombre, apellido, documento, orden, Paginacion.de(page, size, Paginacion.MAXIMO_PRESTAMOS));
+                estado, q, orden, Paginacion.de(page, size, Paginacion.MAXIMO_PRESTAMOS));
         return ResponseEntity.ok(ApiResponse.success(prestamos, "Préstamos obtenidos exitosamente"));
     }
 

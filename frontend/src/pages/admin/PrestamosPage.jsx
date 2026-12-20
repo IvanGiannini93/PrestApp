@@ -149,8 +149,8 @@ function PrestamosPage() {
           type="busqueda"
           value={texto}
           onChange={(e) => setTexto(e.target.value)}
-          placeholder="Buscar por nombre, apellido o documento"
-          aria-label="Buscar préstamos por nombre, apellido o documento"
+          placeholder="Buscar por nombre, apellido, comercio o documento"
+          aria-label="Buscar préstamos por nombre, apellido, comercio o documento"
         />
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 flex-1">
@@ -182,7 +182,7 @@ function PrestamosPage() {
               <EstadoVacio
                 icono={SearchX}
                 titulo="Ningún préstamo coincide con la búsqueda"
-                texto="Probá con el nombre, el apellido o el documento del cliente."
+                texto="Probá con el nombre, el apellido, el comercio o el documento del cliente."
               />
             ) : (
               <EstadoVacio

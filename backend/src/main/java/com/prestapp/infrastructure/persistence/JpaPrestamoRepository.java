@@ -1,6 +1,7 @@
 package com.prestapp.infrastructure.persistence;
 
 import com.prestapp.domain.model.Prestamo;
+import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.repository.PrestamoRepository;
 import jakarta.persistence.LockModeType;
@@ -35,34 +36,52 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
     @EntityGraph(attributePaths = "cliente")
     Page<Prestamo> findByEstado(EstadoPrestamo estado, Pageable pageable);
 
+    /** Letras con tilde (y ñ, ç) que la búsqueda iguala a su letra sin tilde, en el mismo orden que {@link #SIN_TILDE}. */
+    String CON_TILDE = "ÁÀÄÂÉÈËÊÍÌÏÎÓÒÖÔÚÙÜÛÑÇáàäâéèëêíìïîóòöôúùüûñç";
+
+    /** Reemplazos de {@link #CON_TILDE}. */
+    String SIN_TILDE = "AAAAEEEEIIIIOOOOUUUUNCaaaaeeeeiiiioooouuuunc";
+
     /**
      * {@inheritDoc}
      */
     @Override
-    @Query(value = """
-            SELECT p FROM Prestamo p JOIN FETCH p.cliente c
+    default Page<Prestamo> buscar(boolean todosLosEstados, EstadoPrestamo estado, String patron, String digitos,
+                                  boolean porVencimiento, Pageable pageable) {
+        return buscar(todosLosEstados, estado, patron, digitos, CON_TILDE, SIN_TILDE, EstadoCuota.IMPAGAS,
+                porVencimiento, pageable);
+    }
+
+    /**
+     * Búsqueda de {@link #buscar(boolean, EstadoPrestamo, String, String, boolean, Pageable)} con las tablas de
+     * tildes y los estados impagos como parámetros (JPQL no admite constantes de Java).
+     */
+    /**
+     * Filtro de la búsqueda, el mismo para el contenido y el conteo (si difieren, `totalElements` miente): estado y
+     * término sobre «nombre apellido razón social documento» del cliente, sin tildes ni mayúsculas, o los dígitos del
+     * documento.
+     */
+    String FILTRO_BUSQUEDA = """
             WHERE (:todos = true OR p.estado = :estado)
-              AND (:nombre = '' OR LOWER(c.nombre) LIKE :nombre ESCAPE '\\')
-              AND (:apellido = '' OR LOWER(c.apellido) LIKE :apellido ESCAPE '\\')
-              AND (:documento = '' OR c.documento LIKE :documento ESCAPE '\\')
+              AND (:patron = ''
+                   OR LOWER(FUNCTION('translate', CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''), ' ',
+                                                       COALESCE(c.razonSocial, ''), ' ', c.documento),
+                                     :conTilde, :sinTilde)) LIKE :patron ESCAPE '\\'
+                   OR (:digitos <> '' AND c.documento LIKE :digitos ESCAPE '\\'))
+            """;
+
+    @Query(value = "SELECT p FROM Prestamo p JOIN FETCH p.cliente c " + FILTRO_BUSQUEDA + """
             ORDER BY CASE WHEN :porVencimiento = true THEN (
                          SELECT MIN(cu.fechaVencimiento) FROM Cuota cu
-                         WHERE cu.prestamo = p
-                           AND cu.estado IN (com.prestapp.domain.model.enums.EstadoCuota.PENDIENTE,
-                                             com.prestapp.domain.model.enums.EstadoCuota.EN_MORA))
+                         WHERE cu.prestamo = p AND cu.estado IN :impagas)
                      END ASC NULLS LAST,
                      p.createdAt DESC, p.id DESC
             """,
-            countQuery = """
-            SELECT COUNT(p) FROM Prestamo p JOIN p.cliente c
-            WHERE (:todos = true OR p.estado = :estado)
-              AND (:nombre = '' OR LOWER(c.nombre) LIKE :nombre ESCAPE '\\')
-              AND (:apellido = '' OR LOWER(c.apellido) LIKE :apellido ESCAPE '\\')
-              AND (:documento = '' OR c.documento LIKE :documento ESCAPE '\\')
-            """)
+            countQuery = "SELECT COUNT(p) FROM Prestamo p JOIN p.cliente c " + FILTRO_BUSQUEDA)
     Page<Prestamo> buscar(@Param("todos") boolean todosLosEstados, @Param("estado") EstadoPrestamo estado,
-                          @Param("nombre") String nombrePatron, @Param("apellido") String apellidoPatron,
-                          @Param("documento") String documentoPatron,
+                          @Param("patron") String patron, @Param("digitos") String digitos,
+                          @Param("conTilde") String conTilde, @Param("sinTilde") String sinTilde,
+                          @Param("impagas") Collection<EstadoCuota> impagas,
                           @Param("porVencimiento") boolean porVencimiento, Pageable pageable);
 
     /**

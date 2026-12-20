@@ -23,6 +23,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.text.Normalizer;
 import java.util.Locale;
 
 /**
@@ -103,40 +104,51 @@ public class PrestamoUseCase {
     }
 
     /**
-     * Lista préstamos por estado y, opcionalmente, por nombre, apellido o documento del cliente.
-     * La búsqueda se hace en la base (todas las páginas), sin distinguir mayúsculas en nombre y apellido.
+     * Lista préstamos por estado y, opcionalmente, por un término sobre el cliente: parte del nombre, del apellido,
+     * de «nombre apellido», de la razón social o del documento (con o sin puntos). Sin distinguir mayúsculas ni
+     * tildes («maria» encuentra a María). La búsqueda se hace en la base (todas las páginas).
      *
-     * @param estado    estado a filtrar o "TODOS"
-     * @param nombre    parte del nombre del cliente (opcional)
-     * @param apellido  parte del apellido del cliente (opcional)
-     * @param documento parte del documento del cliente (opcional)
-     * @param pageable  configuración de paginación
-     * @return página de préstamos, del más nuevo al más viejo
+     * @param estado   estado a filtrar o "TODOS"
+     * @param termino  lo que escribió el usuario (opcional)
+     * @param orden    RECIENTES o VENCIMIENTO
+     * @param pageable configuración de paginación
+     * @return página de préstamos
      */
     @Transactional(readOnly = true)
-    public Page<PrestamoResponse> buscar(String estado, String nombre, String apellido, String documento,
-                                         String orden, Pageable pageable) {
+    public Page<PrestamoResponse> buscar(String estado, String termino, String orden, Pageable pageable) {
         boolean todos = "TODOS".equalsIgnoreCase(estado);
         EstadoPrestamo estadoEnum = todos ? EstadoPrestamo.ACTIVO : ValorEnum.parsear(EstadoPrestamo.class, estado, "estado");
         boolean porVencimiento = ValorEnum.parsear(OrdenPrestamos.class, orden, "orden") == OrdenPrestamos.VENCIMIENTO;
         return prestamoRepository.buscar(todos, estadoEnum,
-                        patronLike(nombre, true), patronLike(apellido, true), patronLike(documento, false),
-                        porVencimiento, pageable)
+                        patronLike(sinTildes(termino)), patronLike(soloDigitos(termino)), porVencimiento, pageable)
                 .map(prestamoMapper::toResponse);
+    }
+
+    /** El término en minúsculas, sin tildes y con un solo espacio entre palabras. */
+    private static String sinTildes(String termino) {
+        if (termino == null) {
+            return "";
+        }
+        String sinMarcas = Normalizer.normalize(termino, Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return sinMarcas.toLowerCase(Locale.ROOT).trim().replaceAll("\\s+", " ");
+    }
+
+    /** Los dígitos de un término que parece un documento («30.123.456»); vacío si tiene letras o no tiene dígitos. */
+    private static String soloDigitos(String termino) {
+        if (termino == null || !termino.trim().matches("\\d[\\d.\\s-]*")) {
+            return "";
+        }
+        return termino.replaceAll("\\D", "");
     }
 
     /**
      * Arma el patrón LIKE "contiene" escapando los comodines que escriba el usuario. Vacío = sin filtro.
      */
-    private static String patronLike(String texto, boolean minusculas) {
-        if (texto == null || texto.isBlank()) {
+    private static String patronLike(String texto) {
+        if (texto.isEmpty()) {
             return "";
         }
-        String limpio = texto.trim();
-        if (minusculas) {
-            limpio = limpio.toLowerCase(Locale.ROOT);
-        }
-        String escapado = limpio.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
+        String escapado = texto.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_");
         return "%" + escapado + "%";
     }
 
