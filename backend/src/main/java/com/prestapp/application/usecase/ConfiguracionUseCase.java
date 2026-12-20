@@ -66,6 +66,12 @@ public class ConfiguracionUseCase {
         if (request.getColorMarca() != null) {
             configuracion.setColorMarca(request.getColorMarca());
         }
+        if (request.getTelefonoContacto() != null) {
+            configuracion.setTelefonoContacto(textoOpcional(request.getTelefonoContacto()));
+        }
+        if (request.getAliasPago() != null) {
+            configuracion.setAliasPago(textoOpcional(request.getAliasPago()));
+        }
         ConfiguracionPrestamista guardada = repository.save(configuracion);
         configuraciones.olvidar(prestamistaId);
         return toResponse(guardada);
@@ -99,6 +105,12 @@ public class ConfiguracionUseCase {
                 .nombreVisible(c.getNombreVisible())
                 .firmaMails(c.getFirmaMails())
                 .colorMarca(c.getColorMarca())
+                .telefonoContacto(c.getTelefonoContacto())
+                .aliasPago(c.getAliasPago())
                 .build();
+    }
+
+    private static String textoOpcional(String texto) {
+        return texto.isBlank() ? null : texto.trim();
     }
 }

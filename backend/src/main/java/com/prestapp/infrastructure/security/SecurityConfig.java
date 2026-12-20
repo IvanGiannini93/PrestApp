@@ -70,6 +70,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/mi-prestamo/**").hasRole("CLIENTE")
                         .requestMatchers("/api/v1/mis-cuotas/**").hasRole("CLIENTE")
                         .requestMatchers("/api/v1/mi-historial/**").hasRole("CLIENTE")
+                        .requestMatchers("/api/v1/mis-pagos/**", "/api/v1/mi-prestamista/**").hasRole("CLIENTE")
                         .anyRequest().authenticated())
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

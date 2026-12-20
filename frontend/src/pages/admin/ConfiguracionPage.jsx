@@ -39,11 +39,13 @@ const CLAVES_REGLAS = {
   diasGraciaMaximo: ['gracia'],
 };
 const CLAVES_MAILS = { firmaMails: ['firma'] };
+const CLAVES_COBROS = { aliasPago: ['alias'], telefonoContacto: ['teléfono'] };
 const CLAVES_COLOR = { colorMarca: ['color'] };
 
 /**
  * Configuración del prestamista (admin), cada sección con su Guardar: «Mi negocio» (nombre y zona horaria), «Color»,
- * «Reglas de préstamo» (rigen desde el próximo préstamo) y «Mails» (firma, con vista previa). El logo se guarda al
+ * «Reglas de préstamo» (rigen desde el próximo préstamo), «Cobros y contacto» (alias y teléfono que ven los clientes) y
+ * «Mails» (firma, con vista previa). El logo se guarda al
  * elegirlo. Nombre, color y logo repintan la app enseguida.
  */
 function ConfiguracionPage() {
@@ -174,6 +176,39 @@ function ConfiguracionPage() {
                 </div>
               );
             }}
+          </SeccionConfiguracion>
+
+          <SeccionConfiguracion
+            titulo="Cobros y contacto"
+            descripcion="Tus clientes lo ven en su portal, en «Cómo pagar»."
+            configuracion={configuracion}
+            claves={CLAVES_COBROS}
+            guardar={guardarSeccion}
+          >
+            {({ form, cambiar, errores }) => (
+              <>
+                <Input
+                  label="Alias o CBU para transferir"
+                  id="aliasPago"
+                  value={form.aliasPago}
+                  onChange={cambiar('aliasPago')}
+                  error={errores.aliasPago}
+                  maxLength={100}
+                  placeholder="mi.alias.mp"
+                />
+                <Input
+                  label="Teléfono (WhatsApp)"
+                  id="telefonoContacto"
+                  type="tel"
+                  value={form.telefonoContacto}
+                  onChange={cambiar('telefonoContacto')}
+                  error={errores.telefonoContacto}
+                  maxLength={30}
+                  placeholder="11 5555-1234"
+                  ayuda="Para que tus clientes te escriban o te llamen."
+                />
+              </>
+            )}
           </SeccionConfiguracion>
 
           <SeccionConfiguracion

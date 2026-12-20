@@ -1,7 +1,9 @@
 package com.prestapp.web.controller;
 
 import com.prestapp.application.dto.response.ApiResponse;
+import com.prestapp.application.dto.response.ContactoPrestamistaResponse;
 import com.prestapp.application.dto.response.CuotaResponse;
+import com.prestapp.application.dto.response.PagoClienteResponse;
 import com.prestapp.application.dto.response.PrestamoResponse;
 import com.prestapp.application.usecase.PortalClienteUseCase;
 import lombok.RequiredArgsConstructor;
@@ -61,5 +63,25 @@ public class PortalClienteController {
             @RequestParam(defaultValue = "COMPLETADO") String estado) {
         return ResponseEntity.ok(ApiResponse.success(
                 portalClienteUseCase.historial(estado), "Historial de préstamos obtenido"));
+    }
+
+    /**
+     * Pagos del cliente, también los anulados.
+     *
+     * @return sus pagos, del más reciente al más viejo
+     */
+    @GetMapping("/mis-pagos")
+    public ResponseEntity<ApiResponse<List<PagoClienteResponse>>> misPagos() {
+        return ResponseEntity.ok(ApiResponse.success(portalClienteUseCase.pagos(), "Pagos obtenidos"));
+    }
+
+    /**
+     * Contacto y alias de pago del prestamista del cliente.
+     *
+     * @return nombre, teléfono y alias
+     */
+    @GetMapping("/mi-prestamista")
+    public ResponseEntity<ApiResponse<ContactoPrestamistaResponse>> miPrestamista() {
+        return ResponseEntity.ok(ApiResponse.success(portalClienteUseCase.contacto(), "Contacto del prestamista"));
     }
 }

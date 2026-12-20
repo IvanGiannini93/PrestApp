@@ -1,5 +1,6 @@
 package com.prestapp.application.mapper;
 
+import com.prestapp.application.dto.response.PagoClienteResponse;
 import com.prestapp.application.dto.response.PagoResponse;
 import com.prestapp.domain.model.Pago;
 import org.springframework.stereotype.Component;
@@ -31,5 +32,18 @@ public class PagoMapper {
                 .anuladoPor(pago.getAnuladoPor())
                 .anuladoAt(pago.getAnuladoAt())
                 .build();
+    }
+
+    /**
+     * El pago como lo ve el cliente (sin usuarios internos).
+     *
+     * @param pago pago, con su cuota y préstamo accesibles
+     * @return DTO para el portal
+     */
+    public PagoClienteResponse toClienteResponse(Pago pago) {
+        return new PagoClienteResponse(pago.getId(), pago.getCuota().getPrestamo().getId(),
+                pago.getCuota().getNumeroCuota(), pago.getCuota().getPrestamo().getPlazo(), pago.getMonto(),
+                pago.getFechaPago(), pago.getMedioPago().name(), Boolean.TRUE.equals(pago.getAnulado()),
+                pago.getMotivoAnulacion());
     }
 }

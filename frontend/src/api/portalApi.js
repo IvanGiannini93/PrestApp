@@ -11,6 +11,18 @@ import api from './axiosConfig';
 export const getMisCuotas = () => api.get('/mis-cuotas');
 
 /**
+ * Pagos del cliente, también los anulados (con su motivo), del más reciente al más viejo.
+ * @returns {Promise} Lista de pagos (`id` = número de comprobante, `medioPago`, `anulado`...)
+ */
+export const getMisPagos = () => api.get('/mis-pagos');
+
+/**
+ * Cómo contactar al prestamista y cómo pagarle.
+ * @returns {Promise} `{ nombre, telefono, aliasPago }` (teléfono y alias pueden faltar)
+ */
+export const getMiPrestamista = () => api.get('/mi-prestamista');
+
+/**
  * Préstamos vigentes (activos o en mora) del cliente.
  * @returns {Promise} Respuesta con la lista de préstamos
  */
