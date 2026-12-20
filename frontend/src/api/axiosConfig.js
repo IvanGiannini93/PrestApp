@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { borrarSesion, leerSesion } from '../utils/sesionGuardada';
 
 /**
  * Instancia de Axios configurada para comunicarse con el backend.
@@ -16,7 +17,7 @@ const api = axios.create({
  */
 api.interceptors.request.use(
   (config) => {
-    const token = sessionStorage.getItem('token');
+    const token = leerSesion()?.token;
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -32,8 +33,8 @@ api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401 && !error.config.url.includes('/auth/login')) {
-      sessionStorage.removeItem('token');
-      sessionStorage.removeItem('user');
+      // Termina la sesión en todas las pestañas: las demás se enteran y vuelven al login.
+      borrarSesion();
       window.location.href = '/login';
     }
     return Promise.reject(error);
