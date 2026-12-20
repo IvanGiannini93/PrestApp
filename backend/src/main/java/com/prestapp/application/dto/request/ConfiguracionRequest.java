@@ -1,5 +1,6 @@
 package com.prestapp.application.dto.request;
 
+import com.prestapp.domain.model.enums.ColorMarca;
 import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -77,4 +78,7 @@ public class ConfiguracionRequest {
     @NotBlank(message = "La firma de los mails es obligatoria")
     @Size(max = 100, message = "La firma no puede superar los 100 caracteres")
     private String firmaMails;
+
+    /** Color de marca; sin él, queda el que tenía (los clientes de antes no lo mandan). */
+    private ColorMarca colorMarca;
 }

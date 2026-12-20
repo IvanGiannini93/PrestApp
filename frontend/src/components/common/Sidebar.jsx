@@ -5,6 +5,7 @@ import EnlaceNav from './EnlaceNav';
 import logo from '../../resources/logos/logo.png';
 import { rutaInicial } from '../../utils/session';
 import MarcaPrestamista, { ConTecnologiaDePrestApp } from './MarcaPrestamista';
+import { useMarca } from '../../hooks/useMarca';
 
 /**
  * Barra lateral (desde 1024 px): marca, secciones y la cuenta.
@@ -13,6 +14,7 @@ import MarcaPrestamista, { ConTecnologiaDePrestApp } from './MarcaPrestamista';
  */
 function Sidebar({ navegacion }) {
   const { user } = useAuth();
+  const { marca } = useMarca();
   const navigate = useNavigate();
   const [logoLoaded, setLogoLoaded] = useState(false);
 
@@ -24,9 +26,9 @@ function Sidebar({ navegacion }) {
         onClick={() => navigate(rutaInicial(user))}
         aria-label="Ir al inicio"
       >
-        {user?.prestamista ? (
+        {marca ? (
           <div className="mb-2">
-            <MarcaPrestamista nombre={user.prestamista} tamano="grande" apilada />
+            <MarcaPrestamista nombre={marca.nombre} logo={marca.logo} tamano="grande" apilada />
           </div>
         ) : (
           <div className="h-16 mb-2 flex items-center justify-center">
@@ -58,7 +60,7 @@ function Sidebar({ navegacion }) {
       <div className="px-5 py-4 border-t border-borde bg-fondo">
         <p className="text-minimo text-texto-secundario">Sesión activa</p>
         <p className="text-apoyo font-medium text-texto truncate mt-0.5">{user?.username}</p>
-        {user?.prestamista && <ConTecnologiaDePrestApp className="mt-3" />}
+        {marca && <ConTecnologiaDePrestApp className="mt-3" />}
       </div>
     </aside>
   );

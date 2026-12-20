@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { BrowserRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { AvisosProvider } from './context/AvisosContext';
+import { MarcaProvider } from './context/MarcaContext';
 import AppRouter from './routes/AppRouter';
 import logoSrc from './resources/logos/logo.png';
 
@@ -19,9 +20,11 @@ function App() {
   return (
     <BrowserRouter>
       <AuthProvider>
-        <AvisosProvider>
-          <AppRouter />
-        </AvisosProvider>
+        <MarcaProvider>
+          <AvisosProvider>
+            <AppRouter />
+          </AvisosProvider>
+        </MarcaProvider>
       </AuthProvider>
     </BrowserRouter>
   );

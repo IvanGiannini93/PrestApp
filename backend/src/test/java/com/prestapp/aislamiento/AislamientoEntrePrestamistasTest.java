@@ -15,7 +15,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.boot.test.mock.mockito.MockBean;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.RequestBuilder;
@@ -36,7 +38,9 @@ import java.util.TreeSet;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -57,14 +61,15 @@ class AislamientoEntrePrestamistasTest {
 
     /** Tablas con datos de un prestamista: entran en el snapshot y llevan RLS (lo verifica {@link #todaTablaConPrestamistaEstaCubierta}). */
     private static final List<String> TABLAS_CON_PRESTAMISTA = List.of("clientes", "prestamos", "cuotas", "pagos", "usuarios",
-            "configuracion_prestamista", "invitaciones");
+            "configuracion_prestamista", "invitaciones", "logo_prestamista");
 
     /** Endpoints sin usuario autenticado (su aislamiento por prestamista lo prueba LoginPorPrestamistaTest). */
     private static final Map<String, String> PUBLICOS = Map.of(
             "POST /api/v1/auth/login", "público: busca el usuario solo dentro del prestamista del subdominio o slug",
             "POST /api/v1/auth/recuperar-password", "público: busca el usuario solo dentro del prestamista del pedido",
             "POST /api/v1/auth/reset-password", "público: busca el usuario solo dentro del prestamista del pedido",
-            "GET /api/v1/prestamistas/{slug}", "público: solo nombre y estado del prestamista, sin datos de negocio",
+            "GET /api/v1/prestamistas/{slug}", "público: solo la marca y el estado del prestamista, sin datos de negocio",
+            "GET /api/v1/prestamistas/{slug}/logo", "público: solo el logo del prestamista del slug (MarcaTest)",
             "GET /api/v1/tls/permitido", "público: solo dice si un subdominio existe (ask del on-demand TLS)",
             "GET /api/v1/invitaciones/{token}", "público: el token es la credencial; en otro subdominio no existe (InvitacionesTest)",
             "POST /api/v1/invitaciones/{token}/aceptar", "público: el token es la credencial; en otro subdominio no existe (InvitacionesTest)");
@@ -291,6 +296,32 @@ class AislamientoEntrePrestamistasTest {
     }
 
     // ----- Portal del cliente -----------------------------------------------------------------------------------
+
+    @Test
+    @Aisla("PUT /api/v1/configuracion/logo")
+    @Aisla("DELETE /api/v1/configuracion/logo")
+    @Aisla("GET /api/v1/marca")
+    void cadaUsuarioVeYCambiaSoloLaMarcaDeSuPrestamista() throws Exception {
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A};
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/v1/configuracion/logo")
+                        .file(new MockMultipartFile("archivo", "b.png", "image/png", png))
+                        .header("Authorization", b.tokenAdmin()))
+                .andExpect(status().isOk());
+        String antes = snapshot(b);
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/v1/configuracion/logo")
+                        .file(new MockMultipartFile("archivo", "a.png", "image/png", png))
+                        .header("Authorization", a.tokenAdmin()))
+                .andExpect(status().isOk());
+        mockMvc.perform(delete("/api/v1/configuracion/logo").header("Authorization", a.tokenAdmin()))
+                .andExpect(status().isOk());
+        assertThat(snapshot(b)).as("logo de B").isEqualTo(antes);
+
+        assertThat(leer(get("/api/v1/marca"), a.tokenAdmin()).get("logo").isNull()).isTrue();
+        assertThat(leer(get("/api/v1/marca"), a.tokenCliente()).get("logo").isNull()).as("el cliente ve la marca de A")
+                .isTrue();
+        assertThat(leer(get("/api/v1/marca"), b.tokenCliente()).get("logo").asText()).contains("/logo?v=");
+    }
 
     @Test
     @Aisla("GET /api/v1/mi-prestamo/{id}")

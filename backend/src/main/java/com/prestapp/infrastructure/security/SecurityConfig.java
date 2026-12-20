@@ -54,7 +54,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/login").permitAll()
                         .requestMatchers("/api/v1/auth/recuperar-password").permitAll()
                         .requestMatchers("/api/v1/auth/reset-password").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/prestamistas/*").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/prestamistas/*", "/api/v1/prestamistas/*/logo").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/tls/permitido").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/invitaciones/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/v1/invitaciones/*/aceptar").permitAll()
