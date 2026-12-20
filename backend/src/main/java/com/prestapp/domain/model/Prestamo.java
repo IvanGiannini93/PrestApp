@@ -120,7 +120,7 @@ public class Prestamo implements PerteneceAPrestamista {
      * Recalcula estado y saldo a partir de las cuotas. Es la única regla de estado del préstamo:
      * <ul>
      *   <li>CANCELADO no cambia (ni estado ni saldo).</li>
-     *   <li>Saldo = suma de las cuotas impagas (PENDIENTE o EN_MORA).</li>
+     *   <li>Saldo = suma de lo que falta de las cuotas impagas (PENDIENTE o EN_MORA), descontando los pagos parciales.</li>
      *   <li>Todas las cuotas PAGADA: COMPLETADO; alguna EN_MORA: EN_MORA; si no, ACTIVO.</li>
      * </ul>
      * Requiere las cuotas cargadas (llamar dentro de una transacción).
@@ -131,7 +131,7 @@ public class Prestamo implements PerteneceAPrestamista {
         }
         this.saldoRestante = cuotas.stream()
                 .filter(Cuota::estaImpaga)
-                .map(Cuota::getMonto)
+                .map(Cuota::saldo)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         if (cuotas.stream().allMatch(c -> c.getEstado() == EstadoCuota.PAGADA)) {

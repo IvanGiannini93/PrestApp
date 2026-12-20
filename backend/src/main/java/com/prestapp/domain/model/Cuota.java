@@ -49,11 +49,16 @@ public class Cuota implements PerteneceAPrestamista {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal monto;
 
+    /** Cuánto se pagó de la cuota: la suma de sus pagos vigentes. Lo que falta es {@link #saldo()}. */
+    @Column(name = "monto_pagado", nullable = false, precision = 12, scale = 2)
+    @Builder.Default
+    private BigDecimal montoPagado = BigDecimal.ZERO;
+
     /** Fecha en la que vence el pago de esta cuota. */
     @Column(name = "fecha_vencimiento", nullable = false)
     private LocalDate fechaVencimiento;
 
-    /** Fecha en la que se registró el pago (null si no fue pagada). */
+    /** Fecha real del pago que la completó (null si no está pagada entera). */
     @Column(name = "fecha_pago")
     private LocalDate fechaPago;
 
@@ -86,6 +91,46 @@ public class Cuota implements PerteneceAPrestamista {
      */
     public boolean estaImpaga() {
         return EstadoCuota.IMPAGAS.contains(estado);
+    }
+
+    /**
+     * Lo que falta pagar de la cuota (monto menos lo pagado).
+     *
+     * @return saldo de la cuota; cero si está pagada entera
+     */
+    public BigDecimal saldo() {
+        return monto.subtract(montoPagado);
+    }
+
+    /**
+     * Suma un pago a la cuota. Si con él se completa, queda PAGADA con la fecha real de ese pago (aunque estuviera en
+     * mora: si se pagó antes del vencimiento, se pagó a tiempo). Si no, sigue PENDIENTE o EN_MORA con su saldo.
+     * Las validaciones (monto positivo y no mayor que el saldo, fecha permitida) son del caso de uso.
+     *
+     * @param pago  monto pagado
+     * @param fecha fecha real del pago
+     */
+    public void sumarPago(BigDecimal pago, LocalDate fecha) {
+        montoPagado = montoPagado.add(pago);
+        if (saldo().signum() == 0) {
+            estado = EstadoCuota.PAGADA;
+            fechaPago = fecha;
+        }
+    }
+
+    /**
+     * Resta un pago anulado. Si la cuota estaba PAGADA, vuelve a PENDIENTE (o a EN_MORA si ya venció a {@code hoy}).
+     *
+     * @param pago monto del pago anulado
+     * @param hoy  fecha de referencia para la mora
+     */
+    public void restarPago(BigDecimal pago, LocalDate hoy) {
+        montoPagado = montoPagado.subtract(pago);
+        if (estado == EstadoCuota.PAGADA) {
+            estado = EstadoCuota.PENDIENTE;
+            fechaPago = null;
+        }
+        marcarEnMoraSiVencio(hoy);
     }
 
     /**

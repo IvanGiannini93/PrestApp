@@ -53,10 +53,6 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
     }
 
     /**
-     * Búsqueda de {@link #buscar(boolean, EstadoPrestamo, String, String, boolean, Pageable)} con las tablas de
-     * tildes y los estados impagos como parámetros (JPQL no admite constantes de Java).
-     */
-    /**
      * Filtro de la búsqueda, el mismo para el contenido y el conteo (si difieren, `totalElements` miente): estado y
      * término sobre «nombre apellido razón social documento» del cliente, sin tildes ni mayúsculas, o los dígitos del
      * documento.
@@ -70,6 +66,10 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
                    OR (:digitos <> '' AND c.documento LIKE :digitos ESCAPE '\\'))
             """;
 
+    /**
+     * Búsqueda de {@link #buscar(boolean, EstadoPrestamo, String, String, boolean, Pageable)} con las tablas de
+     * tildes y los estados impagos como parámetros (JPQL no admite constantes de Java).
+     */
     @Query(value = "SELECT p FROM Prestamo p JOIN FETCH p.cliente c " + FILTRO_BUSQUEDA + """
             ORDER BY CASE WHEN :porVencimiento = true THEN (
                          SELECT MIN(cu.fechaVencimiento) FROM Cuota cu

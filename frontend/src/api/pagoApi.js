@@ -19,13 +19,19 @@ export const MEDIOS_PAGO = [
 export const etiquetaMedioPago = (medio) =>
   MEDIOS_PAGO.find((m) => m.value === medio)?.label || (medio === 'NO_REGISTRADO' ? 'Sin registrar' : medio);
 
+/** Hasta cuántos días atrás se puede registrar un cobro (como `PagoUseCase.DIAS_HACIA_ATRAS` del backend). */
+export const DIAS_HACIA_ATRAS = 30;
+
 /**
- * Registra el pago completo de una cuota.
+ * Registra un pago de una cuota: por defecto lo que falta, con fecha de hoy.
  * @param {number} cuotaId - ID de la cuota
  * @param {string} medioPago - EFECTIVO, TRANSFERENCIA u OTRO
+ * @param {{ monto?: number, fecha?: string }} [opciones] - Pago parcial (nunca más de lo que falta) y fecha real
+ *   (`yyyy-MM-dd`, hasta `DIAS_HACIA_ATRAS` días atrás)
  * @returns {Promise} Pago registrado
  */
-export const registrarPago = (cuotaId, medioPago) => api.post(`/cuotas/${cuotaId}/pagos`, { medioPago });
+export const registrarPago = (cuotaId, medioPago, opciones = {}) =>
+  api.post(`/cuotas/${cuotaId}/pagos`, { medioPago, monto: opciones.monto, fecha: opciones.fecha });
 
 /**
  * Anula un pago: la cuota vuelve a pendiente (o en mora) y el monto vuelve al saldo.

@@ -20,7 +20,12 @@ function ProximaCuota({ cuota, totalCuotas }) {
         </h2>
         <StatusBadge status={cuota.estado} fechaVencimiento={cuota.fechaVencimiento} />
       </div>
-      <p className="text-monto text-texto mt-1">{formatCurrency(cuota.monto)}</p>
+      <p className="text-monto text-texto mt-1">{formatCurrency(cuota.saldo ?? cuota.monto)}</p>
+      {Number(cuota.montoPagado) > 0 && (
+        <p className="text-apoyo text-texto-secundario">
+          Ya pagaste {formatCurrency(cuota.montoPagado)} de {formatCurrency(cuota.monto)}
+        </p>
+      )}
       <p className="text-cuerpo text-texto first-letter:uppercase">
         {diasHasta(cuota.fechaVencimiento) < 0 ? 'Venció el' : 'Vence el'} {formatFechaLarga(cuota.fechaVencimiento)}
       </p>

@@ -42,6 +42,9 @@ public class ProximaCuotaResponse {
     /** Monto de la cuota. */
     private BigDecimal monto;
 
+    /** Lo que falta pagar de la cuota (menos que el monto si tuvo pagos parciales). */
+    private BigDecimal saldo;
+
     /** Fecha de vencimiento. */
     private LocalDate fechaVencimiento;
 

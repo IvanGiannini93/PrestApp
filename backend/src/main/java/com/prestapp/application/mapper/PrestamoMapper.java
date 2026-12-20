@@ -69,7 +69,7 @@ public class PrestamoMapper {
                 .cuotasPagadas(pagadas)
                 .cuotasPendientes(totalCuotas - pagadas)
                 .proximaCuotaFecha(proxima.map(Cuota::getFechaVencimiento).orElse(null))
-                .proximaCuotaMonto(proxima.map(Cuota::getMonto).orElse(null))
+                .proximaCuotaMonto(proxima.map(Cuota::saldo).orElse(null))
                 .createdAt(prestamo.getCreatedAt());
 
         if (includeCuotas && prestamo.getCuotas() != null) {

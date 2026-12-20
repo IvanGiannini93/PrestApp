@@ -37,7 +37,17 @@ function CuotaList({ cuotas, onPagar, pagosVigentes = {}, onAnular }) {
       case 'numeroCuota':
         return `Cuota ${cuota.numeroCuota}`;
       case 'monto':
-        return <span className="font-medium">{formatCurrency(cuota.monto)}</span>;
+        // A medio pagar: lo que falta, y cuánto pagó de cuánto.
+        return Number(cuota.montoPagado) > 0 && impaga(cuota) ? (
+          <span>
+            <span className="font-medium">{formatCurrency(cuota.saldo)}</span>
+            <span className="block text-minimo text-texto-secundario">
+              Pagó {formatCurrency(cuota.montoPagado)} de {formatCurrency(cuota.monto)}
+            </span>
+          </span>
+        ) : (
+          <span className="font-medium">{formatCurrency(cuota.monto)}</span>
+        );
       case 'fechaVencimiento':
         return formatDate(cuota.fechaVencimiento);
       case 'pago':
