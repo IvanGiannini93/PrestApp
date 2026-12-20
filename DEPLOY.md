@@ -8,6 +8,43 @@ Producción con Docker Compose en un servidor (VPS) con Docker instalado. Son tr
 | `backend`  | `backend/Dockerfile`          | API Spring Boot (perfil `prod`). Flyway migra al arrancar. No publica puertos. |
 | `frontend` | `frontend/Dockerfile` (nginx) | Sirve el SPA y hace de proxy de `/api` al backend. Publica `HTTP_PORT` (80 por defecto). |
 
+## Servidor en AWS Lightsail
+
+Una instancia propia para PrestApp (no compartida con otros sitios: si uno se cae o se llena la memoria, no arrastra al
+otro). Costo aproximado: 15–20 USD por mes en total.
+
+1. **Antes de crear nada**: MFA en la cuenta raíz, un usuario IAM para el uso diario y una alerta de **AWS Budgets**
+   (por ejemplo, 25 USD por mes).
+2. **Instancia**: Lightsail → *Create instance* → Linux, *OS Only*, **Ubuntu 24.04 LTS**, plan de **2 GB de RAM** como
+   mínimo (con 1 GB, compilar las imágenes se queda sin memoria). Región: `us-east-1` (más barata) o `sa-east-1`
+   (São Paulo: menos latencia desde Argentina, más cara).
+3. **IP estática**: *Networking* → *Create static IP* y asociarla a la instancia (gratis mientras esté asociada).
+4. **Firewall** de la instancia (*Networking*): solo **22** (restringido a tu IP), **80** y **443**. El puerto de nginx
+   (`HTTP_PORT`) no se abre: queda en `127.0.0.1` y solo Caddy le llega.
+5. **Snapshots automáticos**: en la instancia, *Snapshots* → *Enable automatic snapshots* (uno por día, guarda 7).
+6. **Preparar el servidor** (por SSH, como `ubuntu`):
+   ```bash
+   git clone <repo> /tmp/prestapp && bash /tmp/prestapp/deploy/preparar-servidor.sh
+   ```
+   Agrega 2 GB de swap e instala Docker con compose, Caddy, cron y la AWS CLI, y crea `/opt/prestapp`. Cerrá la sesión y
+   volvé a entrar; después seguí con «Primer despliegue» clonando en `/opt/prestapp`.
+7. **DNS**: con el dominio de otro sitio (por ejemplo, una tienda en `tudominio.com`) se usa un subdominio como base:
+   `DOMINIO_BASE=app.tudominio.com`, y los prestamistas entran por `garcia.app.tudominio.com`. En la zona DNS del dominio
+   (Lightsail, Route 53 o el proveedor) van dos registros `A` a la IP estática: `app` y `*.app`. El resto del dominio no
+   se toca.
+8. **Mails con Amazon SES** (en lugar de Gmail):
+   - SES → *Identities* → verificá el dominio (`tudominio.com`) y cargá en el DNS los registros DKIM que muestra.
+   - *SMTP settings* → *Create SMTP credentials*: dan un usuario y una contraseña SMTP (no son los de la cuenta de AWS).
+   - Pedí **acceso de producción** (*Account dashboard* → *Request production access*): hasta que lo aprueben (1–2 días)
+     solo se puede mandar a direcciones verificadas.
+   - En el `.env`: `MAIL_HOST=email-smtp.<región>.amazonaws.com`, `MAIL_PORT=587`, `MAIL_USERNAME` y `MAIL_PASSWORD` con
+     las credenciales SMTP, y **`MAIL_FROM` obligatoria** con una dirección del dominio verificado
+     (`MAIL_FROM="PrestApp <no-responder@tudominio.com>"`): el usuario SMTP de SES no es una dirección. Cada mail sale con
+     el nombre del prestamista y esa dirección.
+9. **Backups en S3**: un bucket privado (ej. `prestapp-backups-<algo>`, con una regla de ciclo de vida que borre a los
+   90 días) y un usuario IAM solo con `s3:PutObject` sobre ese bucket. En el servidor, `aws configure` con sus claves y
+   `BACKUP_S3_BUCKET=<bucket>` en el `.env`; el cron de «Backups de Postgres» sube cada dump.
+
 ## Primer despliegue
 
 ```bash
@@ -40,7 +77,10 @@ Ningún paso de esta sección se repite por prestamista.
 1. **DNS**: un registro `A` (y `AAAA` si hay IPv6) para `DOMINIO_BASE` y uno comodín `*.DOMINIO_BASE`, los dos a la IP del
    servidor. El comodín cubre `admin` y a todos los prestamistas, presentes y futuros.
 2. **Caddy** delante del compose, con el archivo de ejemplo [`deploy/Caddyfile`](deploy/Caddyfile) (reemplazá `ejemplo.com`
-   y el puerto por tu `DOMINIO_BASE` y tu `HTTP_PORT`, por ejemplo `HTTP_PORT=8080`).
+   y el puerto por tu `DOMINIO_BASE` y tu `HTTP_PORT`, por ejemplo `HTTP_PORT=127.0.0.1:8080`: con la IP delante, nginx
+   escucha solo en el servidor y no queda expuesto por HTTP plano aunque el firewall lo deje pasar).
+   Con el Caddy de `preparar-servidor.sh`: `sudo cp deploy/Caddyfile /etc/caddy/Caddyfile`, editarlo y
+   `sudo systemctl reload caddy`.
    - Usa **on-demand TLS**: el certificado de un subdominio se pide la primera vez que alguien entra, y Caddy antes pregunta
      al backend (`GET /api/v1/tls/permitido?domain=...`) si existe. Solo se aprueban el dominio base, `admin` y los slugs
      de prestamistas existentes: un subdominio inventado no consigue certificado y la conexión falla antes de llegar a la app.
@@ -87,19 +127,16 @@ Flyway aplica las migraciones nuevas al arrancar el backend. **Antes de actualiz
 Los backups se hacen con el dueño (`DB_USERNAME`, superusuario): ve todas las filas aunque las tablas tengan Row Level Security.
 Un usuario que no sea superusuario ni el dueño saca un dump incompleto o falla.
 
-Backup (comprimido, con fecha):
-```bash
-docker compose -f docker-compose.prod.yml exec -T db \
-  pg_dump -U "$DB_USERNAME" -d prestapp --format=custom > backups/prestapp_$(date +%F_%H%M).dump
-```
+Backup en el momento (comprimido, con fecha, en `backups/`): `deploy/backup.sh`.
 
-Diario con cron (02:30), guardando 30 días:
+Diario con cron (02:30) con el mismo [`deploy/backup.sh`](deploy/backup.sh): guarda 30 días en `backups/` y, si el `.env` tiene
+`BACKUP_S3_BUCKET`, sube cada dump a ese bucket (ver «Servidor en AWS Lightsail»). `crontab -e`:
 ```cron
-30 2 * * * cd /opt/prestapp && set -a && . ./.env && set +a && docker compose -f docker-compose.prod.yml exec -T db pg_dump -U "$DB_USERNAME" -d prestapp --format=custom > backups/prestapp_$(date +\%F).dump && find backups -name '*.dump' -mtime +30 -delete
+30 2 * * * /opt/prestapp/deploy/backup.sh >> /opt/prestapp/backup.log 2>&1
 ```
 
-Copiá los backups **fuera del servidor** (otro disco, S3, Google Drive con rclone): un backup en el mismo disco
-no sirve si se pierde el servidor.
+Copiá los backups **fuera del servidor** (S3 con `BACKUP_S3_BUCKET`, otro disco, Google Drive con rclone): un backup
+en el mismo disco no sirve si se pierde el servidor.
 
 Restaurar (pisa la base actual):
 ```bash
