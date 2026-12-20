@@ -35,18 +35,17 @@ public class RecordatorioMail {
      */
     public Mail mail(Cuota cuota) {
         long prestamistaId = cuota.getPrestamistaId();
-        return mails.mail(prestamistaId, cuota.getPrestamo().getCliente().getEmail(), ASUNTO,
-                texto(cuota, mails.enlace(prestamistaId, "/login")));
+        return mails.mail(prestamistaId, cuota.getPrestamo().getCliente().getEmail(), ASUNTO, texto(cuota),
+                new BotonMail("Ver mi préstamo", mails.enlace(prestamistaId, "/login")));
     }
 
     /**
-     * Cuerpo del recordatorio, sin saludo final ni firma.
+     * Cuerpo del recordatorio, sin el enlace al portal (va en el botón), saludo final ni firma.
      *
-     * @param cuota  cuota que vence (con su préstamo y cliente accesibles)
-     * @param enlace enlace al portal del prestamista
+     * @param cuota cuota que vence (con su préstamo y cliente accesibles)
      * @return texto del mail
      */
-    public static String texto(Cuota cuota, String enlace) {
+    public static String texto(Cuota cuota) {
         Prestamo prestamo = cuota.getPrestamo();
         Cliente cliente = prestamo.getCliente();
         return "Hola " + cliente.getNombre() + ",\n\n"
@@ -54,7 +53,6 @@ public class RecordatorioMail {
                 + " vence la cuota " + cuota.getNumeroCuota() + " de " + prestamo.getPlazo() + " de tu préstamo.\n\n"
                 + montoDeLaCuota(cuota)
                 + "- Saldo pendiente del préstamo: " + moneda(prestamo.getSaldoRestante()) + "\n\n"
-                + "Podés ver el detalle en " + enlace + "\n\n"
                 + "Si ya la pagaste, no tenés que hacer nada.";
     }
 

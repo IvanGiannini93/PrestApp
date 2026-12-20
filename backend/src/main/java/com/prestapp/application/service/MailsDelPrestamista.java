@@ -4,6 +4,7 @@ import com.prestapp.application.config.ConfiguracionDelPrestamista;
 import com.prestapp.application.port.Mail;
 import com.prestapp.application.tenant.DominioBase;
 import com.prestapp.domain.model.Prestamista;
+import com.prestapp.domain.model.enums.ColorMarca;
 import com.prestapp.domain.repository.PrestamistaRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -47,10 +48,28 @@ public class MailsDelPrestamista {
      * @return mail listo para enviar
      */
     public Mail mail(long prestamistaId, String destino, String asunto, String texto) {
+        return mail(prestamistaId, destino, asunto, texto, null);
+    }
+
+    /**
+     * Un mail del prestamista con una acción principal: en la versión con formato es un botón con su color; en la de
+     * texto, una línea «texto: enlace» después del cuerpo.
+     *
+     * @param prestamistaId prestamista que lo manda
+     * @param destino       dirección de destino
+     * @param asunto        asunto (sin el nombre del prestamista)
+     * @param texto         cuerpo (sin el enlace del botón, ni saludo final ni firma)
+     * @param boton         acción principal (opcional)
+     * @return mail listo para enviar, en texto y con formato
+     */
+    public Mail mail(long prestamistaId, String destino, String asunto, String texto, BotonMail boton) {
         ConfiguracionDelPrestamista configuracion = configuraciones.de(prestamistaId);
         String nombre = configuracion.nombreVisible();
+        String accion = boton == null ? "" : "\n\n" + boton.texto() + ": " + boton.url();
+        ColorMarca color = configuracion.color() != null ? configuracion.color() : ColorMarca.VERDE;
         return new Mail(nombre, destino, nombre + " - " + asunto,
-                texto + "\n\nSaludos,\n" + configuracion.firma());
+                texto + accion + "\n\nSaludos,\n" + configuracion.firma(),
+                PlantillaMail.html(nombre, color.hex(), texto, boton, configuracion.firma()));
     }
 
     /**
@@ -95,9 +114,10 @@ public class MailsDelPrestamista {
                                 String password) {
         String saludo = responsable == null || responsable.isBlank() ? "" : "Hola " + responsable.trim() + ",\n\n";
         return mail(prestamistaId, destino, "Tu cuenta",
-                saludo + "Ya podés administrar tus préstamos en " + enlace(prestamistaId, "/login") + "\n\n"
+                saludo + "Ya podés administrar tus préstamos. Entrá con estos datos:\n\n"
                         + "Usuario: " + username + "\n"
                         + "Contraseña temporal: " + password + "\n\n"
-                        + "Al ingresar por primera vez te vamos a pedir que la cambies.");
+                        + "Al ingresar por primera vez te vamos a pedir que la cambies.",
+                new BotonMail("Entrar", enlace(prestamistaId, "/login")));
     }
 }

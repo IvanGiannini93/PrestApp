@@ -7,17 +7,30 @@ package com.prestapp.domain.model.enums;
 public enum ColorMarca {
 
     /** Verde (el de PrestApp, por defecto). */
-    VERDE,
+    VERDE("#217A4B"),
 
     /** Verde petróleo. */
-    PETROLEO,
+    PETROLEO("#0F766E"),
 
     /** Azul. */
-    AZUL,
+    AZUL("#1D4ED8"),
 
     /** Violeta. */
-    VIOLETA,
+    VIOLETA("#6D28D9"),
 
     /** Gris grafito. */
-    GRAFITO
+    GRAFITO("#334155");
+
+    private final String hex;
+
+    ColorMarca(String hex) {
+        this.hex = hex;
+    }
+
+    /**
+     * @return el color en hexadecimal (ej. {@code #217A4B}), el mismo {@code marca} del front; para los mails
+     */
+    public String hex() {
+        return hex;
+    }
 }

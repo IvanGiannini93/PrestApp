@@ -13,6 +13,7 @@ import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.application.service.GeneradorContrasenas;
 import com.prestapp.application.port.EnvioMail;
 import com.prestapp.application.service.MailsDelPrestamista;
+import com.prestapp.application.service.BotonMail;
 import com.prestapp.application.service.Invitaciones;
 import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.exception.DuplicateResourceException;
@@ -208,15 +209,15 @@ public class ClienteUseCase {
     /**
      * Crea un usuario con rol CLIENTE asociado al cliente registrado.
      * <p>
-     * Username: email del cliente o, sin email, su documento. Contraseña: aleatoria, con cambio obligatorio en el
-     * primer login; se le manda por mail solo si tiene email (si no, entra con el enlace de invitación de su ficha).
+     * Username: email del cliente o, sin email, su documento. Contraseña: aleatoria y que nadie conoce; el cliente
+     * elige la suya con el enlace de invitación, que se le manda por mail si tiene email (si no, se lo comparte el
+     * prestamista desde su ficha).
      * </p>
      *
      * @param cliente el cliente recién registrado
      */
     private void crearUsuarioCliente(Cliente cliente) {
         String username = usuarioDelPortal(cliente);
-        String password = generadorContrasenas.generar();
 
         if (usuarioRepository.existsByPrestamistaIdAndUsername(cliente.getPrestamistaId(), username)) {
             log.warn("Ya existe un usuario con username '{}', no se crea duplicado", username);
@@ -226,7 +227,7 @@ public class ClienteUseCase {
         Usuario usuario = Usuario.builder()
                 .prestamistaId(cliente.getPrestamistaId())
                 .username(username)
-                .password(passwordEncoder.encode(password))
+                .password(passwordEncoder.encode(generadorContrasenas.generar()))
                 .rol(Rol.CLIENTE)
                 .clienteId(cliente.getId())
                 .debeCambiarPassword(true)
@@ -235,13 +236,13 @@ public class ClienteUseCase {
         usuarioRepository.save(usuario);
         log.info("Usuario creado para el cliente {}", cliente.getId());
         if (cliente.getEmail() != null) {
-            enviarCredenciales(cliente, username, password);
+            enviarInvitacion(cliente, username);
         }
     }
 
     /**
-     * Genera una contraseña nueva para el usuario del cliente y se la envía por mail.
-     * Sirve cuando el mail inicial no llegó o el cliente perdió el acceso.
+     * Le manda al cliente un enlace de invitación nuevo (el anterior deja de servir) para que elija su contraseña.
+     * Sirve cuando el mail inicial no llegó o el cliente perdió el acceso. Su contraseña actual no cambia.
      *
      * @param clienteId id del cliente
      * El mail sale en segundo plano, después de confirmar la transacción.
@@ -259,26 +260,22 @@ public class ClienteUseCase {
         }
         Usuario usuario = usuarioRepository.findByPrestamistaIdAndClienteId(cliente.getPrestamistaId(), clienteId)
                 .orElseThrow(() -> new ResourceNotFoundException("Usuario del cliente", clienteId));
-
-        String password = generadorContrasenas.generar();
-        usuario.fijarContrasenaTemporal(passwordEncoder.encode(password));
-        usuarioRepository.save(usuario);
-        enviarCredenciales(cliente, usuario.getUsername(), password);
+        enviarInvitacion(cliente, usuario.getUsername());
     }
 
     /**
-     * Programa el mail con usuario y contraseña temporal. Sale después del commit: si el alta hace rollback,
-     * no se manda una contraseña que no quedó guardada. Si falla, queda en el log y se puede reenviar.
+     * Programa el mail de acceso: un solo camino, el botón de la invitación para elegir la contraseña. Sale después
+     * del commit: si el alta hace rollback, no se manda un enlace que no quedó guardado. Si falla, queda en el log
+     * y se puede reenviar.
      */
-    private void enviarCredenciales(Cliente cliente, String usuario, String password) {
+    private void enviarInvitacion(Cliente cliente, String usuario) {
         long prestamistaId = cliente.getPrestamistaId();
         String invitacion = invitaciones.crear(cliente).url();
+        String saludo = cliente.getNombre() != null ? "Hola " + cliente.getNombre() + ",\n\n" : "";
         envioMail.enviarDespuesDelCommit(mails.mail(prestamistaId, cliente.getEmail(), "Tu acceso",
-                "Para entrar por primera vez, abrí este enlace y elegí tu contraseña (sirve una sola vez y vence "
-                        + "en unos días):\n" + invitacion + "\n\n"
-                        + "También podés ingresar en " + mails.enlace(prestamistaId, "/login") + " con estos datos:\n\n"
-                        + "Usuario: " + usuario + "\n"
-                        + "Contraseña temporal: " + password + "\n\n"
-                        + "Al ingresar por primera vez te vamos a pedir que la cambies."));
+                saludo + "Ya podés ver tu préstamo y tus cuotas desde el celular. Tu usuario es: " + usuario + "\n\n"
+                        + "Para empezar, elegí tu contraseña con el botón (el enlace sirve una sola vez y vence en "
+                        + "unos días):",
+                new BotonMail("Elegir mi contraseña", invitacion)));
     }
 }

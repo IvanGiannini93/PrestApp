@@ -75,8 +75,8 @@ class MailsPorPrestamistaTest {
 
     @Test
     void elMailDeAccesoSaleConElNombreLaFirmaYElEnlaceDeCadaPrestamista() {
-        verificar(enviadoDespuesDelCommit(a.emailCliente()), a, "Tu acceso", a.portal() + "/login");
-        verificar(enviadoDespuesDelCommit(b.emailCliente()), b, "Tu acceso", b.portal() + "/login");
+        verificar(enviadoDespuesDelCommit(a.emailCliente()), a, "Tu acceso", a.portal() + "/invitacion/");
+        verificar(enviadoDespuesDelCommit(b.emailCliente()), b, "Tu acceso", b.portal() + "/invitacion/");
     }
 
     @Test
@@ -125,6 +125,8 @@ class MailsPorPrestamistaTest {
         assertThat(mail.remitente()).isEqualTo(caso.nombre());
         assertThat(mail.asunto()).isEqualTo(caso.nombre() + " - " + asunto);
         assertThat(mail.cuerpo()).contains(enlace).endsWith("\n" + caso.firma());
+        assertThat(mail.html()).as("versión con formato: botón con el enlace y el nombre del prestamista")
+                .contains("href=\"" + enlace).contains(caso.nombre());
     }
 
     private Mail enviadoDespuesDelCommit(String destino) {

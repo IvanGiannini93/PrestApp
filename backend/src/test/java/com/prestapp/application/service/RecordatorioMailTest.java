@@ -30,7 +30,7 @@ class RecordatorioMailTest {
                 .fechaVencimiento(LocalDate.of(2027, 3, 5))
                 .build();
 
-        String texto = RecordatorioMail.texto(cuota, "https://gomez.prestapp.test/login");
+        String texto = RecordatorioMail.texto(cuota);
 
         assertThat(texto).isEqualTo("""
                 Hola Ana,
@@ -39,8 +39,6 @@ class RecordatorioMailTest {
 
                 - Monto de la cuota: $ 1.028,75
                 - Saldo pendiente del préstamo: $ 12.345,50
-
-                Podés ver el detalle en https://gomez.prestapp.test/login
 
                 Si ya la pagaste, no tenés que hacer nada.""");
         assertThat(texto).doesNotContainIgnoringCase("recargo");

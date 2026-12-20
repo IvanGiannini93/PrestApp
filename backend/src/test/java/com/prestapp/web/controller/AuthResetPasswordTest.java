@@ -77,6 +77,20 @@ class AuthResetPasswordTest {
     }
 
     @Test
+    void elBotonDelMailTraeElCodigoYElUsuarioEnElFragmentoParaRecuperarEnUnPaso() throws Exception {
+        String codigo = solicitarCodigo(username);
+        ArgumentCaptor<Mail> mail = ArgumentCaptor.forClass(Mail.class);
+        verify(emailService, atLeastOnce()).enviarDespuesDelCommit(mail.capture());
+        Mail enviado = mail.getAllValues().stream().filter(m -> username.equals(m.destino()))
+                .reduce((anterior, ultimo) -> ultimo).orElseThrow();
+
+        String enlace = "/recuperar-password#codigo=" + codigo + "&usuario="
+                + java.net.URLEncoder.encode(username, java.nio.charset.StandardCharsets.UTF_8);
+        assertThat(enviado.cuerpo()).contains("Elegir contraseña nueva: ").contains(enlace);
+        assertThat(enviado.html()).contains("Elegir contraseña nueva").contains(enlace.replace("&", "&amp;"));
+    }
+
+    @Test
     void elCodigoDeOtroUsuarioSeRechaza() throws Exception {
         String otro = nuevoUsuario();
         String codigoDelOtro = solicitarCodigo(otro);
