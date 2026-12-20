@@ -1,5 +1,6 @@
 package com.prestapp.application.dto.response;
 
+import com.prestapp.domain.model.enums.ColorMarca;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -26,4 +27,5 @@ public class ConfiguracionResponse {
     private String zonaHoraria;
     private String nombreVisible;
     private String firmaMails;
+    private ColorMarca colorMarca;
 }

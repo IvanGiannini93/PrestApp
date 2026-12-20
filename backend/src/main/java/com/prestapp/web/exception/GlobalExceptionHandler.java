@@ -23,6 +23,9 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartException;
+import org.springframework.web.multipart.support.MissingServletRequestPartException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.util.List;
@@ -87,6 +90,24 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleBusinessException(BusinessException ex) {
         log.warn("Error de negocio: {}", ex.getMessage());
         return error(HttpStatus.BAD_REQUEST, ex.getMessage());
+    }
+
+    /**
+     * @param ex archivo más grande que el tope de multipart (antes de llegar al caso de uso)
+     * @return 400
+     */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMaxUploadSize(MaxUploadSizeExceededException ex) {
+        return error(HttpStatus.BAD_REQUEST, "El archivo es demasiado grande");
+    }
+
+    /**
+     * @param ex pedido multipart mal armado o sin el archivo
+     * @return 400
+     */
+    @ExceptionHandler({MissingServletRequestPartException.class, MultipartException.class})
+    public ResponseEntity<ApiResponse<Void>> handleMultipart(Exception ex) {
+        return error(HttpStatus.BAD_REQUEST, "Falta el archivo o el pedido no es válido");
     }
 
     /**

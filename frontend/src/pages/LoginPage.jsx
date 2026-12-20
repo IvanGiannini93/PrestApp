@@ -101,7 +101,7 @@ function LoginPage() {
         : 'Gestión y seguimiento de préstamos';
 
   return (
-    <PantallaPublica titulo={titulo} marca={prestamista?.nombre}>
+    <PantallaPublica titulo={titulo} marca={prestamista?.nombre} logo={prestamista?.logo}>
       <form onSubmit={handleSubmit} className="space-y-5">
         {aviso && <Alerta tipo="exito">{aviso}</Alerta>}
         {errorPrestamista && <Alerta tipo="error">{errorPrestamista}</Alerta>}

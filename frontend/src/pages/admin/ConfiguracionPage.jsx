@@ -3,6 +3,9 @@ import Input from '../../components/common/Input';
 import Contenido from '../../components/common/Contenido';
 import Esqueleto from '../../components/common/Esqueleto';
 import SeccionConfiguracion from '../../components/admin/SeccionConfiguracion';
+import SelectorDeColor from '../../components/admin/SelectorDeColor';
+import LogoDelNegocio from '../../components/admin/LogoDelNegocio';
+import { useMarca } from '../../hooks/useMarca';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useAuth } from '../../hooks/useAuth';
 import { useAvisos } from '../../hooks/useAvisos';
@@ -36,15 +39,18 @@ const CLAVES_REGLAS = {
   diasGraciaMaximo: ['gracia'],
 };
 const CLAVES_MAILS = { firmaMails: ['firma'] };
+const CLAVES_COLOR = { colorMarca: ['color'] };
 
 /**
- * Configuración del prestamista (admin) en tres secciones, cada una con su Guardar: «Mi negocio» (nombre y zona
- * horaria), «Reglas de préstamo» (rigen desde el próximo préstamo) y «Mails» (firma, con vista previa).
+ * Configuración del prestamista (admin), cada sección con su Guardar: «Mi negocio» (nombre y zona horaria), «Color»,
+ * «Reglas de préstamo» (rigen desde el próximo préstamo) y «Mails» (firma, con vista previa). El logo se guarda al
+ * elegirlo. Nombre, color y logo repintan la app enseguida.
  */
 function ConfiguracionPage() {
   const { configuracion, error, recargar, guardar } = useConfiguracion();
   const { user, login, token } = useAuth();
   const { avisar } = useAvisos();
+  const { marca, actualizarMarca } = useMarca();
 
   // Primer paso de la bienvenida: abrir esta pantalla ya cuenta como revisar montos y tasas.
   useEffect(() => {
@@ -57,6 +63,7 @@ function ConfiguracionPage() {
     if (user && guardada.nombreVisible !== user.prestamista) {
       login(token, { ...user, prestamista: guardada.nombreVisible });
     }
+    actualizarMarca({ ...marca, nombre: guardada.nombreVisible, color: guardada.colorMarca });
     avisar(
       titulo === 'Reglas de préstamo'
         ? 'Guardaste las reglas. Rigen desde el próximo préstamo.'
@@ -118,6 +125,17 @@ function ConfiguracionPage() {
               </>
             )}
           </SeccionConfiguracion>
+
+          <SeccionConfiguracion
+            titulo="Color"
+            configuracion={configuracion}
+            claves={CLAVES_COLOR}
+            guardar={guardarSeccion}
+          >
+            {({ form, cambiar }) => <SelectorDeColor valor={form.colorMarca} onChange={cambiar('colorMarca')} />}
+          </SeccionConfiguracion>
+
+          <LogoDelNegocio />
 
           <SeccionConfiguracion
             titulo="Reglas de préstamo"

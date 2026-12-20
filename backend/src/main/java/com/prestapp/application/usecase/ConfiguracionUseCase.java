@@ -15,7 +15,7 @@ import java.math.BigDecimal;
 import java.time.ZoneId;
 
 /**
- * Configuración del prestamista del admin: reglas de préstamo, zona horaria, nombre visible y firma de mails.
+ * Configuración del prestamista del admin: reglas de préstamo, zona horaria, nombre visible, firma de mails y color.
  */
 @Service
 @RequiredArgsConstructor
@@ -63,6 +63,9 @@ public class ConfiguracionUseCase {
         configuracion.setZonaHoraria(zona.getId());
         configuracion.setNombreVisible(request.getNombreVisible().trim());
         configuracion.setFirmaMails(request.getFirmaMails().trim());
+        if (request.getColorMarca() != null) {
+            configuracion.setColorMarca(request.getColorMarca());
+        }
         ConfiguracionPrestamista guardada = repository.save(configuracion);
         configuraciones.olvidar(prestamistaId);
         return toResponse(guardada);
@@ -95,6 +98,7 @@ public class ConfiguracionUseCase {
                 .zonaHoraria(c.getZonaHoraria())
                 .nombreVisible(c.getNombreVisible())
                 .firmaMails(c.getFirmaMails())
+                .colorMarca(c.getColorMarca())
                 .build();
     }
 }

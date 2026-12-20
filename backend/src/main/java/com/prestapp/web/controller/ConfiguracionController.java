@@ -1,5 +1,12 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.application.dto.response.PrestamistaPublicoResponse;
+import com.prestapp.application.usecase.MarcaUseCase;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.multipart.MultipartFile;
+import java.io.IOException;
 import com.prestapp.application.dto.request.ConfiguracionRequest;
 import com.prestapp.application.dto.response.ApiResponse;
 import com.prestapp.application.dto.response.ConfiguracionResponse;
@@ -22,6 +29,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ConfiguracionController {
 
     private final ConfiguracionUseCase configuracionUseCase;
+    private final MarcaUseCase marcaUseCase;
 
     /**
      * @return configuración del prestamista del admin
@@ -40,5 +48,26 @@ public class ConfiguracionController {
             @Valid @RequestBody ConfiguracionRequest request) {
         return ResponseEntity.ok(ApiResponse.success(configuracionUseCase.actualizar(request),
                 "Configuración actualizada"));
+    }
+
+    /**
+     * Sube (o reemplaza) el logo: PNG, JPG o WebP de hasta 200 KB.
+     *
+     * @param archivo imagen (parte {@code archivo} del multipart)
+     * @return marca con el logo nuevo
+     * @throws IOException si no se puede leer el archivo
+     */
+    @PutMapping(path = "/logo", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ResponseEntity<ApiResponse<PrestamistaPublicoResponse>> subirLogo(@RequestPart("archivo") MultipartFile archivo)
+            throws IOException {
+        return ResponseEntity.ok(ApiResponse.success(marcaUseCase.subirLogo(archivo.getBytes()), "Logo actualizado"));
+    }
+
+    /**
+     * @return marca sin logo (vuelven las iniciales)
+     */
+    @DeleteMapping("/logo")
+    public ResponseEntity<ApiResponse<PrestamistaPublicoResponse>> borrarLogo() {
+        return ResponseEntity.ok(ApiResponse.success(marcaUseCase.borrarLogo(), "Logo quitado"));
     }
 }
