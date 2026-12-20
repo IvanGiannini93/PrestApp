@@ -80,8 +80,16 @@ class BusquedaPrestamosTest {
     @Test
     void unDocumentoConLetrasSeEncuentraPorCualquierParte() throws Exception {
         long pasaporte = prestamoDe("Ana", "Pérez", null, "AB123456");
+        long otro = prestamoDe("Luis", "Paz", null, "AB123499");
 
-        assertThat(buscar("ab1234")).containsExactly(pasaporte);
+        assertThat(buscar("ab1234")).containsExactlyInAnyOrder(pasaporte, otro);
+        // El conteo usa el mismo filtro que el contenido: si no, la paginación miente. Con páginas de 1 la primera
+        // está llena y Spring corre la consulta de conteo (con una página incompleta la deduce del contenido).
+        String respuesta = mockMvc.perform(get("/api/v1/prestamos").param("estado", "TODOS").param("q", "ab1234")
+                        .param("size", "1").header("Authorization", a.token()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertThat(objectMapper.readTree(respuesta).at("/data/totalElements").asLong()).isEqualTo(2);
     }
 
     @Test

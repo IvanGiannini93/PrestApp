@@ -56,29 +56,28 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
      * Búsqueda de {@link #buscar(boolean, EstadoPrestamo, String, String, boolean, Pageable)} con las tablas de
      * tildes y los estados impagos como parámetros (JPQL no admite constantes de Java).
      */
-    @Query(value = """
-            SELECT p FROM Prestamo p JOIN FETCH p.cliente c
+    /**
+     * Filtro de la búsqueda, el mismo para el contenido y el conteo (si difieren, `totalElements` miente): estado y
+     * término sobre «nombre apellido razón social documento» del cliente, sin tildes ni mayúsculas, o los dígitos del
+     * documento.
+     */
+    String FILTRO_BUSQUEDA = """
             WHERE (:todos = true OR p.estado = :estado)
               AND (:patron = ''
                    OR LOWER(FUNCTION('translate', CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''), ' ',
                                                        COALESCE(c.razonSocial, ''), ' ', c.documento),
                                      :conTilde, :sinTilde)) LIKE :patron ESCAPE '\\'
                    OR (:digitos <> '' AND c.documento LIKE :digitos ESCAPE '\\'))
+            """;
+
+    @Query(value = "SELECT p FROM Prestamo p JOIN FETCH p.cliente c " + FILTRO_BUSQUEDA + """
             ORDER BY CASE WHEN :porVencimiento = true THEN (
                          SELECT MIN(cu.fechaVencimiento) FROM Cuota cu
                          WHERE cu.prestamo = p AND cu.estado IN :impagas)
                      END ASC NULLS LAST,
                      p.createdAt DESC, p.id DESC
             """,
-            countQuery = """
-            SELECT COUNT(p) FROM Prestamo p JOIN p.cliente c
-            WHERE (:todos = true OR p.estado = :estado)
-              AND (:patron = ''
-                   OR LOWER(FUNCTION('translate', CONCAT(COALESCE(c.nombre, ''), ' ', COALESCE(c.apellido, ''), ' ',
-                                                       COALESCE(c.razonSocial, '')),
-                                     :conTilde, :sinTilde)) LIKE :patron ESCAPE '\\'
-                   OR (:digitos <> '' AND c.documento LIKE :digitos ESCAPE '\\'))
-            """)
+            countQuery = "SELECT COUNT(p) FROM Prestamo p JOIN p.cliente c " + FILTRO_BUSQUEDA)
     Page<Prestamo> buscar(@Param("todos") boolean todosLosEstados, @Param("estado") EstadoPrestamo estado,
                           @Param("patron") String patron, @Param("digitos") String digitos,
                           @Param("conTilde") String conTilde, @Param("sinTilde") String sinTilde,
