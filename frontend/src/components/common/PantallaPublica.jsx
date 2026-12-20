@@ -1,21 +1,34 @@
 import logoBanner from '../../resources/logos/logo.png';
+import MarcaPrestamista, { ConTecnologiaDePrestApp } from './MarcaPrestamista';
 
 /**
- * Marco de las pantallas sin sesión (recuperación de contraseña, invitación): tarjeta centrada con el logo y un título.
+ * Marco de las pantallas sin sesión (login, recuperación, invitación, primer ingreso): tarjeta centrada con la marca y un
+ * título. Con `marca`, el prestamista va arriba (iniciales y nombre) y PrestApp queda chico al pie; sin ella (panel de
+ * la plataforma o prestamista desconocido), el logo de PrestApp.
  * @param {Object} props
- * @param {React.ReactNode} props.titulo - Título debajo del logo
+ * @param {React.ReactNode} props.titulo - Título debajo de la marca
+ * @param {string} [props.marca] - Nombre del prestamista
  * @param {React.ReactNode} props.children - Contenido de la tarjeta
  */
-function PantallaPublica({ titulo, children }) {
+function PantallaPublica({ titulo, marca, children }) {
   return (
-    <div className="min-h-screen flex items-center justify-center bg-fondo px-4">
+    <div className="min-h-screen flex flex-col items-center justify-center gap-4 bg-fondo px-4 py-8">
       <div className="max-w-sm w-full p-8 bg-superficie rounded-tarjeta shadow-alta">
         <div className="text-center mb-6">
-          <img src={logoBanner} alt="PrestApp" className="w-32 mx-auto mb-2" />
-          <h2 className="text-seccion text-texto">{titulo}</h2>
+          {marca ? (
+            <div className="mb-4">
+              <MarcaPrestamista nombre={marca} tamano="grande" apilada />
+            </div>
+          ) : (
+            <img src={logoBanner} alt="PrestApp" className="w-32 mx-auto mb-2" />
+          )}
+          {titulo && (
+            <h1 className={marca ? 'text-cuerpo text-texto-secundario' : 'text-seccion text-texto'}>{titulo}</h1>
+          )}
         </div>
         {children}
       </div>
+      {marca && <ConTecnologiaDePrestApp />}
     </div>
   );
 }

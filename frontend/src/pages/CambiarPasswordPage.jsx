@@ -18,7 +18,7 @@ import { contrasenaTemporal, olvidarTemporal } from '../utils/contrasenaTemporal
  * @param {boolean} [props.obligatorio] - Cambio forzado del primer login
  */
 function CambiarPasswordPage({ obligatorio = false }) {
-  const { login: authLogin } = useAuth();
+  const { login: authLogin, user } = useAuth();
   const navigate = useNavigate();
   const [temporal] = useState(() => (obligatorio ? contrasenaTemporal() : null));
   const [form, setForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -103,7 +103,7 @@ function CambiarPasswordPage({ obligatorio = false }) {
 
   if (obligatorio) {
     return (
-      <PantallaPublica titulo="Elegí tu contraseña">
+      <PantallaPublica titulo="Elegí tu contraseña" marca={user?.prestamista}>
         <p className="text-apoyo text-texto-secundario mb-4">
           {temporal
             ? 'Entraste con la contraseña temporal del mail. Elegí una tuya para seguir.'
