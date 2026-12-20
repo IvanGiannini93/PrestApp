@@ -29,6 +29,9 @@ import java.lang.annotation.Retention;
 import java.lang.annotation.RetentionPolicy;
 import java.lang.annotation.Target;
 import java.lang.reflect.Method;
+import java.math.BigDecimal;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -245,6 +248,24 @@ class AislamientoEntrePrestamistasTest {
         JsonNode proximas = leer(get("/api/v1/reportes/proximas-cuotas").param("limit", "50"), a.tokenAdmin());
         assertThat(ids(proximas, "cuotaId")).doesNotContain(b.cuotaImpagaId()).contains(a.cuotaImpagaId());
         assertThat(proximas).hasSize(2);
+    }
+
+    @Test
+    @Aisla("GET /api/v1/reportes/atrasadas")
+    void lasAtrasadasSoloTraenLasDelPrestamista() throws Exception {
+        // La cuota impaga de A y la de B vencen hace 4 días: si se mezclaran, A vería dos préstamos y el doble.
+        LocalDate vencida = LocalDate.now(ZoneId.of("America/Argentina/Buenos_Aires")).minusDays(4);
+        for (Fixture f : List.of(a, b)) {
+            jdbcTemplate.update("UPDATE cuotas SET fecha_vencimiento = ?, estado = 'EN_MORA' WHERE id = ?", vencida,
+                    f.cuotaImpagaId());
+            jdbcTemplate.update("UPDATE prestamos SET estado = 'EN_MORA' WHERE id = ?", f.prestamoId());
+        }
+        BigDecimal cuotaDeA = jdbcTemplate.queryForObject("SELECT monto FROM cuotas WHERE id = ?", BigDecimal.class,
+                a.cuotaImpagaId());
+
+        JsonNode atrasadas = leer(get("/api/v1/reportes/atrasadas"), a.tokenAdmin());
+        assertThat(ids(atrasadas.at("/pagina/content"), "prestamoId")).containsExactly(a.prestamoId());
+        assertThat(atrasadas.get("totalAtrasado").decimalValue()).isEqualByComparingTo(cuotaDeA);
     }
 
     // ----- Cuenta del usuario -----------------------------------------------------------------------------------

@@ -30,7 +30,7 @@ public class ClienteMapper {
      * Convierte una entidad de dominio a DTO de response.
      */
     public ClienteResponse toResponse(Cliente cliente) {
-        String nombreCompleto = buildNombreCompleto(cliente);
+        String nombreCompleto = nombreCompleto(cliente);
         return ClienteResponse.builder()
                 .id(cliente.getId())
                 .nombre(cliente.getNombre())
@@ -45,9 +45,12 @@ public class ClienteMapper {
     }
 
     /**
-     * Construye el nombre completo del cliente.
+     * Nombre del cliente en toda la app: «Nombre Apellido»; si no tiene, su responsable o su razón social.
+     *
+     * @param cliente cliente
+     * @return su nombre para mostrar
      */
-    private String buildNombreCompleto(Cliente cliente) {
+    public static String nombreCompleto(Cliente cliente) {
         if (cliente.getNombre() != null && cliente.getApellido() != null) {
             return cliente.getNombre() + " " + cliente.getApellido();
         }

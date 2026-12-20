@@ -1,29 +1,38 @@
 package com.prestapp.application.usecase;
 
+import com.prestapp.application.dto.response.AtrasadasResponse;
 import com.prestapp.application.dto.response.CobroSemanalResponse;
 import com.prestapp.application.dto.response.GananciaMensualResponse;
+import com.prestapp.application.dto.response.PrestamoAtrasadoResponse;
 import com.prestapp.application.dto.response.ProximaCuotaResponse;
+import com.prestapp.application.mapper.ClienteMapper;
 import com.prestapp.application.dto.response.ReporteCobranzaResponse;
 import com.prestapp.application.security.CurrentUser;
 import com.prestapp.domain.model.Cliente;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
+import com.prestapp.domain.repository.AtrasoDePrestamo;
 import com.prestapp.domain.repository.CuotaRepository;
 import com.prestapp.domain.repository.ReporteRepository;
 import com.prestapp.domain.repository.ReporteRepository.IngresoMensual;
 import com.prestapp.domain.repository.ReporteRepository.ResumenCobranza;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Reportes del dashboard. Los totales se calculan en la base ({@link ReporteRepository}); acá solo se arman
@@ -77,12 +86,41 @@ public class ReporteUseCase {
                 .toList();
     }
 
+    /**
+     * Préstamos atrasados, de a páginas (dos consultas por página, sin importar el tamaño de la cartera), con el total
+     * atrasado de toda la cartera.
+     *
+     * @param pagina página pedida (ya acotada)
+     * @return el total y la página, el préstamo de la cuota más vieja primero
+     */
+    @Transactional(readOnly = true)
+    public AtrasadasResponse atrasadas(Pageable pagina) {
+        Page<AtrasoDePrestamo> atrasos = cuotaRepository.findAtrasos(pagina);
+        // La cuota más vieja de cada préstamo de la página (la lista viene por vencimiento: la primera de cada uno).
+        List<Long> ids = atrasos.map(AtrasoDePrestamo::prestamoId).getContent();
+        Map<Long, Cuota> masVieja = (ids.isEmpty() ? List.<Cuota>of() : cuotaRepository.findEnMoraDePrestamos(ids)).stream()
+                .collect(Collectors.toMap(c -> c.getPrestamo().getId(), Function.identity(), (primera, otra) -> primera));
+        LocalDate hoy = LocalDate.now(clock);
+        Page<PrestamoAtrasadoResponse> filas = atrasos.map(atraso -> {
+            Cuota cuota = masVieja.get(atraso.prestamoId());
+            Cliente cliente = cuota.getPrestamo().getCliente();
+            return new PrestamoAtrasadoResponse(atraso.prestamoId(), cliente.getId(),
+                    ClienteMapper.nombreCompleto(cliente), cliente.getTelefono(), atraso.cuotas(), atraso.total(),
+                    cuota.getId(), cuota.getNumeroCuota(), cuota.getMonto(), cuota.getFechaVencimiento(),
+                    ChronoUnit.DAYS.between(cuota.getFechaVencimiento(), hoy));
+        });
+        return new AtrasadasResponse(cuotaRepository.totalEnMora(), filas);
+    }
+
     private ProximaCuotaResponse toProximaCuotaResponse(Cuota cuota) {
         Cliente cliente = cuota.getPrestamo().getCliente();
         return ProximaCuotaResponse.builder()
                 .cuotaId(cuota.getId())
-                .clienteNombre(nombreVisible(cliente))
+                .prestamoId(cuota.getPrestamo().getId())
+                .clienteId(cliente.getId())
+                .clienteNombre(ClienteMapper.nombreCompleto(cliente))
                 .clienteDocumento(cliente.getDocumento())
+                .clienteTelefono(cliente.getTelefono())
                 .numeroCuota(cuota.getNumeroCuota())
                 .monto(cuota.getMonto())
                 .fechaVencimiento(cuota.getFechaVencimiento())
@@ -92,15 +130,6 @@ public class ReporteUseCase {
                 .build();
     }
 
-    /** Empresa: razón social; persona física: "Nombre Apellido". */
-    private static String nombreVisible(Cliente cliente) {
-        if (cliente.getRazonSocial() != null && !cliente.getRazonSocial().isBlank()) {
-            return cliente.getRazonSocial();
-        }
-        String nombre = cliente.getNombre() != null ? cliente.getNombre() : "";
-        String apellido = cliente.getApellido() != null ? cliente.getApellido() : "";
-        return (nombre + " " + apellido).trim();
-    }
 
     /**
      * Cantidad de préstamos por estado.

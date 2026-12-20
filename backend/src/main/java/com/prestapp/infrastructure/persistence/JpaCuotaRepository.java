@@ -2,8 +2,10 @@ package com.prestapp.infrastructure.persistence;
 
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.enums.EstadoCuota;
+import com.prestapp.domain.repository.AtrasoDePrestamo;
 import com.prestapp.domain.repository.CuotaRepository;
 import jakarta.persistence.LockModeType;
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,7 +14,9 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -68,6 +72,50 @@ public interface JpaCuotaRepository extends JpaRepository<Cuota, Long>, CuotaRep
             ORDER BY c.fechaVencimiento, c.id
             """)
     List<Cuota> findProximasAVencer(@Param("desde") LocalDate desde, Pageable pageable);
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Query(value = """
+            SELECT new com.prestapp.domain.repository.AtrasoDePrestamo(
+                   c.prestamo.id, MIN(c.fechaVencimiento), COUNT(c), SUM(c.monto))
+            FROM Cuota c
+            WHERE c.estado = com.prestapp.domain.model.enums.EstadoCuota.EN_MORA
+              AND c.prestamo.estado IN (com.prestapp.domain.model.enums.EstadoPrestamo.ACTIVO,
+                                        com.prestapp.domain.model.enums.EstadoPrestamo.EN_MORA)
+            GROUP BY c.prestamo.id
+            ORDER BY MIN(c.fechaVencimiento), c.prestamo.id
+            """, countQuery = """
+            SELECT COUNT(DISTINCT c.prestamo.id) FROM Cuota c
+            WHERE c.estado = com.prestapp.domain.model.enums.EstadoCuota.EN_MORA
+              AND c.prestamo.estado IN (com.prestapp.domain.model.enums.EstadoPrestamo.ACTIVO,
+                                        com.prestapp.domain.model.enums.EstadoPrestamo.EN_MORA)
+            """)
+    Page<AtrasoDePrestamo> findAtrasos(Pageable pageable);
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Query("""
+            SELECT COALESCE(SUM(c.monto), 0) FROM Cuota c
+            WHERE c.estado = com.prestapp.domain.model.enums.EstadoCuota.EN_MORA
+              AND c.prestamo.estado IN (com.prestapp.domain.model.enums.EstadoPrestamo.ACTIVO,
+                                        com.prestapp.domain.model.enums.EstadoPrestamo.EN_MORA)
+            """)
+    BigDecimal totalEnMora();
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Query("""
+            SELECT c FROM Cuota c JOIN FETCH c.prestamo p JOIN FETCH p.cliente
+            WHERE c.estado = com.prestapp.domain.model.enums.EstadoCuota.EN_MORA AND p.id IN :prestamoIds
+            ORDER BY c.fechaVencimiento, c.numeroCuota
+            """)
+    List<Cuota> findEnMoraDePrestamos(@Param("prestamoIds") Collection<Long> prestamoIds);
 
     /**
      * {@inheritDoc}

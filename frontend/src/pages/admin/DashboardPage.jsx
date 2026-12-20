@@ -4,19 +4,12 @@ import { CalendarCheck, ChevronDown, HandCoins, UserPlus } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { useAvisos } from '../../hooks/useAvisos';
 import { useCarga } from '../../hooks/useCarga';
-import { getContadoresPrestamos, getProximasCuotas } from '../../api/reporteApi';
-import { getClientes, getTodosLosClientes } from '../../api/clienteApi';
+import { getAtrasadas, getContadoresPrestamos, getProximasCuotas } from '../../api/reporteApi';
+import { getClientes } from '../../api/clienteApi';
 import { configuracionRevisada } from '../../utils/primerosPasos';
 import PrimerosPasos from '../../components/admin/PrimerosPasos';
-import { getPrestamoDeCuota, getPrestamosEnMora } from '../../api/prestamoApi';
-import {
-  cantidad,
-  diasHasta,
-  enlaceWhatsApp,
-  formatCurrency,
-  formatFechaLarga,
-  nombreDelCliente,
-} from '../../utils/formatters';
+import { getPrestamo } from '../../api/prestamoApi';
+import { cantidad, diasHasta, enlaceWhatsApp, formatCurrency, formatFechaLarga } from '../../utils/formatters';
 import { mensajeDeError } from '../../utils/respuestas';
 import Button from '../../components/common/Button';
 import Contenido from '../../components/common/Contenido';
@@ -28,57 +21,46 @@ import CobrarCuotaModal from '../../components/admin/CobrarCuotaModal';
 /** Días hacia adelante que muestra «Próximos días». */
 const DIAS_PROXIMOS = 7;
 
-/**
- * Cuotas que vencen desde hoy, préstamos en mora (con sus cuotas) y cuántos clientes y préstamos hay: sin ningún
- * préstamo, Inicio muestra la bienvenida en lugar de los cobros.
- */
-/** Documento → nombre y apellido de cada cliente. Si falla, cada cuota queda con el nombre del reporte. */
-const nombresPorDocumento = () =>
-  getTodosLosClientes()
-    .then((todos) => new Map(todos.map((c) => [c.documento, c.nombreCompleto])))
-    .catch(() => new Map());
+/** Préstamos atrasados por página: los primeros llegan con Inicio y el resto con «Ver más». */
+const ATRASADAS_POR_PAGINA = 20;
 
+const paginaDeAtrasadas = (pagina) => getAtrasadas(pagina, ATRASADAS_POR_PAGINA).then((res) => res.data.data);
+
+/**
+ * Cuotas que vencen desde hoy, la primera página de atrasadas (con el total de toda la cartera) y cuántos clientes y
+ * préstamos hay: sin ningún préstamo, Inicio muestra la bienvenida en lugar de los cobros.
+ */
 const cargarCobros = async () => {
   const [contadores, clientes] = await Promise.all([
     getContadoresPrestamos().then((res) => res.data.data || {}),
     getClientes(0, 1).then((res) => res.data.data?.totalElements ?? 0),
   ]);
   const prestamos = Object.values(contadores).reduce((suma, n) => suma + n, 0);
-  if (prestamos === 0) return { prestamos, clientes, proximas: [], enMora: [] };
-  const [proximas, enMora, nombres] = await Promise.all([
+  if (prestamos === 0) return { prestamos, clientes, proximas: [], atrasadas: null };
+  const [proximas, atrasadas] = await Promise.all([
     getProximasCuotas(50).then((res) => res.data.data || []),
-    getPrestamosEnMora(),
-    nombresPorDocumento(),
+    paginaDeAtrasadas(0),
   ]);
-  // El reporte nombra al cliente por su comercio si tiene: se usa el mismo nombre que en el resto de la app.
-  const conNombre = proximas.map((c) => ({ ...c, clienteNombre: nombres.get(c.clienteDocumento) ?? c.clienteNombre }));
-  return { prestamos, clientes, proximas: conNombre, enMora };
+  return { prestamos, clientes, proximas, atrasadas };
 };
 
 /**
- * Una entrada de «Atrasadas» por préstamo en mora: total atrasado, días de la más vieja y la cuota a cobrar primero.
- * @param {Object} prestamo - Préstamo en mora con cuotas y `clienteTelefono`
- * @returns {Object|null} Datos de la fila, o `null` si ya no tiene cuotas en mora
+ * Datos de la fila de un préstamo atrasado: total de sus cuotas en mora, días de la más vieja y esa cuota, que es la
+ * que se cobra primero.
+ * @param {Object} a - Préstamo atrasado (`/reportes/atrasadas`)
+ * @returns {Object} Datos para `CuotaACobrar`
  */
-function atrasoDe(prestamo) {
-  // Las fechas yyyy-MM-dd se ordenan bien como texto.
-  const cuotas = prestamo.cuotas
-    .filter((c) => c.estado === 'EN_MORA')
-    .sort((a, b) => a.fechaVencimiento.localeCompare(b.fechaVencimiento));
-  if (cuotas.length === 0) return null;
-  const total = cuotas.reduce((suma, c) => suma + Number(c.monto), 0);
-  const dias = -diasHasta(cuotas[0].fechaVencimiento);
-  const cuales = cuotas.length === 1 ? `la cuota ${cuotas[0].numeroCuota}` : cantidad(cuotas.length, 'cuota');
+function filaAtrasada(a) {
+  const una = a.cuotasAtrasadas === 1;
+  const cuales = una ? `la cuota ${a.numeroCuota}` : cantidad(a.cuotasAtrasadas, 'cuota');
   return {
-    prestamo,
-    cuota: cuotas[0],
-    total,
+    ...a,
     // El total es de todas; el cobro, de a una, empezando por la más vieja.
-    etiquetaCobrar: cuotas.length === 1 ? 'Cobrar' : `Cobrar cuota ${cuotas[0].numeroCuota}`,
-    detalle: `${cuotas.length === 1 ? `Cuota ${cuotas[0].numeroCuota}` : cantidad(cuotas.length, 'cuota')} · ${cantidad(dias, 'día')} de atraso`,
+    etiquetaCobrar: una ? 'Cobrar' : `Cobrar cuota ${a.numeroCuota}`,
+    detalle: `${una ? `Cuota ${a.numeroCuota}` : cantidad(a.cuotasAtrasadas, 'cuota')} · ${cantidad(a.diasDeAtraso, 'día')} de atraso`,
     whatsapp: enlaceWhatsApp(
-      prestamo.clienteTelefono,
-      `Hola ${prestamo.clienteNombre}, te escribo por ${cuales} de tu préstamo, que está atrasada. En total son ${formatCurrency(total)}.`
+      a.clienteTelefono,
+      `Hola ${a.clienteNombre}, te escribo por ${cuales} de tu préstamo, que está atrasada. En total son ${formatCurrency(a.totalAtrasado)}.`
     ),
   };
 }
@@ -123,8 +105,13 @@ function DashboardPage() {
   const { datos, cargando, error, recargar } = useCarga(cargarCobros, 'No se pudieron cargar los cobros');
   const [cobro, setCobro] = useState(null);
   const [buscando, setBuscando] = useState(null);
+  // Páginas de atrasadas pedidas con «Ver más», después de la primera (que llega con la carga).
+  const [mas, setMas] = useState({ filas: [], pagina: 0, ultima: null });
+  const [cargandoMas, setCargandoMas] = useState(false);
 
-  const atrasadas = (datos?.enMora || []).map(atrasoDe).filter(Boolean);
+  const primera = datos?.atrasadas?.pagina;
+  const atrasadas = [...(primera?.content || []), ...mas.filas].map(filaAtrasada);
+  const quedanAtrasadas = !(mas.ultima ?? primera?.last ?? true);
   const proximas = datos?.proximas || [];
   const hoy = proximas.filter((c) => diasHasta(c.fechaVencimiento) === 0);
   const proximosDias = proximas.filter((c) => {
@@ -133,16 +120,39 @@ function DashboardPage() {
   });
   const sumar = (filas) => filas.reduce((suma, c) => suma + Number(c.monto), 0);
 
-  /** Las próximas cuotas no traen su préstamo: se busca antes de abrir el cobro. */
-  const cobrarProxima = async (proxima) => {
-    setBuscando(proxima.cuotaId);
+  /** Después de un cobro: todo de nuevo desde la primera página. */
+  const refrescar = () => {
+    setMas({ filas: [], pagina: 0, ultima: null });
+    recargar();
+  };
+
+  const verMasAtrasadas = async () => {
+    setCargandoMas(true);
     try {
-      const prestamo = await getPrestamoDeCuota(proxima.cuotaId, proxima.clienteDocumento);
-      if (!prestamo) {
-        avisar('No se encontró el préstamo de esa cuota. Actualizá la página.', { tipo: 'error' });
+      const { pagina } = await paginaDeAtrasadas(mas.pagina + 1);
+      setMas((antes) => ({
+        filas: [...antes.filas, ...pagina.content],
+        pagina: antes.pagina + 1,
+        ultima: pagina.last,
+      }));
+    } catch (err) {
+      avisar(mensajeDeError(err, 'No se pudieron cargar más atrasadas'), { tipo: 'error' });
+    } finally {
+      setCargandoMas(false);
+    }
+  };
+
+  /** El cobro necesita el préstamo con sus cuotas: se pide antes de abrirlo. */
+  const abrirCobro = async (prestamoId, cuotaId) => {
+    setBuscando(cuotaId);
+    try {
+      const prestamo = (await getPrestamo(prestamoId)).data.data;
+      const cuota = prestamo.cuotas?.find((c) => c.id === cuotaId);
+      if (!cuota) {
+        avisar('No se encontró esa cuota. Actualizá la página.', { tipo: 'error' });
         return;
       }
-      setCobro({ prestamo, cuota: prestamo.cuotas.find((c) => c.id === proxima.cuotaId) });
+      setCobro({ prestamo, cuota });
     } catch (err) {
       avisar(mensajeDeError(err, 'No se pudo abrir el cobro'), { tipo: 'error' });
     } finally {
@@ -156,7 +166,7 @@ function DashboardPage() {
       cliente={c.clienteNombre}
       monto={c.monto}
       detalle={detalle}
-      onCobrar={() => cobrarProxima(c)}
+      onCobrar={() => abrirCobro(c.prestamoId, c.cuotaId)}
       buscando={buscando === c.cuotaId}
     />
   );
@@ -206,7 +216,7 @@ function DashboardPage() {
         <Contenido
           cargando={cargando}
           error={error}
-          onReintentar={recargar}
+          onReintentar={refrescar}
           vacio={datos && atrasadas.length === 0 && proximas.length === 0}
           estadoVacio={
             <EstadoVacio
@@ -229,21 +239,29 @@ function DashboardPage() {
             <div className="grid gap-4 lg:grid-cols-2 lg:items-start">
               <Seccion
                 titulo="Atrasadas"
-                cantidad={atrasadas.length}
-                total={atrasadas.reduce((suma, a) => suma + a.total, 0)}
+                cantidad={primera?.totalElements ?? 0}
+                total={Number(datos?.atrasadas?.totalAtrasado ?? 0)}
                 vacio="Nadie está atrasado."
               >
                 {atrasadas.map((a) => (
                   <CuotaACobrar
-                    key={a.prestamo.id}
-                    cliente={nombreDelCliente(a.prestamo)}
-                    monto={a.total}
+                    key={a.prestamoId}
+                    cliente={a.clienteNombre}
+                    monto={a.totalAtrasado}
                     detalle={a.detalle}
-                    onCobrar={() => setCobro({ prestamo: a.prestamo, cuota: a.cuota })}
+                    onCobrar={() => abrirCobro(a.prestamoId, a.cuotaId)}
+                    buscando={buscando === a.cuotaId}
                     etiquetaCobrar={a.etiquetaCobrar}
                     whatsapp={a.whatsapp}
                   />
                 ))}
+                {quedanAtrasadas && (
+                  <li className="flex justify-center px-5 py-3">
+                    <Button variant="texto" cargando={cargandoMas} onClick={verMasAtrasadas}>
+                      Ver más atrasadas ({(primera?.totalElements ?? 0) - atrasadas.length} más)
+                    </Button>
+                  </li>
+                )}
               </Seccion>
 
               <Seccion titulo="Hoy" cantidad={hoy.length} total={sumar(hoy)} vacio="No vence ninguna cuota hoy.">
@@ -283,7 +301,7 @@ function DashboardPage() {
           onClose={() => setCobro(null)}
           onCobrado={() => {
             setCobro(null);
-            recargar();
+            refrescar();
           }}
           enlazarPrestamo
         />

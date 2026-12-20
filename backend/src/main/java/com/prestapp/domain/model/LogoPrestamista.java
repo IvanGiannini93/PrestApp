@@ -29,12 +29,7 @@ public class LogoPrestamista implements PerteneceAPrestamista {
     @Column(name = "tipo", nullable = false, length = 20)
     private String tipo;
 
+    /** Cuándo se subió (lo pone el caso de uso con el reloj de la app): es la versión de la URL del logo. */
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
-
-    @PrePersist
-    @PreUpdate
-    void alGuardar() {
-        updatedAt = LocalDateTime.now();
-    }
 }

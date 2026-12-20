@@ -3,9 +3,12 @@ package com.prestapp.domain.repository;
 import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.enums.EstadoCuota;
 
+import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 
@@ -86,6 +89,27 @@ public interface CuotaRepository {
      * @return cuotas ordenadas por vencimiento
      */
     List<Cuota> findProximasAVencer(LocalDate desde, Pageable pageable);
+
+    /**
+     * Préstamos vigentes con cuotas en mora, agrupados: el de la cuota más vieja primero.
+     *
+     * @param pageable página
+     * @return atraso de cada préstamo
+     */
+    Page<AtrasoDePrestamo> findAtrasos(Pageable pageable);
+
+    /**
+     * @return suma de todas las cuotas en mora de préstamos vigentes
+     */
+    BigDecimal totalEnMora();
+
+    /**
+     * Cuotas en mora de unos préstamos, con préstamo y cliente, por vencimiento.
+     *
+     * @param prestamoIds préstamos
+     * @return sus cuotas en mora
+     */
+    List<Cuota> findEnMoraDePrestamos(Collection<Long> prestamoIds);
 
     /**
      * Busca una cuota bloqueando su fila hasta el fin de la transacción (SELECT ... FOR UPDATE).

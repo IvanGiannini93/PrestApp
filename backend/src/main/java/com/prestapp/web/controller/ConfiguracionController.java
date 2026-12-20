@@ -1,24 +1,25 @@
 package com.prestapp.web.controller;
 
-import com.prestapp.application.dto.response.PrestamistaPublicoResponse;
-import com.prestapp.application.usecase.MarcaUseCase;
-import org.springframework.http.MediaType;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.RequestPart;
-import org.springframework.web.multipart.MultipartFile;
-import java.io.IOException;
 import com.prestapp.application.dto.request.ConfiguracionRequest;
 import com.prestapp.application.dto.response.ApiResponse;
 import com.prestapp.application.dto.response.ConfiguracionResponse;
+import com.prestapp.application.dto.response.PrestamistaPublicoResponse;
 import com.prestapp.application.usecase.ConfiguracionUseCase;
+import com.prestapp.application.usecase.MarcaUseCase;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.io.IOException;
 
 /**
  * Configuración del prestamista (solo su admin).
