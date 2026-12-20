@@ -83,6 +83,8 @@ function RecuperarPasswordPage() {
       });
     } catch (err) {
       setError(mensajeDeError(err, 'No se pudo cambiar la contraseña'));
+      // Si el código del enlace venció o ya se usó, se muestran los campos y «pedir otro código» queda a la vista.
+      setDirecto(false);
     } finally {
       setLoading(false);
     }

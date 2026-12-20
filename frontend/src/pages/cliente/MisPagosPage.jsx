@@ -3,44 +3,33 @@ import { useCarga } from '../../hooks/useCarga';
 import Contenido from '../../components/common/Contenido';
 import EstadoVacio from '../../components/common/EstadoVacio';
 import StatusBadge from '../../components/common/StatusBadge';
-import { conCuotas, getMiHistorial, getMiPrestamo } from '../../api/portalApi';
+import { getMiHistorial, getMiPrestamo, getMisPagos } from '../../api/portalApi';
+import { etiquetaMedioPago } from '../../api/pagoApi';
 import { cantidad, formatCurrency, formatDate, formatFechaLarga } from '../../utils/formatters';
 
 /**
- * Todos los préstamos del cliente con sus cuotas: los vigentes y, aparte, los terminados y cancelados.
- * @returns {Promise<{ vigentes: Array, cerrados: Array }>} Préstamos con `cuotas`
+ * Pagos del cliente (ya ordenados por el backend) y sus préstamos: los vigentes y, aparte, los terminados y cancelados.
+ * @returns {Promise<{ pagos: Array, vigentes: Array, cerrados: Array }>} Pagos y préstamos
  */
 const cargarPagos = async () => {
-  const [vigentes, completados, cancelados] = await Promise.all([
+  const [pagos, vigentes, completados, cancelados] = await Promise.all([
+    getMisPagos(),
     getMiPrestamo(),
     getMiHistorial('COMPLETADO'),
     getMiHistorial('CANCELADO'),
   ]);
   const lista = (res) => res.data.data || [];
-  return {
-    vigentes: await conCuotas(lista(vigentes)),
-    cerrados: await conCuotas([...lista(completados), ...lista(cancelados)]),
-  };
+  return { pagos: lista(pagos), vigentes: lista(vigentes), cerrados: [...lista(completados), ...lista(cancelados)] };
 };
 
 /**
- * Cuotas pagadas de todos los préstamos, de la más reciente a la más vieja.
- * @param {Array} prestamos - Préstamos con cuotas
- * @returns {Array<{ cuota: Object, prestamo: Object }>} Cuotas pagadas con su préstamo
- */
-const cuotasPagadas = (prestamos) =>
-  prestamos
-    .flatMap((prestamo) => prestamo.cuotas.filter((c) => c.fechaPago).map((cuota) => ({ cuota, prestamo })))
-    // Las fechas yyyy-MM-dd se ordenan bien como texto.
-    .sort((a, b) => b.cuota.fechaPago.localeCompare(a.cuota.fechaPago) || b.cuota.numeroCuota - a.cuota.numeroCuota);
-
-/**
- * Pagos del cliente: cada cuota pagada con su fecha; al final, plegados, los préstamos terminados y cancelados.
+ * Pagos del cliente: cada uno con su fecha, medio y número de comprobante; los anulados, tachados y con su motivo.
+ * Al final, plegados, los préstamos terminados y cancelados.
  */
 function MisPagosPage() {
   const { datos, cargando, error, recargar } = useCarga(cargarPagos, 'No se pudieron cargar tus pagos');
   const todos = datos ? [...datos.vigentes, ...datos.cerrados] : [];
-  const pagos = cuotasPagadas(todos);
+  const pagos = datos?.pagos || [];
   // Con más de un préstamo, cada pago dice de cuál es.
   const nombres = new Map(todos.map((p) => [p.id, `Préstamo de ${formatCurrency(p.monto)}`]));
   const varios = todos.length > 1;
@@ -57,22 +46,33 @@ function MisPagosPage() {
           <EstadoVacio
             icono={ReceiptText}
             titulo="Todavía no registraste pagos"
-            texto="Cuando tu prestamista registre un pago, lo vas a ver acá con su fecha."
+            texto="Cuando tu prestamista registre un pago, lo vas a ver acá con su fecha y su comprobante."
           />
         }
       >
         {pagos.length > 0 ? (
           <ul className="bg-superficie border border-borde rounded-tarjeta divide-y divide-borde">
-            {pagos.map(({ cuota, prestamo }) => (
-              <li key={cuota.id} className="flex items-start justify-between gap-3 px-5 py-3">
+            {pagos.map((pago) => (
+              <li key={pago.id} className="flex items-start justify-between gap-3 px-5 py-3">
                 <div className="min-w-0">
-                  <p className="text-cuerpo text-texto">Cuota {cuota.numeroCuota}</p>
-                  <p className="text-apoyo text-texto-secundario">
-                    Pagada el {formatFechaLarga(cuota.fechaPago)}
-                    {varios && ` · ${nombres.get(prestamo.id)}`}
+                  <p className="text-cuerpo text-texto">
+                    Cuota {pago.numeroCuota} de {pago.totalCuotas}
+                    {varios && nombres.has(pago.prestamoId) && ` · ${nombres.get(pago.prestamoId)}`}
                   </p>
+                  <p className="text-apoyo text-texto-secundario">
+                    {formatFechaLarga(pago.fechaPago)} · {etiquetaMedioPago(pago.medioPago)} · Comprobante N° {pago.id}
+                  </p>
+                  {pago.anulado && (
+                    <p className="text-apoyo text-texto-secundario mt-1">
+                      <StatusBadge status="ANULADO" /> {pago.motivoAnulacion}
+                    </p>
+                  )}
                 </div>
-                <p className="text-cuerpo font-medium text-texto whitespace-nowrap">{formatCurrency(cuota.monto)}</p>
+                <p
+                  className={`text-cuerpo font-medium whitespace-nowrap ${pago.anulado ? 'text-texto-secundario line-through' : 'text-texto'}`}
+                >
+                  {formatCurrency(pago.monto)}
+                </p>
               </li>
             ))}
           </ul>

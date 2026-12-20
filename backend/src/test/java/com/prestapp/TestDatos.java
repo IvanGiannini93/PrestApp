@@ -105,6 +105,19 @@ public class TestDatos {
     }
 
     /**
+     * Token del usuario de un cliente (sin pasar por el login).
+     *
+     * @param prestamistaId prestamista del cliente
+     * @param clienteId     cliente
+     * @return header {@code Authorization} del cliente
+     */
+    public String tokenCliente(long prestamistaId, long clienteId) {
+        Usuario usuario = usuarioRepository.findByPrestamistaIdAndClienteId(prestamistaId, clienteId).orElseThrow();
+        return "Bearer " + jwtTokenProvider.generateToken(usuario.getUsername(), Rol.CLIENTE, prestamistaId, clienteId,
+                false, usuario.getCredencialesVersion());
+    }
+
+    /**
      * Crea un cliente nuevo.
      *
      * @return ID del cliente

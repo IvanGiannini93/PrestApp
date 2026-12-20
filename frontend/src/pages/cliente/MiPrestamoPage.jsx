@@ -3,6 +3,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { useCarga } from '../../hooks/useCarga';
 import ProximaCuota from '../../components/cliente/ProximaCuota';
 import ResumenPrestamo from '../../components/cliente/ResumenPrestamo';
+import ComoPagar from '../../components/cliente/ComoPagar';
 import Contenido from '../../components/common/Contenido';
 import Esqueleto from '../../components/common/Esqueleto';
 import EstadoVacio from '../../components/common/EstadoVacio';
@@ -57,6 +58,7 @@ function MiPrestamoPage() {
       >
         <div className="space-y-4">
           {destacada && <ProximaCuota cuota={destacada.cuota} totalCuotas={destacada.prestamo.totalCuotas} />}
+          <ComoPagar />
           {prestamos?.map((prestamo, i) => (
             <ResumenPrestamo
               key={prestamo.id}

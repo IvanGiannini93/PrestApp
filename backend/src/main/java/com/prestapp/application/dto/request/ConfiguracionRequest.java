@@ -81,4 +81,14 @@ public class ConfiguracionRequest {
 
     /** Color de marca; sin él, queda el que tenía (los clientes de antes no lo mandan). */
     private ColorMarca colorMarca;
+
+    /** Teléfono de contacto para los clientes; {@code null}: queda el que tenía; vacío: se borra. */
+    @Size(max = 30, message = "El teléfono no puede superar los 30 caracteres")
+    @Pattern(regexp = "[0-9+()\\- ]*", message = "El teléfono solo puede tener números, espacios, +, - y paréntesis")
+    private String telefonoContacto;
+
+    /** Alias o CBU/CVU para que le transfieran; {@code null}: queda el que tenía; vacío: se borra. */
+    @Size(max = 100, message = "El alias no puede superar los 100 caracteres")
+    @Pattern(regexp = "[^\\r\\n]*", message = "El alias no puede tener saltos de línea")
+    private String aliasPago;
 }

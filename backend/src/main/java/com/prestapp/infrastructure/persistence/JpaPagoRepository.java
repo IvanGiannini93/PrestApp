@@ -30,6 +30,14 @@ public interface JpaPagoRepository extends JpaRepository<Pago, Long>, PagoReposi
     @Query("SELECT p FROM Pago p JOIN FETCH p.cuota c WHERE c.prestamo.id = :prestamoId ORDER BY p.createdAt DESC, p.id DESC")
     List<Pago> findByPrestamoId(@Param("prestamoId") Long prestamoId);
 
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Query("SELECT p FROM Pago p JOIN FETCH p.cuota c JOIN FETCH c.prestamo pr WHERE pr.cliente.id = :clienteId "
+            + "ORDER BY p.fechaPago DESC, p.createdAt DESC, p.id DESC")
+    List<Pago> findByClienteId(@Param("clienteId") Long clienteId);
+
 
     /**
      * Por id, con consulta y no con {@code EntityManager.find}: la búsqueda por id de Hibernate no aplica el

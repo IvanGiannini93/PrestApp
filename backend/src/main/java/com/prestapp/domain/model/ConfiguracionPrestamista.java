@@ -54,6 +54,14 @@ public class ConfiguracionPrestamista implements PerteneceAPrestamista {
     @Column(name = "firma_mails", nullable = false, length = 100)
     private String firmaMails;
 
+    /** Teléfono para que los clientes le escriban o lo llamen (opcional). */
+    @Column(name = "telefono_contacto", length = 30)
+    private String telefonoContacto;
+
+    /** Alias o CBU/CVU para transferirle (opcional). */
+    @Column(name = "alias_pago", length = 100)
+    private String aliasPago;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "color_marca", nullable = false, length = 20)
     @Builder.Default

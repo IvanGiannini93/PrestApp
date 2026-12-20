@@ -5,11 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.prestapp.IntegrationTest;
 import com.prestapp.TestDatos;
 import com.prestapp.TestDatos.OtroPrestamista;
-import com.prestapp.domain.model.Usuario;
-import com.prestapp.domain.model.enums.Rol;
-import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.infrastructure.external.EmailService;
-import com.prestapp.infrastructure.security.JwtTokenProvider;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -91,12 +87,6 @@ class AislamientoEntrePrestamistasTest {
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
-
-    @Autowired
-    private UsuarioRepository usuarioRepository;
-
-    @Autowired
-    private JwtTokenProvider jwtTokenProvider;
 
     @Autowired
     @Qualifier("requestMappingHandlerMapping")
@@ -364,7 +354,12 @@ class AislamientoEntrePrestamistasTest {
     @Aisla("GET /api/v1/mi-prestamo")
     @Aisla("GET /api/v1/mis-cuotas")
     @Aisla("GET /api/v1/mi-historial")
+    @Aisla("GET /api/v1/mis-pagos")
+    @Aisla("GET /api/v1/mi-prestamista")
     void elPortalSoloMuestraLoDelCliente() throws Exception {
+        assertThat(ids(leer(get("/api/v1/mis-pagos"), a.tokenCliente()))).containsExactly(a.pagoId());
+        assertThat(leer(get("/api/v1/mi-prestamista"), a.tokenCliente()).get("nombre").asText())
+                .isEqualTo(leer(get("/api/v1/configuracion"), a.tokenAdmin()).get("nombreVisible").asText());
         assertThat(ids(leer(get("/api/v1/mi-prestamo"), a.tokenCliente()))).containsExactly(a.prestamoId());
         assertThat(ids(leer(get("/api/v1/mis-cuotas"), a.tokenCliente())))
                 .contains(a.cuotaImpagaId()).doesNotContain(b.cuotaImpagaId());
@@ -404,10 +399,8 @@ class AislamientoEntrePrestamistasTest {
         long clienteId = prestamo.get("clienteId").asLong();
         JsonNode cliente = leer(get("/api/v1/clientes/{id}", clienteId), prestamista.token());
         String email = cliente.get("email").asText();
-        Usuario usuarioCliente = usuarioRepository.findByPrestamistaIdAndUsername(prestamista.id(), email).orElseThrow();
-        String tokenCliente = "Bearer " + jwtTokenProvider.generateToken(email, Rol.CLIENTE, prestamista.id(),
-                clienteId, false, usuarioCliente.getCredencialesVersion());
-        return new Fixture(prestamista, clienteId, cliente.get("documento").asText(), email, tokenCliente,
+        return new Fixture(prestamista, clienteId, cliente.get("documento").asText(), email,
+                datos.tokenCliente(prestamista.id(), clienteId),
                 prestamo.get("id").asLong(), cuotaPagada, prestamo.at("/cuotas/1/id").asLong(), pagoId);
     }
 

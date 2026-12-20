@@ -42,4 +42,12 @@ public interface PagoRepository {
      */
     List<Pago> findByPrestamoId(Long prestamoId);
 
+    /**
+     * Pagos de todos los préstamos de un cliente, vigentes y anulados.
+     *
+     * @param clienteId cliente
+     * @return sus pagos, del cobro más reciente al más viejo (con cuota y préstamo cargados)
+     */
+    List<Pago> findByClienteId(Long clienteId);
+
 }

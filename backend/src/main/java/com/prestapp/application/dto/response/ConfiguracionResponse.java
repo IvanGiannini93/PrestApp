@@ -28,4 +28,6 @@ public class ConfiguracionResponse {
     private String nombreVisible;
     private String firmaMails;
     private ColorMarca colorMarca;
+    private String telefonoContacto;
+    private String aliasPago;
 }
