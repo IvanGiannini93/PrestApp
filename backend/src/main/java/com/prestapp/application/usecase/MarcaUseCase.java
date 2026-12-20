@@ -15,6 +15,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.nio.charset.StandardCharsets;
+import java.time.Clock;
+import java.time.LocalDateTime;
 import java.util.stream.IntStream;
 
 /**
@@ -31,6 +33,7 @@ public class MarcaUseCase {
     private final PrestamistaRepository prestamistaRepository;
     private final LogoPrestamistaRepository logos;
     private final CurrentUser currentUser;
+    private final Clock clock;
 
     /**
      * @return marca del prestamista del usuario
@@ -65,6 +68,7 @@ public class MarcaUseCase {
                 .orElseGet(() -> LogoPrestamista.builder().prestamistaId(prestamista.getId()).build());
         logo.setContenido(contenido);
         logo.setTipo(tipo);
+        logo.setUpdatedAt(LocalDateTime.now(clock));
         logos.save(logo);
         return marcas.de(prestamista);
     }

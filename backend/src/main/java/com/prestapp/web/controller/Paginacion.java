@@ -14,6 +14,9 @@ final class Paginacion {
     /** Clientes: el selector del formulario de préstamo los pide todos (hasta 1000) y no tienen relaciones que cargar. */
     static final int MAXIMO_CLIENTES = 1000;
 
+    /** Préstamos atrasados del inicio: se muestran de a 20 y se piden más con «Ver más». */
+    static final int MAXIMO_ATRASADAS = 50;
+
     private Paginacion() {
     }
 

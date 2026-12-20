@@ -21,11 +21,20 @@ public class ProximaCuotaResponse {
     /** ID de la cuota. */
     private Long cuotaId;
 
-    /** Nombre del cliente (razón social). */
+    /** Préstamo de la cuota (para abrir el cobro sin buscarlo). */
+    private Long prestamoId;
+
+    /** Cliente del préstamo. */
+    private Long clienteId;
+
+    /** Nombre del cliente (el mismo que en el resto de la app). */
     private String clienteNombre;
 
     /** Documento del cliente. */
     private String clienteDocumento;
+
+    /** Teléfono del cliente. */
+    private String clienteTelefono;
 
     /** Número de cuota. */
     private Integer numeroCuota;

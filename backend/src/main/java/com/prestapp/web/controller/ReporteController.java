@@ -1,5 +1,6 @@
 package com.prestapp.web.controller;
 
+import com.prestapp.application.dto.response.AtrasadasResponse;
 import com.prestapp.application.dto.response.ApiResponse;
 import com.prestapp.application.dto.response.CobroSemanalResponse;
 import com.prestapp.application.dto.response.GananciaMensualResponse;
@@ -55,6 +56,21 @@ public class ReporteController {
             @RequestParam(defaultValue = "5") int limit) {
         List<ProximaCuotaResponse> response = reporteUseCase.proximasCuotas(limit);
         return ResponseEntity.ok(ApiResponse.success(response, "Próximas cuotas obtenidas"));
+    }
+
+    /**
+     * Préstamos atrasados (con cuotas en mora), de a páginas: cliente, teléfono, días de atraso y la cuota a cobrar
+     * primero, más el total atrasado de toda la cartera.
+     *
+     * @param page página (desde 0)
+     * @param size tamaño (hasta 50)
+     * @return total atrasado y página de préstamos atrasados
+     */
+    @GetMapping("/atrasadas")
+    public ResponseEntity<ApiResponse<AtrasadasResponse>> atrasadas(@RequestParam(defaultValue = "0") int page,
+                                                                    @RequestParam(defaultValue = "20") int size) {
+        return ResponseEntity.ok(ApiResponse.success(
+                reporteUseCase.atrasadas(Paginacion.de(page, size, Paginacion.MAXIMO_ATRASADAS)), "Atrasadas obtenidas"));
     }
 
     /**
