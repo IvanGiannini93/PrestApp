@@ -67,6 +67,12 @@ public class PrestamoResponse {
     /** Número de cuotas pendientes. */
     private Integer cuotasPendientes;
 
+    /** Vencimiento de la próxima cuota impaga (la más vieja en mora o la próxima pendiente); null si no queda ninguna. */
+    private LocalDate proximaCuotaFecha;
+
+    /** Monto de esa cuota; null si no queda ninguna. */
+    private BigDecimal proximaCuotaMonto;
+
     /** Lista de cuotas (incluida en detalle). */
     private List<CuotaResponse> cuotas;
 

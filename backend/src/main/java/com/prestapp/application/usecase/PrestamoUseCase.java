@@ -9,6 +9,7 @@ import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
+import com.prestapp.domain.model.enums.OrdenPrestamos;
 import com.prestapp.domain.model.enums.FrecuenciaPago;
 import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.CuotaRepository;
@@ -114,11 +115,13 @@ public class PrestamoUseCase {
      */
     @Transactional(readOnly = true)
     public Page<PrestamoResponse> buscar(String estado, String nombre, String apellido, String documento,
-                                         Pageable pageable) {
+                                         String orden, Pageable pageable) {
         boolean todos = "TODOS".equalsIgnoreCase(estado);
         EstadoPrestamo estadoEnum = todos ? EstadoPrestamo.ACTIVO : ValorEnum.parsear(EstadoPrestamo.class, estado, "estado");
+        boolean porVencimiento = ValorEnum.parsear(OrdenPrestamos.class, orden, "orden") == OrdenPrestamos.VENCIMIENTO;
         return prestamoRepository.buscar(todos, estadoEnum,
-                        patronLike(nombre, true), patronLike(apellido, true), patronLike(documento, false), pageable)
+                        patronLike(nombre, true), patronLike(apellido, true), patronLike(documento, false),
+                        porVencimiento, pageable)
                 .map(prestamoMapper::toResponse);
     }
 

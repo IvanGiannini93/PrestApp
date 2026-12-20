@@ -16,12 +16,12 @@ export function usePrestamos() {
   // Cada búsqueda tiene un número: si llega la respuesta de una anterior (se escribió rápido), se ignora.
   const ultimoPedido = useRef(0);
 
-  const fetchPrestamos = useCallback(async (page = 0, size = 20, estado = 'ACTIVO', texto = '') => {
+  const fetchPrestamos = useCallback(async (page = 0, size = 20, estado = 'ACTIVO', texto = '', orden) => {
     const pedido = ++ultimoPedido.current;
     setLoading(true);
     setError(null);
     try {
-      const response = await buscarPrestamos(page, size, estado, texto);
+      const response = await buscarPrestamos(page, size, estado, texto, orden);
       if (pedido !== ultimoPedido.current) return;
       const { filas, totalPages: paginas } = contenidoDePagina(response.data.data);
       setPrestamos(filas);

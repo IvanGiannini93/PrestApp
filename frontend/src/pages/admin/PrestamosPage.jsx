@@ -26,9 +26,13 @@ const TABS = [
 /** Filas por página. */
 const TAMANO = 10;
 
+/** Órdenes del listado: valor en la URL (`orden`) → el del backend. Sin parámetro, los más recientes. */
+const ORDENES = { recientes: 'RECIENTES', vencimiento: 'VENCIMIENTO' };
+
 /**
- * Préstamos del admin: un buscador que busca en todos los estados mientras se escribe y filtros por estado. Filtro,
- * búsqueda y página viven en la URL (`estado`, `q`, `pagina`): recargar o volver del detalle deja la lista como estaba.
+ * Préstamos del admin: un buscador que busca en todos los estados mientras se escribe, filtros por estado y orden
+ * (recientes o próximo vencimiento). Filtro, búsqueda, orden y página viven en la URL (`estado`, `q`, `orden`,
+ * `pagina`): recargar o volver del detalle deja la lista como estaba.
  */
 function PrestamosPage() {
   const { prestamos, loading, error, totalPages, fetchPrestamos, addPrestamo } = usePrestamos();
@@ -39,6 +43,7 @@ function PrestamosPage() {
   const estado = TABS.some((t) => t.key === params.get('estado')) ? params.get('estado') : 'ACTIVO';
   const page = Math.max(0, Number(params.get('pagina') || 1) - 1);
   const busqueda = params.get('q') || '';
+  const orden = ORDENES[params.get('orden')] ? params.get('orden') : 'recientes';
   // Desde la ficha de un cliente el formulario se abre con él elegido (`?nuevo=true&cliente=<id>`).
   const clienteInicial = params.get('cliente') || '';
   // Lo que se escribe; pasa a la URL (y al backend) con un debounce, para no pedir en cada tecla.
@@ -83,8 +88,8 @@ function PrestamosPage() {
   // Con búsqueda se busca en todos los estados: «Carlos» aparece aunque esté atrasado o terminado.
   const estadoPedido = buscando ? 'TODOS' : estado;
   const recargarLista = useCallback(
-    () => fetchPrestamos(page, TAMANO, estadoPedido, busqueda),
-    [fetchPrestamos, page, estadoPedido, busqueda]
+    () => fetchPrestamos(page, TAMANO, estadoPedido, busqueda, ORDENES[orden]),
+    [fetchPrestamos, page, estadoPedido, busqueda, orden]
   );
 
   useEffect(() => {
@@ -106,6 +111,7 @@ function PrestamosPage() {
     setTexto('');
     cambiarUrl({ estado: nuevo === 'ACTIVO' ? '' : nuevo, q: '', pagina: '' });
   };
+  const cambiarOrden = (e) => cambiarUrl({ orden: e.target.value === 'recientes' ? '' : e.target.value, pagina: '' });
   const cambiarPagina = (nueva) => cambiarUrl({ pagina: nueva > 0 ? String(nueva + 1) : '' });
   const abrirDetalle = (prestamo) => navigate(`/admin/prestamos/${prestamo.id}`);
 
@@ -146,13 +152,23 @@ function PrestamosPage() {
           placeholder="Buscar por nombre, apellido o documento"
           aria-label="Buscar préstamos por nombre, apellido o documento"
         />
-        {buscando ? (
-          <p className="text-apoyo text-texto-secundario" aria-live="polite">
-            Buscando «{busqueda}» en todos los préstamos.
-          </p>
-        ) : (
-          <Tabs tabs={TABS} activeTab={estado} onChange={cambiarEstado} counters={counters} />
-        )}
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            {buscando ? (
+              <p className="text-apoyo text-texto-secundario" aria-live="polite">
+                Buscando «{busqueda}» en todos los préstamos.
+              </p>
+            ) : (
+              <Tabs tabs={TABS} activeTab={estado} onChange={cambiarEstado} counters={counters} />
+            )}
+          </div>
+          <div className="w-full sm:w-56">
+            <Input as="select" label="Ordenar por" id="orden" value={orden} onChange={cambiarOrden}>
+              <option value="recientes">Más recientes</option>
+              <option value="vencimiento">Próximo vencimiento</option>
+            </Input>
+          </div>
+        </div>
       </div>
 
       <div className="bg-superficie border border-borde rounded-tarjeta overflow-hidden">

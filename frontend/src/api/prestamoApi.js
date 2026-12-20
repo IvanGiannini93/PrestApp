@@ -10,7 +10,8 @@ import { contenidoDePagina } from '../utils/respuestas';
  * @param {number} page - Número de página
  * @param {number} size - Tamaño de página
  * @param {string} estado - Estado a filtrar (ACTIVO, EN_MORA, COMPLETADO, CANCELADO, TODOS)
- * @param {{ nombre?: string, apellido?: string, documento?: string }} [filtros] - Búsqueda por datos del cliente (en el servidor)
+ * @param {{ nombre?: string, apellido?: string, documento?: string, orden?: string }} [filtros] - Búsqueda por datos del
+ *   cliente (en el servidor) y orden: RECIENTES (por defecto) o VENCIMIENTO (próxima cuota impaga primero)
  * @returns {Promise} Lista paginada de préstamos
  */
 export const getPrestamos = (page = 0, size = 20, estado = 'ACTIVO', filtros = {}) =>
@@ -22,6 +23,7 @@ export const getPrestamos = (page = 0, size = 20, estado = 'ACTIVO', filtros = {
       nombre: filtros.nombre || undefined,
       apellido: filtros.apellido || undefined,
       documento: filtros.documento || undefined,
+      orden: filtros.orden || undefined,
     },
   });
 
@@ -33,18 +35,19 @@ export const getPrestamos = (page = 0, size = 20, estado = 'ACTIVO', filtros = {
  * @param {number} size - Tamaño de página
  * @param {string} estado - Estado a filtrar o TODOS
  * @param {string} texto - Lo que escribió el usuario (vacío: sin búsqueda)
+ * @param {string} [orden] - RECIENTES o VENCIMIENTO
  * @returns {Promise} Respuesta paginada, como `getPrestamos`
  */
-export const buscarPrestamos = async (page, size, estado, texto = '') => {
+export const buscarPrestamos = async (page, size, estado, texto = '', orden) => {
   const limpio = texto.trim();
   if (/^\d[\d.\s-]*$/.test(limpio)) {
-    return getPrestamos(page, size, estado, { documento: limpio.replace(/\D/g, '') });
+    return getPrestamos(page, size, estado, { documento: limpio.replace(/\D/g, ''), orden });
   }
   const [primera, ...resto] = limpio.split(/\s+/);
-  if (resto.length > 0) return getPrestamos(page, size, estado, { nombre: primera, apellido: resto.join(' ') });
-  const porNombre = await getPrestamos(page, size, estado, { nombre: primera });
+  if (resto.length > 0) return getPrestamos(page, size, estado, { nombre: primera, apellido: resto.join(' '), orden });
+  const porNombre = await getPrestamos(page, size, estado, { nombre: primera, orden });
   if (!primera || contenidoDePagina(porNombre.data.data).filas.length > 0 || page > 0) return porNombre;
-  return getPrestamos(page, size, estado, { apellido: primera });
+  return getPrestamos(page, size, estado, { apellido: primera, orden });
 };
 
 /**
