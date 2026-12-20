@@ -1,5 +1,7 @@
 package com.prestapp.infrastructure.persistence;
 
+import java.util.List;
+import java.util.Collection;
 import com.prestapp.domain.model.Invitacion;
 import com.prestapp.domain.repository.InvitacionRepository;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -42,4 +44,11 @@ public interface JpaInvitacionRepository extends JpaRepository<Invitacion, Long>
     @Modifying(flushAutomatically = true)
     @Query("UPDATE Invitacion i SET i.usadaEn = :ahora WHERE i.clienteId = :clienteId AND i.usadaEn IS NULL")
     int anularPendientes(@Param("clienteId") Long clienteId, @Param("ahora") LocalDateTime ahora);
+
+    /**
+     * {@inheritDoc}
+     */
+    @Override
+    @Query("SELECT DISTINCT i.clienteId FROM Invitacion i WHERE i.clienteId IN :clienteIds")
+    List<Long> clientesInvitados(@Param("clienteIds") Collection<Long> clienteIds);
 }

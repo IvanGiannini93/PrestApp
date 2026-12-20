@@ -62,4 +62,20 @@ public interface ClienteRepository {
      * @return true si existe, false en caso contrario
      */
     boolean existsByPrestamistaIdAndEmail(Long prestamistaId, String email);
+
+    /**
+     * @param prestamistaId prestamista
+     * @param documento     documento
+     * @param id            cliente a excluir (el que se edita)
+     * @return si otro cliente del prestamista ya tiene ese documento
+     */
+    boolean existsByPrestamistaIdAndDocumentoAndIdNot(Long prestamistaId, String documento, Long id);
+
+    /**
+     * @param prestamistaId prestamista
+     * @param email         email
+     * @param id            cliente a excluir (el que se edita)
+     * @return si otro cliente del prestamista ya tiene ese email
+     */
+    boolean existsByPrestamistaIdAndEmailAndIdNot(Long prestamistaId, String email, Long id);
 }

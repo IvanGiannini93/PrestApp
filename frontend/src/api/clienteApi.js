@@ -28,6 +28,14 @@ export const getCliente = (id) => api.get(`/clientes/${id}`);
 export const createCliente = (data) => api.post('/clientes', data);
 
 /**
+ * Edita los datos de un cliente (los mismos del alta; el email es opcional).
+ * @param {number|string} id - ID del cliente
+ * @param {Object} data - Datos nuevos
+ * @returns {Promise} Cliente actualizado
+ */
+export const updateCliente = (id, data) => api.put(`/clientes/${id}`, data);
+
+/**
  * Genera un enlace de invitación nuevo para el cliente (anula los anteriores que no usó).
  * @param {number} id - ID del cliente
  * @returns {Promise} `{ url, expiraEn }`

@@ -1,4 +1,4 @@
-import { Ban, CalendarClock, CircleCheck, CircleDot, Clock, TriangleAlert } from 'lucide-react';
+import { Ban, CalendarClock, CircleCheck, CircleDot, Clock, Send, TriangleAlert, UserX } from 'lucide-react';
 import { cantidad, diasHasta } from './formatters';
 
 /**
@@ -16,6 +16,10 @@ const ESTADOS = {
   VIGENTE: { texto: 'Vigente', color: 'exito', icono: CircleCheck },
   ANULADO: { texto: 'Anulado', color: 'neutro', icono: Ban },
   SUSPENDIDO: { texto: 'Suspendido', color: 'neutro', icono: Ban },
+  // Acceso de un cliente al portal
+  SIN_INVITAR: { texto: 'Sin invitar', color: 'neutro', icono: UserX },
+  INVITADO: { texto: 'Invitado', color: 'aviso', icono: Send },
+  YA_ENTRO: { texto: 'Ya entró', color: 'exito', icono: CircleCheck },
 };
 
 /** Estados que tienen texto propio (para la página /ui). */

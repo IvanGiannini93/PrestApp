@@ -1,13 +1,16 @@
 import Table from '../common/Table';
+import StatusBadge from '../common/StatusBadge';
 
 const COLUMNAS = [
   { key: 'nombre', label: 'Cliente', tarjeta: 'titulo' },
   { key: 'documento', label: 'Documento' },
   { key: 'telefono', label: 'Teléfono' },
+  { key: 'acceso', label: 'Portal' },
 ];
 
 /**
- * Lista de clientes: nombre con su comercio debajo, documento y teléfono. Se toca la fila para abrir la ficha.
+ * Lista de clientes: nombre con su comercio debajo, documento, teléfono y si ya entró al portal. Se toca la fila para
+ * abrir la ficha.
  * @param {Object} props
  * @param {Array} props.clientes - Clientes (no vacía)
  * @param {Function} props.onSelect - Abre la ficha (recibe el cliente)
@@ -24,6 +27,7 @@ function ClienteList({ clientes, onSelect }) {
         </>
       );
     }
+    if (key === 'acceso') return c.acceso ? <StatusBadge status={c.acceso} /> : '-';
     return c[key] || '-';
   };
 

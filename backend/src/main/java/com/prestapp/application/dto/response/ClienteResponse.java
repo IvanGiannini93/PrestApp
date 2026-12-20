@@ -25,4 +25,10 @@ public class ClienteResponse {
     private String email;
     private String razonSocial;
     private LocalDateTime createdAt;
+
+    /** Acceso al portal: SIN_INVITAR, INVITADO o YA_ENTRO. */
+    private String acceso;
+
+    /** Último ingreso al portal (null si nunca entró). */
+    private LocalDateTime ultimoAcceso;
 }

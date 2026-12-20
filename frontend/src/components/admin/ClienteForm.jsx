@@ -10,27 +10,34 @@ import { validateRequired, validateEmail, validatePhone } from '../../utils/vali
 const CLAVES_DEL_SERVIDOR = { documento: ['documento'], email: ['email'], telefono: ['teléfono', 'telefono'] };
 
 /**
- * Formulario de alta de clientes. Los errores del servidor (ej. documento repetido) se muestran junto al campo.
+ * Formulario de alta o edición de un cliente. El email es opcional: sin él no le llegan mails y entra al portal con
+ * su documento, por el enlace de invitación. Los errores del servidor (ej. documento repetido) se muestran junto al
+ * campo.
  * @param {Object} props
  * @param {Function} props.onSubmit - `(datos) => Promise`; si falla, el error queda en el formulario
  * @param {boolean} props.loading - Estado de carga
  * @param {Function} [props.onVolver] - Muestra «Volver» (cuando el alta es un paso de otro formulario)
+ * @param {Object} [props.inicial] - Cliente a editar (sin él, es un alta)
  */
-function ClienteForm({ onSubmit, loading, onVolver }) {
+function ClienteForm({ onSubmit, loading, onVolver, inicial }) {
+  const editando = !!inicial;
   const [form, setForm] = useState({
-    nombre: '',
-    apellido: '',
-    documento: '',
-    telefono: '',
-    email: '',
-    razonSocial: '',
+    nombre: inicial?.nombre || '',
+    apellido: inicial?.apellido || '',
+    documento: inicial?.documento || '',
+    telefono: inicial?.telefono || '',
+    email: inicial?.email || '',
+    razonSocial: inicial?.razonSocial || '',
   });
   const {
     errores: errors,
     setErrores: setErrors,
     errorGeneral,
     enviar,
-  } = useEnvioFormulario(CLAVES_DEL_SERVIDOR, 'No se pudo registrar el cliente');
+  } = useEnvioFormulario(
+    CLAVES_DEL_SERVIDOR,
+    editando ? 'No se pudieron guardar los cambios' : 'No se pudo registrar el cliente'
+  );
 
   const validate = () => {
     const newErrors = {};
@@ -38,7 +45,7 @@ function ClienteForm({ onSubmit, loading, onVolver }) {
     newErrors.apellido = validateRequired(form.apellido, 'Apellido');
     newErrors.documento = validateRequired(form.documento, 'Documento');
     newErrors.telefono = validatePhone(form.telefono);
-    newErrors.email = validateEmail(form.email);
+    newErrors.email = form.email.trim() ? validateEmail(form.email.trim()) : null;
 
     const filtered = Object.fromEntries(Object.entries(newErrors).filter(([, v]) => v !== null));
     setErrors(filtered);
@@ -48,7 +55,7 @@ function ClienteForm({ onSubmit, loading, onVolver }) {
   const handleSubmit = (e) => {
     e.preventDefault();
     if (validate()) {
-      enviar(() => onSubmit(form));
+      enviar(() => onSubmit({ ...form, email: form.email.trim() || null }));
     }
   };
 
@@ -101,7 +108,7 @@ function ClienteForm({ onSubmit, loading, onVolver }) {
             placeholder="1112345678"
           />
           <Input
-            label="Email *"
+            label="Email"
             id="email"
             type="email"
             value={form.email}
@@ -110,6 +117,11 @@ function ClienteForm({ onSubmit, loading, onVolver }) {
             placeholder="juan@email.com"
           />
         </div>
+        <p className="text-apoyo text-texto-secundario mt-2">
+          {editando
+            ? 'El cliente entra al portal con su email (o, si no tiene, con su documento). Si lo cambiás, la próxima vez entra con el nuevo.'
+            : 'El email es opcional. Con email le mandamos el acceso y los recordatorios; sin email, entra con su documento por el enlace de invitación de su ficha.'}
+        </p>
       </div>
 
       {/* Datos del comercio */}
@@ -133,7 +145,7 @@ function ClienteForm({ onSubmit, loading, onVolver }) {
           </Button>
         )}
         <Button type="submit" cargando={loading}>
-          Registrar cliente
+          {editando ? 'Guardar cambios' : 'Registrar cliente'}
         </Button>
       </AccionesModal>
     </form>

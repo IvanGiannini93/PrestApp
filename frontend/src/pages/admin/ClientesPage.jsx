@@ -99,7 +99,12 @@ function ClientesPage() {
         onClose={() => setCreado(null)}
         title={`Registraste a ${creado?.nombreCompleto || creado?.razonSocial || ''}`}
       >
-        <p className="text-cuerpo text-texto-secundario">¿Qué querés hacer ahora?</p>
+        <p className="text-cuerpo text-texto-secundario">
+          {creado?.email
+            ? `Le mandamos el acceso al portal a ${creado.email}.`
+            : 'No tiene email: para que entre al portal, mandale la invitación desde su ficha.'}{' '}
+          ¿Qué querés hacer ahora?
+        </p>
         <AccionesModal>
           <Button variant="secundario" icono={QrCode} onClick={() => irA(`/admin/clientes/${creado.id}#invitacion`)}>
             Invitar al portal

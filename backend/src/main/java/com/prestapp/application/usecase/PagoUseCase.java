@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 
 import static com.prestapp.application.util.Formatos.fecha;
@@ -189,7 +190,9 @@ public class PagoUseCase {
         if (pedida.isBefore(hoy.minusDays(DIAS_HACIA_ATRAS))) {
             throw new BusinessException("La fecha del cobro puede ser de hasta " + DIAS_HACIA_ATRAS + " días atrás");
         }
-        LocalDate alta = prestamo.getCreatedAt().toLocalDate();
+        // createdAt se guarda en la hora de la JVM (@PrePersist); el día de alta se cuenta en la zona del prestamista.
+        LocalDate alta = prestamo.getCreatedAt().atZone(ZoneId.systemDefault()).withZoneSameInstant(clock.getZone())
+                .toLocalDate();
         if (pedida.isBefore(alta)) {
             throw new BusinessException("La fecha del cobro no puede ser anterior al alta del préstamo ("
                     + fecha(alta) + ")");
