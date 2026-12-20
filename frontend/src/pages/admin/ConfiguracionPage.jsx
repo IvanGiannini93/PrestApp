@@ -143,13 +143,14 @@ function ConfiguracionPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   {campo('montoMinimo', 'Monto mínimo', { type: 'monto' })}
                   {campo('montoMaximo', 'Monto máximo', { type: 'monto' })}
-                  {campo('tasaMinima', 'Interés total mínimo', { type: 'porcentaje', step: '0.01' })}
-                  {campo('tasaMaxima', 'Interés total máximo', { type: 'porcentaje', step: '0.01' })}
-                  {campo('plazoMinimo', 'Mínimo de cuotas', { type: 'number', min: '1' })}
-                  {campo('plazoMaximo', 'Máximo de cuotas', { type: 'number', min: '1' })}
+                  {campo('tasaMinima', 'Interés total mínimo', { type: 'porcentaje', step: '0.01', max: '999.99' })}
+                  {campo('tasaMaxima', 'Interés total máximo', { type: 'porcentaje', step: '0.01', max: '999.99' })}
+                  {campo('plazoMinimo', 'Mínimo de cuotas', { type: 'number', min: '1', max: '3650' })}
+                  {campo('plazoMaximo', 'Máximo de cuotas', { type: 'number', min: '1', max: '3650' })}
                   {campo('diasGraciaMaximo', 'Días de gracia máximos', {
                     type: 'number',
                     min: '0',
+                    max: '365',
                     ayuda: 'Cuántos días se puede correr el primer cobro.',
                   })}
                 </div>
