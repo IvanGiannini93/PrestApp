@@ -56,7 +56,6 @@ export default [
     ignores: [
       'src/theme/**',
       // Pantallas que todavía no se rediseñaron (v2.1.0): cada ticket saca de acá las que toca.
-      'src/pages/plataforma/PrestamistasPage.jsx',
     ],
     rules: {
       'no-restricted-syntax': [

@@ -1,4 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { coincide } from '../../utils/busqueda';
 import Table from '../../components/common/Table';
 import Modal, { AccionesModal } from '../../components/common/Modal';
 import Button from '../../components/common/Button';
@@ -11,7 +13,7 @@ import { formatDate } from '../../utils/formatters';
 import Alerta from '../../components/common/Alerta';
 import Contenido from '../../components/common/Contenido';
 import EstadoVacio from '../../components/common/EstadoVacio';
-import { Ban, Building2, Pencil, RotateCcw, Send } from 'lucide-react';
+import { Ban, Building2, Pencil, Plus, RotateCcw, Search, Send } from 'lucide-react';
 import MenuAcciones from '../../components/common/MenuAcciones';
 
 const COLUMNAS = [
@@ -19,7 +21,7 @@ const COLUMNAS = [
   { key: 'estado', label: 'Estado', tarjeta: 'esquina' },
   { key: 'clientes', label: 'Clientes' },
   { key: 'prestamosActivos', label: 'Préstamos activos' },
-  { key: 'ultimoAcceso', label: 'Último acceso' },
+  { key: 'ultimoAcceso', label: 'Último ingreso' },
 ];
 
 /** Textos de cada acción que pide confirmación. */
@@ -115,7 +117,24 @@ function PrestamistasPage() {
       case 'estado':
         return <StatusBadge status={p.estado} />;
       case 'ultimoAcceso':
-        return p.ultimoAcceso ? formatDate(p.ultimoAcceso) : 'Nunca';
+        if (p.ultimoAcceso) return formatDate(p.ultimoAcceso);
+        // Nunca entró: el reenvío del acceso queda a la vista, sin abrir el menú.
+        return (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span className="font-medium text-aviso">Todavía no entró</span>
+            <Button
+              variant="secundario"
+              size="sm"
+              icono={Send}
+              onClick={(e) => {
+                e.stopPropagation();
+                setConfirmacion({ accion: 'reenviar', prestamista: p });
+              }}
+            >
+              Reenviar acceso
+            </Button>
+          </div>
+        );
       default:
         return p[key];
     }
@@ -152,33 +171,68 @@ function PrestamistasPage() {
   );
 
   const textos = confirmacion ? CONFIRMACIONES[confirmacion.accion] : null;
+  const abrirAlta = () => setAlta({ abierta: true, enviando: false, error: '' });
+
+  // Búsqueda en la URL (`?q=`) y orden: primero los que todavía no entraron, después por nombre.
+  const [params, setParams] = useSearchParams();
+  const buscado = params.get('q') || '';
+  const visibles = useMemo(
+    () =>
+      prestamistas
+        .filter((p) => coincide(buscado, [p.nombre, p.slug]))
+        .sort((a, b) => Number(!!a.ultimoAcceso) - Number(!!b.ultimoAcceso) || a.nombre.localeCompare(b.nombre, 'es')),
+    [prestamistas, buscado]
+  );
+  const buscar = (texto) => setParams(texto ? { q: texto } : {}, { replace: true });
 
   return (
-    <div>
-      <div className="flex justify-between items-center mb-6">
-        <h2 className="text-2xl font-bold text-texto">Prestamistas</h2>
-        <Button onClick={() => setAlta({ abierta: true, enviando: false, error: '' })}>Nuevo prestamista</Button>
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-titulo text-texto">Prestamistas</h1>
+        <Button icono={Plus} onClick={abrirAlta}>
+          Nuevo prestamista
+        </Button>
       </div>
 
-      <div className="bg-white rounded-xl shadow-sm border border-gray-100">
+      {prestamistas.length > 0 && (
+        <Input
+          type="busqueda"
+          label="Buscar prestamista"
+          id="buscar-prestamista"
+          placeholder="Nombre o dirección"
+          value={buscado}
+          onChange={(e) => buscar(e.target.value)}
+        />
+      )}
+
+      <div className="bg-superficie border border-borde rounded-tarjeta">
         <Contenido
           cargando={loading && prestamistas.length === 0}
           error={error}
           onReintentar={fetchPrestamistas}
-          vacio={prestamistas.length === 0}
+          vacio={visibles.length === 0}
           estadoVacio={
-            <EstadoVacio
-              icono={Building2}
-              titulo="Todavía no hay prestamistas"
-              texto="Dalos de alta acá: les llega un mail con su acceso."
-              accion={{
-                etiqueta: 'Nuevo prestamista',
-                onClick: () => setAlta({ abierta: true, enviando: false, error: '' }),
-              }}
-            />
+            buscado ? (
+              <EstadoVacio
+                icono={Search}
+                titulo={`No hay prestamistas con «${buscado}»`}
+                texto="Probá con otra parte del nombre o de la dirección."
+                accion={{ etiqueta: 'Ver todos', onClick: () => buscar('') }}
+              />
+            ) : (
+              <EstadoVacio
+                icono={Building2}
+                titulo="Todavía no hay prestamistas"
+                texto="Dalos de alta acá: les llega un mail con su acceso."
+                accion={{
+                  etiqueta: 'Nuevo prestamista',
+                  onClick: abrirAlta,
+                }}
+              />
+            )
           }
         >
-          <Table columns={COLUMNAS} data={prestamistas} renderCell={renderCell} acciones={acciones} />
+          <Table columns={COLUMNAS} data={visibles} renderCell={renderCell} acciones={acciones} />
         </Contenido>
       </div>
 
@@ -209,13 +263,15 @@ function PrestamistasPage() {
               maxLength={100}
               required
             />
-            <p className="text-xs text-texto-secundario">El slug ({edicion.prestamista.slug}) no se puede cambiar.</p>
+            <p className="text-apoyo text-texto-secundario">
+              La dirección web ({edicion.prestamista.slug}) no se puede cambiar.
+            </p>
             <AccionesModal>
               <Button type="button" variant="secundario" onClick={() => setEdicion(null)}>
                 Cancelar
               </Button>
-              <Button type="submit" disabled={edicion.enviando}>
-                {edicion.enviando ? 'Guardando...' : 'Guardar'}
+              <Button type="submit" cargando={edicion.enviando}>
+                Guardar
               </Button>
             </AccionesModal>
           </form>
@@ -230,13 +286,13 @@ function PrestamistasPage() {
                 {confirmacion.error}
               </Alerta>
             )}
-            <p className="text-texto-secundario mb-6">{textos.texto(confirmacion.prestamista)}</p>
+            <p className="text-cuerpo text-texto mb-6">{textos.texto(confirmacion.prestamista)}</p>
             <AccionesModal>
               <Button variant="secundario" onClick={() => setConfirmacion(null)}>
                 Cancelar
               </Button>
-              <Button variant={textos.variante} disabled={confirmacion.enviando} onClick={handleConfirmacion}>
-                {confirmacion.enviando ? 'Procesando...' : textos.boton}
+              <Button variant={textos.variante} cargando={confirmacion.enviando} onClick={handleConfirmacion}>
+                {textos.boton}
               </Button>
             </AccionesModal>
           </div>
