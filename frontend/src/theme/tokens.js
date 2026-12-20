@@ -12,7 +12,7 @@ export const colores = {
   'marca-suave': '#E8F4ED', // fondo del ítem activo
   texto: '#111827', // títulos, montos y datos (17,74:1)
   'texto-secundario': '#4B5563', // etiquetas y ayudas (7,56:1)
-  'borde-campo': '#8A94A3', // borde de campos (3,07:1)
+  'borde-campo': '#7F8998', // borde de campos: 3,54:1 con blanco y >= 3,2:1 sobre fondo y fondo-suave (WCAG 1.4.11)
   borde: '#E5E7EB', // separadores y bordes de tarjeta (decorativo)
   fondo: '#F7F9F8', // fondo de página
   'fondo-suave': '#F3F4F6', // fondos secundarios: cabecera de tabla, hover, pestañas

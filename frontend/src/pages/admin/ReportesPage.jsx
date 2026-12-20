@@ -207,7 +207,7 @@ function Reportes({ reporte, ganancias }) {
               </ResponsiveContainer>
             </div>
             <details className="mt-3">
-              <summary className="cursor-pointer text-apoyo font-medium text-marca">Ver en tabla</summary>
+              <summary className="cursor-pointer py-3 text-apoyo font-medium text-marca">Ver en tabla</summary>
               <table className="mt-2 w-full text-apoyo text-texto">
                 <thead>
                   <tr className="border-b border-borde text-left text-texto-secundario">

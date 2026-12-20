@@ -21,7 +21,9 @@ const TAMANOS = {
  * @param {'principal'|'secundario'|'texto'|'textoPeligro'|'peligro'} props.variant - Variante visual
  * @param {'sm'|'md'|'lg'} props.size - Tamaño
  * @param {import('lucide-react').LucideIcon} props.icono - Ícono de Lucide antes del texto (opcional)
- * @param {boolean} props.cargando - Muestra un indicador, deshabilita el botón y marca `aria-busy`
+ * @param {boolean} props.cargando - Muestra un indicador, ignora los clics y marca `aria-busy` y `aria-disabled`. No usa
+ *   `disabled`: un botón deshabilitado pierde el foco, y quien usa teclado o lector quedaría en ningún lado (y un modal
+ *   que se abre al terminar no sabría adónde devolverlo)
  * @param {boolean} props.disabled - Estado deshabilitado
  * @param {string} [props.href] - Si viene, es un enlace (`<a>`) con el aspecto de un botón
  * @param {string} props.className - Clases adicionales
@@ -39,7 +41,7 @@ function Button({
   ...props
 }) {
   const tamanoIcono = size === 'sm' ? 16 : 20;
-  const clases = `inline-flex items-center justify-center font-medium rounded-campo transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${VARIANTES[variant]} ${TAMANOS[size]} ${className}`;
+  const clases = `inline-flex items-center justify-center font-medium rounded-campo transition-colors disabled:opacity-50 disabled:cursor-not-allowed aria-busy:cursor-wait ${VARIANTES[variant]} ${TAMANOS[size]} ${className}`;
   const contenido = (
     <>
       {cargando ? (
@@ -58,7 +60,21 @@ function Button({
     );
   }
   return (
-    <button type={type} className={clases} disabled={disabled || cargando} aria-busy={cargando || undefined} {...props}>
+    <button
+      type={type}
+      className={clases}
+      disabled={disabled}
+      aria-busy={cargando || undefined}
+      aria-disabled={cargando || undefined}
+      {...props}
+      onClick={(e) => {
+        if (cargando) {
+          e.preventDefault();
+          return;
+        }
+        props.onClick?.(e);
+      }}
+    >
       {contenido}
     </button>
   );

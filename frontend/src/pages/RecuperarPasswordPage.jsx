@@ -104,7 +104,7 @@ function RecuperarPasswordPage() {
           <Button variant="texto" onClick={() => irA(2)} className="w-full">
             Ya tengo un código
           </Button>
-          <Link to="/login" className="block text-center text-apoyo text-marca hover:underline">
+          <Link to="/login" className="flex min-h-11 items-center justify-center text-apoyo text-marca hover:underline">
             Volver a entrar
           </Link>
         </form>
