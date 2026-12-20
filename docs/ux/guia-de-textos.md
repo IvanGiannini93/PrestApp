@@ -12,7 +12,8 @@ del diagnóstico (`diagnostico-v2.1.md`).
 ## Mayúsculas
 
 - Solo la primera palabra y los nombres propios: «Cambiar contraseña», «Nuevo préstamo», «Reglas de préstamo».
-- Las fechas van en minúscula: «sábado 2 de enero», «19 de diciembre de 2026».
+- Las fechas van en minúscula: «sábado 2 de enero», «19 de diciembre de 2026». Si una fecha abre la línea, solo su
+  primera letra va en mayúscula (`first-letter:uppercase`): «Martes 22 de diciembre · cuota 4 de 10».
 
 ## Cantidades y montos
 
