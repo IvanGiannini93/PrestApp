@@ -2,20 +2,24 @@ package com.prestapp.infrastructure.external;
 
 import com.prestapp.application.port.EnvioMail;
 import com.prestapp.application.port.Mail;
+import jakarta.mail.MessagingException;
 import jakarta.mail.internet.AddressException;
 import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.task.TaskExecutor;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.support.TransactionSynchronization;
 import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.util.StringUtils;
 
 import java.io.UnsupportedEncodingException;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Envío de emails con reintentos acotados.
@@ -78,19 +82,10 @@ public class EmailService implements EnvioMail {
      */
     public boolean sendEmail(Mail mail) {
         String to = mail.destino();
-        SimpleMailMessage message = new SimpleMailMessage();
-        message.setTo(to);
-        message.setSubject(mail.asunto());
-        message.setText(mail.cuerpo());
-        String from = remitente(mail.remitente());
-        if (StringUtils.hasText(from)) {
-            message.setFrom(from);
-        }
-
         long espera = esperaInicialMs;
         for (int intento = 1; intento <= intentos; intento++) {
             try {
-                mailSender.send(message);
+                enviar(mail);
                 log.info("Email enviado a {} (intento {})", to, intento);
                 return true;
             } catch (Exception e) {
@@ -103,6 +98,33 @@ public class EmailService implements EnvioMail {
         }
         log.error("No se pudo enviar el email a {} después de {} intentos", to, intentos);
         return false;
+    }
+
+    /**
+     * Un envío: con versión HTML, un mensaje MIME con las dos versiones (texto y HTML); si no, solo texto.
+     */
+    private void enviar(Mail mail) throws MessagingException {
+        String from = remitente(mail.remitente());
+        if (mail.html() == null) {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setTo(mail.destino());
+            message.setSubject(mail.asunto());
+            message.setText(mail.cuerpo());
+            if (StringUtils.hasText(from)) {
+                message.setFrom(from);
+            }
+            mailSender.send(message);
+            return;
+        }
+        MimeMessage message = mailSender.createMimeMessage();
+        MimeMessageHelper helper = new MimeMessageHelper(message, true, StandardCharsets.UTF_8.name());
+        helper.setTo(mail.destino());
+        helper.setSubject(mail.asunto());
+        helper.setText(mail.cuerpo(), mail.html());
+        if (StringUtils.hasText(from)) {
+            helper.setFrom(from);
+        }
+        mailSender.send(message);
     }
 
     /**

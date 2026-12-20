@@ -87,7 +87,7 @@ public class ClienteController {
     }
 
     /**
-     * Genera una contraseña temporal nueva para el cliente y se la envía por mail.
+     * Le manda al cliente un enlace de invitación nuevo por mail (el anterior deja de servir).
      *
      * @param id identificador del cliente
      * @return confirmación (el mail sale en segundo plano)
@@ -96,7 +96,7 @@ public class ClienteController {
     public ResponseEntity<ApiResponse<Void>> reenviarAcceso(@PathVariable Long id) {
         clienteUseCase.reenviarAcceso(id);
         return ResponseEntity.ok(ApiResponse.success(null,
-                "Se generó una contraseña temporal nueva y se está enviando al mail del cliente"));
+                "Se está enviando un enlace nuevo al mail del cliente; el anterior deja de servir"));
     }
 
     /**

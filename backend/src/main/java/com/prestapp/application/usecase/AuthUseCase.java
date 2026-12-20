@@ -14,6 +14,7 @@ import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.PrestamistaRepository;
 import com.prestapp.domain.repository.UsuarioRepository;
 import com.prestapp.application.port.EnvioMail;
+import com.prestapp.application.service.BotonMail;
 import com.prestapp.application.service.GeneradorContrasenas;
 import com.prestapp.application.service.MailsDelPrestamista;
 import com.prestapp.application.service.Sesiones;
@@ -27,6 +28,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+import java.net.URLEncoder;
 import java.time.Clock;
 import java.time.LocalDateTime;
 import java.util.Locale;
@@ -173,10 +176,15 @@ public class AuthUseCase {
             // Sale en segundo plano y después del commit: la respuesta no depende del SMTP
             // (tampoco su demora, que permitiría distinguir usuarios existentes).
             long prestamistaId = usuario.getPrestamistaId();
+            // El código y el usuario van en el fragmento (#), que el navegador no manda al servidor: no quedan en logs.
+            String enlace = mails.enlace(prestamistaId, "/recuperar-password")
+                    + "#codigo=" + codigo + "&usuario=" + URLEncoder.encode(usuario.getUsername(), StandardCharsets.UTF_8);
             envioMail.enviarDespuesDelCommit(mails.mail(prestamistaId, email, "Recuperación de contraseña",
-                    "Tu código de recuperación es: " + codigo
-                            + "\n\nIngresalo en " + mails.enlace(prestamistaId, "/recuperar-password")
-                            + "\n\nEste código expira en " + MINUTOS_VALIDEZ_CODIGO + " minutos y sirve una sola vez."));
+                    "Si no lo pediste, ignorá este mail: tu contraseña no cambia.\n\n"
+                            + "Tu código de recuperación es: " + codigo + " (vence en " + MINUTOS_VALIDEZ_CODIGO
+                            + " minutos y sirve una sola vez).\n\n"
+                            + "Para elegir una contraseña nueva, tocá el botón:",
+                    new BotonMail("Elegir contraseña nueva", enlace)));
         }
     }
 

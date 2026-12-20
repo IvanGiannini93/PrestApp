@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import Input from '../components/common/Input';
 import Button from '../components/common/Button';
@@ -8,27 +8,42 @@ import { slugExplicito } from '../utils/prestamista';
 import Alerta from '../components/common/Alerta';
 import { mensajeDeError } from '../utils/respuestas';
 import { AYUDA_CONTRASENA, validarContrasenaNueva } from '../utils/validators';
-import { olvidarPedido, pedidoReciente, recordarPedido } from '../utils/recuperacion';
+import {
+  borrarEnlaceDeLaBarra,
+  datosDelEnlace,
+  olvidarPedido,
+  pedidoReciente,
+  recordarPedido,
+} from '../utils/recuperacion';
 
 /**
  * Recuperación de contraseña. Paso 1: pedir el código por mail. Paso 2: escribir el código y la contraseña nueva.
- * Se entra con el usuario precargado (desde el login, o desde el enlace del mail si el pedido fue en este dispositivo)
- * y se puede ir directo al paso 2 con «Ya tengo un código». Al terminar, el login confirma el cambio.
+ * Con el botón del mail (código y usuario en el enlace) es un solo paso: solo se elige la contraseña nueva. Si no,
+ * se entra con el usuario precargado (desde el login, o si el pedido fue en este dispositivo) y se puede ir directo
+ * al paso 2 con «Ya tengo un código». Al terminar, el login confirma el cambio.
  */
 function RecuperarPasswordPage() {
   const navigate = useNavigate();
   const { state } = useLocation();
   const reciente = pedidoReciente();
-  const [step, setStep] = useState(reciente && !state?.usuario ? 2 : 1);
-  const [username, setUsername] = useState(state?.usuario || reciente || '');
-  const [token, setToken] = useState('');
+  const [delEnlace] = useState(() => datosDelEnlace());
+  const [directo, setDirecto] = useState(!!delEnlace);
+  const [step, setStep] = useState(delEnlace || (reciente && !state?.usuario) ? 2 : 1);
+  const [username, setUsername] = useState(delEnlace?.usuario || state?.usuario || reciente || '');
+  const [token, setToken] = useState(delEnlace?.codigo || '');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [enviado, setEnviado] = useState(false);
   const [loading, setLoading] = useState(false);
 
+  // El código no queda a la vista ni en el historial.
+  useEffect(() => {
+    if (delEnlace) borrarEnlaceDeLaBarra();
+  }, [delEnlace]);
+
   const irA = (paso) => {
+    setDirecto(false);
     setError('');
     setEnviado(false);
     setStep(paso);
@@ -112,7 +127,11 @@ function RecuperarPasswordPage() {
 
       {step === 2 && (
         <form onSubmit={handleResetear} className="space-y-4">
-          {enviado ? (
+          {directo ? (
+            <p className="text-apoyo text-texto-secundario">
+              Elegí tu contraseña nueva para <span className="text-texto break-words">{username}</span>.
+            </p>
+          ) : enviado ? (
             <Alerta tipo="exito">
               Si {username} tiene cuenta, te llegó un mail con un código de 8 caracteres. Puede tardar unos minutos.
             </Alerta>
@@ -121,18 +140,22 @@ function RecuperarPasswordPage() {
               Escribí el código de 8 caracteres que te llegó por mail y tu contraseña nueva.
             </p>
           )}
-          {campoUsuario}
-          <Input
-            label="Código"
-            id="token"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder="ABCD2345"
-            maxLength={8}
-            autoComplete="one-time-code"
-            autoCapitalize="characters"
-            required
-          />
+          {!directo && (
+            <>
+              {campoUsuario}
+              <Input
+                label="Código"
+                id="token"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                placeholder="ABCD2345"
+                maxLength={8}
+                autoComplete="one-time-code"
+                autoCapitalize="characters"
+                required
+              />
+            </>
+          )}
           <Input
             label="Contraseña nueva"
             id="newPassword"

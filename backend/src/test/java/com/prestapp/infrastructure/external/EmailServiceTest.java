@@ -1,7 +1,9 @@
 package com.prestapp.infrastructure.external;
 
 import com.prestapp.application.port.Mail;
+import jakarta.mail.Session;
 import jakarta.mail.internet.InternetAddress;
+import jakarta.mail.internet.MimeMessage;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.core.task.SyncTaskExecutor;
@@ -19,6 +21,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 
 /**
  * Reintentos y envío después del commit.
@@ -57,6 +60,23 @@ class EmailServiceTest {
         assertThat(direccion.getPersonal()).isEqualTo("Préstamos García");
         assertThat(sinFrom.remitente(null)).isEqualTo("PrestApp <cuenta@test>");
         assertThat(EmailService.remitentePorDefecto("", "")).isEmpty();
+    }
+
+    @Test
+    void conVersionHtmlMandaUnMensajeConTextoYHtml() throws Exception {
+        MimeMessage mensaje = new MimeMessage((Session) null);
+        when(mailSender.createMimeMessage()).thenReturn(mensaje);
+
+        assertThat(service.sendEmail(new Mail("Préstamos García", "a@test.com", "asunto", "cuerpo",
+                "<p>cuerpo</p>"))).isTrue();
+
+        verify(mailSender).send(mensaje);
+        mensaje.saveChanges();
+        java.io.ByteArrayOutputStream crudo = new java.io.ByteArrayOutputStream();
+        mensaje.writeTo(crudo);
+        assertThat(crudo.toString(java.nio.charset.StandardCharsets.UTF_8))
+                .contains("text/plain", "text/html", "<p>cuerpo</p>");
+        assertThat(((InternetAddress) mensaje.getFrom()[0]).getPersonal()).isEqualTo("Préstamos García");
     }
 
     @Test

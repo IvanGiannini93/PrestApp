@@ -190,7 +190,8 @@ public class PagoUseCase {
         if (pedida.isBefore(hoy.minusDays(DIAS_HACIA_ATRAS))) {
             throw new BusinessException("La fecha del cobro puede ser de hasta " + DIAS_HACIA_ATRAS + " días atrás");
         }
-        // createdAt se guarda en la hora de la JVM (@PrePersist); el día de alta se cuenta en la zona del prestamista.
+        // createdAt se guarda en la hora de la JVM (@PrePersist), que PrestAppApplication fija al arrancar; el día de
+        // alta se cuenta en la zona del prestamista.
         LocalDate alta = prestamo.getCreatedAt().atZone(ZoneId.systemDefault()).withZoneSameInstant(clock.getZone())
                 .toLocalDate();
         if (pedida.isBefore(alta)) {

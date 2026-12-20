@@ -148,7 +148,7 @@ class InvitacionesTest {
         Matcher enlace = ENLACE.matcher(cuerpo);
         assertThat(enlace.find()).as("el mail trae el enlace de invitación").isTrue();
         assertThat(enlace.group(1)).isEqualTo("inicial");
-        assertThat(cuerpo).contains("Contraseña temporal: ");
+        assertThat(cuerpo).as("un solo camino: la invitación, sin contraseña").doesNotContain("Contraseña");
 
         aceptar(enlace.group(2), "inicial.prestapp.test", "clave-elegida").andExpect(status().isOk());
     }
