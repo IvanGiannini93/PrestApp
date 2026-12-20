@@ -57,7 +57,6 @@ export default [
       'src/theme/**',
       // Pantallas que todavía no se rediseñaron (v2.1.0): cada ticket saca de acá las que toca.
       'src/pages/admin/ConfiguracionPage.jsx',
-      'src/pages/admin/ReportesPage.jsx',
       'src/pages/plataforma/PrestamistasPage.jsx',
     ],
     rules: {

@@ -32,6 +32,16 @@ export const estados = {
   info: { texto: '#1E40AF', fondo: '#DBEAFE' }, // Activo (7,15:1)
 };
 
+/**
+ * Series de los gráficos de Reportes. Fijos (no siguen la marca, que cambia por prestamista) y validados con el
+ * validador de paletas de dataviz: contraste >= 3:1 con la superficie y separación para daltonismo.
+ */
+export const series = {
+  ganancia: '#217A4B', // intereses cobrados; también lo cobrado en la cartera
+  capital: '#3B6FD4', // capital devuelto; también lo que falta cobrar
+  vencido: '#991B1B', // cuotas atrasadas
+};
+
 /** Colores de marca que puede elegir un prestamista: todos AA con texto blanco y ajenos a los de estado. */
 export const coloresDeMarca = {
   verde: '#217A4B',

@@ -1,219 +1,275 @@
-import { CircleCheck, Clock, TriangleAlert } from 'lucide-react';
-import {
-  PieChart,
-  Pie,
-  Cell,
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-} from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { getGananciasMensuales, getReporteCobranza } from '../../api/reporteApi';
 import { formatCurrency } from '../../utils/formatters';
-import { colores, estados } from '../../theme/tokens';
+import { colores, series } from '../../theme/tokens';
 import { useCarga } from '../../hooks/useCarga';
 import Contenido from '../../components/common/Contenido';
 import Esqueleto from '../../components/common/Esqueleto';
 
+/** Meses que devuelve el backend (`/reportes/ganancias-mensuales`), del más viejo al actual. */
+const MESES = 6;
+
+/** Nombre completo de los meses abreviados que manda el backend («Dic» → «diciembre»). */
+const NOMBRE_DEL_MES = {
+  Ene: 'enero',
+  Feb: 'febrero',
+  Mar: 'marzo',
+  Abr: 'abril',
+  May: 'mayo',
+  Jun: 'junio',
+  Jul: 'julio',
+  Ago: 'agosto',
+  Sep: 'septiembre',
+  Oct: 'octubre',
+  Nov: 'noviembre',
+  Dic: 'diciembre',
+};
+
 const cargarReportes = () =>
   Promise.all([getReporteCobranza(), getGananciasMensuales()]).then(([reporte, ganancias]) => ({
     reporte: reporte.data.data,
-    ganancias: ganancias.data.data || [],
+    ganancias: (ganancias.data.data || []).map((g) => {
+      const bruto = Number(g.bruto) || 0;
+      const ganancia = Number(g.neto) || 0;
+      return { mes: g.mes, cobrado: bruto, ganancia, capital: Math.max(bruto - ganancia, 0) };
+    }),
   }));
 
-const COLORS_DONUT = [estados.exito.texto, estados.aviso.texto, estados.error.texto];
+/**
+ * Punto de color de una leyenda.
+ * @param {Object} props
+ * @param {string} props.color - Color de la serie
+ */
+const Punto = ({ color }) => (
+  <span className="inline-block h-3 w-3 shrink-0 rounded-sm" style={{ backgroundColor: color }} aria-hidden="true" />
+);
 
 /**
- * Página de reportes con gráficos de cobranza.
+ * Tooltip de un mes: cobrado y cómo se compone.
+ * @param {Object} props - Props de Recharts
+ */
+function DetalleDelMes({ active, payload, label }) {
+  if (!active || !payload?.length) return null;
+  const mes = payload[0].payload;
+  return (
+    <div className="rounded-campo border border-borde bg-superficie px-3 py-2 text-apoyo text-texto shadow-baja">
+      <p className="font-semibold">
+        {label}: {formatCurrency(mes.cobrado)} cobrados
+      </p>
+      <p className="flex items-center gap-2">
+        <Punto color={series.ganancia} /> Ganancia {formatCurrency(mes.ganancia)}
+      </p>
+      <p className="flex items-center gap-2">
+        <Punto color={series.capital} /> Capital devuelto {formatCurrency(mes.capital)}
+      </p>
+    </div>
+  );
+}
+
+/**
+ * Cifra principal de Reportes.
+ * @param {Object} props
+ * @param {string} props.titulo - Qué es
+ * @param {number} props.monto - Importe
+ * @param {string} props.detalle - De dónde sale
+ */
+const Cifra = ({ titulo, monto, detalle }) => (
+  <div className="bg-superficie border border-borde rounded-tarjeta p-5">
+    <p className="text-apoyo text-texto-secundario">{titulo}</p>
+    <p className="text-monto text-texto">{formatCurrency(monto)}</p>
+    <p className="text-apoyo text-texto-secundario">{detalle}</p>
+  </div>
+);
+
+/**
+ * Reportes: abre con la ganancia (intereses ya cobrados) del mes y de los últimos meses; después cuánto se cobró por mes
+ * y cómo está la cartera. No repite los totales de Inicio (cobros de hoy y atrasos).
  */
 function ReportesPage() {
   const { datos, cargando, error, recargar } = useCarga(cargarReportes, 'No se pudieron cargar los reportes');
 
-  // Sin datos (cargando o con error) no se muestra ningún total: ni ceros ni gráficos vacíos.
-  if (!datos) {
-    return (
-      <div>
-        <h2 className="text-2xl font-bold text-texto mb-6">Reportes</h2>
+  return (
+    <div className="space-y-6">
+      <h1 className="text-titulo text-texto">Reportes</h1>
+      {!datos ? (
         <Contenido
           cargando={cargando}
           error={error}
           onReintentar={recargar}
-          esqueleto={<Esqueleto filas={4} alto="h-32" className="grid grid-cols-1 lg:grid-cols-2 gap-6" />}
+          esqueleto={<Esqueleto filas={3} alto="h-32" className="grid gap-4 sm:grid-cols-2" />}
         />
-      </div>
-    );
-  }
-  const { reporte, ganancias } = datos;
+      ) : (
+        <Reportes {...datos} />
+      )}
+    </div>
+  );
+}
 
-  // Datos para el donut
-  const donutData = [
-    { name: 'Cobrado', value: parseFloat(reporte.montoPagadas) || 0 },
-    { name: 'Pendiente', value: parseFloat(reporte.montoPendientes) || 0 },
-    { name: 'Vencido', value: parseFloat(reporte.montoVencidas) || 0 },
-  ].filter((d) => d.value > 0);
+/**
+ * Contenido de Reportes con los datos cargados.
+ * @param {Object} props
+ * @param {Object} props.reporte - Cuotas cobradas, por cobrar y vencidas (cantidad y monto)
+ * @param {Array<{ mes: string, cobrado: number, ganancia: number, capital: number }>} props.ganancias - Por mes
+ */
+function Reportes({ reporte, ganancias }) {
+  const mesActual = ganancias.at(-1);
+  const gananciaDelPeriodo = ganancias.reduce((suma, g) => suma + g.ganancia, 0);
+  const sinCobros = ganancias.every((g) => g.cobrado === 0);
 
-  // Ganancia del mes actual
-  const mesActual = ganancias.length > 0 ? ganancias[ganancias.length - 1] : null;
-  // Ganancia neta total (suma de todos los meses)
-  const gananciaTotalNeta = ganancias.reduce((sum, g) => sum + (parseFloat(g.neto) || 0), 0);
+  const cartera = [
+    {
+      nombre: 'Cobrado',
+      color: series.ganancia,
+      monto: Number(reporte.montoPagadas) || 0,
+      cuotas: reporte.cantidadPagadas,
+    },
+    {
+      nombre: 'Por cobrar',
+      color: series.capital,
+      monto: Number(reporte.montoPendientes) || 0,
+      cuotas: reporte.cantidadPendientes,
+    },
+    {
+      nombre: 'Atrasado',
+      color: series.vencido,
+      monto: Number(reporte.montoVencidas) || 0,
+      cuotas: reporte.cantidadVencidas,
+    },
+  ];
+  const totalCartera = cartera.reduce((suma, c) => suma + c.monto, 0);
 
   return (
-    <div>
-      <h2 className="text-2xl font-bold text-texto mb-6">Reportes</h2>
+    <>
+      <section className="grid gap-4 sm:grid-cols-2" aria-label="Ganancia">
+        <Cifra
+          titulo={`Ganancia de ${NOMBRE_DEL_MES[mesActual?.mes] ?? 'este mes'}`}
+          monto={mesActual?.ganancia ?? 0}
+          detalle="Intereses ya cobrados este mes."
+        />
+        <Cifra
+          titulo={`Ganancia de los últimos ${MESES} meses`}
+          monto={gananciaDelPeriodo}
+          detalle="Intereses ya cobrados, sin contar el capital que te devolvieron."
+        />
+      </section>
 
-      {/* Fila 1: Donut + Cards resumen */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-        {/* Donut de cobranza */}
-        <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-          <h3 className="text-base font-semibold text-texto mb-4">Distribución de Cobranza</h3>
-          {donutData.length === 0 ? (
-            <p className="text-texto-secundario text-center py-8">Sin datos</p>
-          ) : (
-            <div className="flex items-center justify-center">
-              <ResponsiveContainer width="100%" height={220}>
-                <PieChart>
-                  <Pie
-                    data={donutData}
-                    cx="50%"
-                    cy="50%"
-                    innerRadius={55}
-                    outerRadius={90}
-                    paddingAngle={4}
-                    dataKey="value"
-                    strokeWidth={0}
-                  >
-                    {donutData.map((entry, index) => (
-                      <Cell key={entry.name} fill={COLORS_DONUT[index % COLORS_DONUT.length]} />
-                    ))}
-                  </Pie>
-                  <Tooltip formatter={(value) => formatCurrency(value)} />
-                </PieChart>
+      <section className="bg-superficie border border-borde rounded-tarjeta p-5">
+        <h2 className="text-seccion text-texto">Cobrado por mes</h2>
+        <p className="text-apoyo text-texto-secundario mb-3">Cada barra es lo que cobraste ese mes.</p>
+        {sinCobros ? (
+          <p className="py-10 text-center text-texto-secundario">Todavía no cobraste ninguna cuota.</p>
+        ) : (
+          <>
+            <ul className="mb-3 flex flex-wrap gap-x-5 gap-y-1 text-apoyo text-texto">
+              <li className="flex items-center gap-2">
+                <Punto color={series.ganancia} /> Ganancia
+              </li>
+              <li className="flex items-center gap-2">
+                <Punto color={series.capital} /> Capital devuelto
+              </li>
+            </ul>
+            <div aria-hidden="true">
+              <ResponsiveContainer width="100%" height={240}>
+                <BarChart data={ganancias} barCategoryGap="30%">
+                  <CartesianGrid stroke={colores['fondo-suave']} vertical={false} />
+                  <XAxis
+                    dataKey="mes"
+                    tick={{ fontSize: 14, fill: colores.texto }}
+                    axisLine={{ stroke: colores.borde }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    tick={{ fontSize: 13, fill: colores['texto-secundario'] }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={48}
+                    tickFormatter={(v) => (v >= 1000 ? `$${Math.round(v / 1000)}k` : `$${v}`)}
+                  />
+                  <Tooltip content={<DetalleDelMes />} cursor={{ fill: colores['fondo-suave'] }} />
+                  <Bar
+                    dataKey="ganancia"
+                    stackId="mes"
+                    fill={series.ganancia}
+                    stroke={colores.superficie}
+                    strokeWidth={2}
+                    maxBarSize={40}
+                  />
+                  <Bar
+                    dataKey="capital"
+                    stackId="mes"
+                    fill={series.capital}
+                    stroke={colores.superficie}
+                    strokeWidth={2}
+                    radius={[4, 4, 0, 0]}
+                    maxBarSize={40}
+                  />
+                </BarChart>
               </ResponsiveContainer>
             </div>
-          )}
-          {donutData.length > 0 && (
-            <div className="flex justify-center gap-5 mt-3">
-              {donutData.map((entry, index) => (
-                <div key={entry.name} className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS_DONUT[index] }}></div>
-                  <span className="text-xs text-texto-secundario">
-                    {entry.name}: {formatCurrency(entry.value)}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Cards resumen */}
-        <div className="space-y-3">
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 border-l-4 border-l-green-500">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm text-texto-secundario">Cobrado</p>
-                <p className="text-2xl font-bold text-green-600">{formatCurrency(reporte.montoPagadas)}</p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-green-50 flex items-center justify-center">
-                <CircleCheck size={20} className="text-exito" aria-hidden="true" />
-              </div>
-            </div>
-            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadPagadas} cuotas cobradas</p>
-          </div>
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 border-l-4 border-l-yellow-500">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm text-texto-secundario">Pendiente</p>
-                <p className="text-2xl font-bold text-yellow-600">{formatCurrency(reporte.montoPendientes)}</p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-yellow-50 flex items-center justify-center">
-                <Clock size={20} className="text-aviso" aria-hidden="true" />
-              </div>
-            </div>
-            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadPendientes} cuotas por cobrar</p>
-          </div>
-          <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5 border-l-4 border-l-red-500">
-            <div className="flex justify-between items-center">
-              <div>
-                <p className="text-sm text-texto-secundario">Vencido</p>
-                <p className="text-2xl font-bold text-red-600">{formatCurrency(reporte.montoVencidas)}</p>
-              </div>
-              <div className="w-10 h-10 rounded-full bg-red-50 flex items-center justify-center">
-                <TriangleAlert size={20} className="text-error" aria-hidden="true" />
-              </div>
-            </div>
-            <p className="text-xs text-texto-secundario mt-1">{reporte.cantidadVencidas} cuotas vencidas</p>
-          </div>
-        </div>
-      </div>
-
-      {/* Fila 2: Cards de ganancias */}
-      <div className="grid grid-cols-2 gap-4 mb-6">
-        <div className="bg-gradient-to-br from-primary-600 to-primary-700 rounded-xl p-5 text-white">
-          <p className="text-xs uppercase tracking-wide text-primary-200">Ganancia neta del mes</p>
-          <p className="text-2xl font-bold mt-1">{mesActual ? formatCurrency(mesActual.neto) : '$0'}</p>
-        </div>
-        <div className="bg-gradient-to-br from-primary-500 to-primary-600 rounded-xl p-5 text-white">
-          <p className="text-xs uppercase tracking-wide text-primary-200">Ganancia neta total</p>
-          <p className="text-2xl font-bold mt-1">{formatCurrency(gananciaTotalNeta)}</p>
-        </div>
-      </div>
-
-      {/* Fila 3: Gráfico de barras */}
-      <div className="bg-white rounded-xl border border-gray-100 shadow-sm p-6">
-        <h3 className="text-base font-semibold text-texto mb-1">Ingresos mensuales</h3>
-        <div className="flex items-center gap-4 mb-5">
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded-full bg-texto-secundario"></div>
-            <span className="text-sm text-texto">Ingreso bruto</span>
-          </div>
-          <div className="flex items-center gap-1.5">
-            <div className="w-3 h-3 rounded-full bg-marca"></div>
-            <span className="text-sm text-texto">Ingreso neto</span>
-          </div>
-        </div>
-
-        {ganancias.every((g) => parseFloat(g.bruto) === 0) ? (
-          <p className="text-texto-secundario text-center py-12">Todavía no hay cobros registrados</p>
-        ) : (
-          <ResponsiveContainer width="100%" height={250}>
-            <BarChart data={ganancias} barCategoryGap="25%">
-              <CartesianGrid strokeDasharray="3 3" stroke={colores['fondo-suave']} vertical={false} />
-              <XAxis
-                dataKey="mes"
-                tick={{ fontSize: 14, fill: colores.texto }}
-                axisLine={{ stroke: colores.borde }}
-                tickLine={false}
-              />
-              <YAxis
-                tick={{ fontSize: 13, fill: colores['texto-secundario'] }}
-                axisLine={false}
-                tickLine={false}
-                tickFormatter={(v) => (v > 0 ? `$${(v / 1000).toFixed(0)}k` : '$0')}
-              />
-              <Tooltip
-                formatter={(value, name) => [
-                  formatCurrency(value),
-                  name === 'bruto' ? 'Ingreso bruto' : 'Ingreso neto',
-                ]}
-                contentStyle={{
-                  borderRadius: '8px',
-                  border: `1px solid ${colores.borde}`,
-                  fontSize: '14px',
-                  color: colores.texto,
-                }}
-                labelStyle={{ color: colores.texto, fontWeight: 600 }}
-                itemStyle={{ color: colores.texto }}
-              />
-              <Bar dataKey="bruto" fill={colores['texto-secundario']} radius={[4, 4, 0, 0]} maxBarSize={40} />
-              <Bar dataKey="neto" fill={colores.marca} radius={[4, 4, 0, 0]} maxBarSize={40} />
-            </BarChart>
-          </ResponsiveContainer>
+            <details className="mt-3">
+              <summary className="cursor-pointer text-apoyo font-medium text-marca">Ver en tabla</summary>
+              <table className="mt-2 w-full text-apoyo text-texto">
+                <thead>
+                  <tr className="border-b border-borde text-left text-texto-secundario">
+                    <th className="py-1 font-medium">Mes</th>
+                    <th className="py-1 text-right font-medium">Cobrado</th>
+                    <th className="py-1 text-right font-medium">Ganancia</th>
+                    <th className="py-1 text-right font-medium">Capital</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ganancias.map((g) => (
+                    <tr key={g.mes} className="border-b border-borde last:border-0">
+                      <td className="py-1">{g.mes}</td>
+                      <td className="py-1 text-right">{formatCurrency(g.cobrado)}</td>
+                      <td className="py-1 text-right">{formatCurrency(g.ganancia)}</td>
+                      <td className="py-1 text-right">{formatCurrency(g.capital)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </details>
+          </>
         )}
-      </div>
-    </div>
+      </section>
+
+      <section className="bg-superficie border border-borde rounded-tarjeta p-5">
+        <h2 className="text-seccion text-texto">Cómo está tu cartera</h2>
+        <p className="text-apoyo text-texto-secundario mb-3">
+          Todas las cuotas de tus préstamos: {formatCurrency(totalCartera)}.
+        </p>
+        {totalCartera === 0 ? (
+          <p className="py-6 text-center text-texto-secundario">Todavía no diste ningún préstamo.</p>
+        ) : (
+          <>
+            <div className="flex h-4 w-full gap-0.5 overflow-hidden rounded-full" aria-hidden="true">
+              {cartera
+                .filter((c) => c.monto > 0)
+                .map((c) => (
+                  <div
+                    key={c.nombre}
+                    style={{ width: `${(c.monto / totalCartera) * 100}%`, backgroundColor: c.color }}
+                  />
+                ))}
+            </div>
+            <ul className="mt-4 space-y-2">
+              {cartera.map((c) => (
+                <li key={c.nombre} className="flex items-center gap-3 text-cuerpo text-texto">
+                  <Punto color={c.color} />
+                  <span className="flex-1">
+                    {c.nombre}
+                    <span className="block text-apoyo text-texto-secundario">
+                      {c.cuotas} {c.cuotas === 1 ? 'cuota' : 'cuotas'} · {Math.round((c.monto / totalCartera) * 100)} %
+                    </span>
+                  </span>
+                  <span className="font-semibold">{formatCurrency(c.monto)}</span>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+      </section>
+    </>
   );
 }
 
