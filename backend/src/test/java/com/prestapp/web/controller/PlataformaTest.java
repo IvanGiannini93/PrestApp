@@ -162,7 +162,8 @@ class PlataformaTest {
         List<String> campos = new ArrayList<>();
         fila.fieldNames().forEachRemaining(campos::add);
         assertThat(campos).containsExactlyInAnyOrder("id", "nombre", "slug", "url", "estado", "creadoEn", "clientes",
-                "prestamosActivos", "ultimoAcceso");
+                "prestamosActivos", "ultimoAcceso", "emailAdmin");
+        assertThat(fila.get("emailAdmin").asText()).isEqualTo(prestamista.usernameAdmin());
     }
 
     @Test
@@ -197,6 +198,67 @@ class PlataformaTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.nombre").value("Nombre Nuevo"))
                 .andExpect(jsonPath("$.data.slug").value(slug));
+    }
+
+    @Test
+    void corregirElMailDelAdminLeMandaElAccesoAlNuevoYElViejoDejaDeEntrar() throws Exception {
+        String slug = slugNuevo();
+        String malo = "mal-" + slug + "@test.com";
+        String bueno = "bien-" + slug + "@test.com";
+        crear("Corrección", slug, malo).andExpect(status().isCreated());
+        String primera = contrasenaEnviada(malo);
+        long id = jdbcTemplate.queryForObject("SELECT id FROM prestamistas WHERE slug = ?", Long.class, slug);
+
+        editar(id, "{\"nombre\":\"Corrección\",\"emailAdmin\":\"%s\"}".formatted(bueno.toUpperCase()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.emailAdmin").value(bueno));
+
+        String nueva = contrasenaEnviada(bueno);
+        login(slug + ".prestapp.test", malo, primera).andExpect(status().isUnauthorized());
+        login(slug + ".prestapp.test", bueno, primera).andExpect(status().isUnauthorized());
+        login(slug + ".prestapp.test", bueno, nueva)
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.debeCambiarPassword").value(true));
+    }
+
+    @Test
+    void conElMismoMailOSinMailNoSeReenviaNada() throws Exception {
+        String slug = slugNuevo();
+        String email = "igual-" + slug + "@test.com";
+        crear("Igual", slug, email).andExpect(status().isCreated());
+        String enviada = contrasenaEnviada(email);
+        long id = jdbcTemplate.queryForObject("SELECT id FROM prestamistas WHERE slug = ?", Long.class, slug);
+
+        editar(id, "{\"nombre\":\"Igual\",\"emailAdmin\":\"%s\"}".formatted(email)).andExpect(status().isOk());
+        editar(id, "{\"nombre\":\"Igual\"}").andExpect(status().isOk());
+
+        login(slug + ".prestapp.test", email, enviada).andExpect(status().isOk());
+    }
+
+    @Test
+    void unAdminSinMailCambiaElNombreSinMandarMail() throws Exception {
+        OtroPrestamista prestamista = datos.nuevoPrestamista();
+
+        editar(prestamista.id(), "{\"nombre\":\"Solo nombre\"}")
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.emailAdmin").value(prestamista.usernameAdmin()));
+    }
+
+    @Test
+    void unMailInvalidoOQueYaUsaOtroUsuarioSeRechaza() throws Exception {
+        OtroPrestamista prestamista = datos.nuevoPrestamista();
+        String delCliente = "otro-" + UUID.randomUUID().toString().substring(0, 8) + "@test.com";
+        jdbcTemplate.update("""
+                INSERT INTO usuarios (prestamista_id, username, password, rol, intentos_fallidos, reset_token_intentos,
+                                      debe_cambiar_password, credenciales_version, created_at)
+                VALUES (?, ?, 'x', 'ADMIN', 0, 0, false, 0, now())""", prestamista.id(), delCliente);
+
+        editar(prestamista.id(), "{\"nombre\":\"X\",\"emailAdmin\":\"no-es-un-mail\"}")
+                .andExpect(status().isBadRequest());
+        editar(prestamista.id(), "{\"nombre\":\"X\",\"emailAdmin\":\"%s\"}".formatted(delCliente))
+                .andExpect(status().isConflict());
+        login(slug(prestamista) + ".prestapp.test", prestamista.usernameAdmin(), TestDatos.PASSWORD_ADMIN)
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -250,6 +312,12 @@ class PlataformaTest {
         return mockMvc.perform(post("/api/v1/plataforma/prestamistas").header("Authorization", superadmin())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"nombre\":\"%s\",\"slug\":\"%s\",\"emailAdmin\":\"%s\"}".formatted(nombre, slug, email)));
+    }
+
+    private ResultActions editar(long id, String body) throws Exception {
+        return mockMvc.perform(put("/api/v1/plataforma/prestamistas/{id}", id).header("Authorization", superadmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(body));
     }
 
     private Mail mailA(String destino) {

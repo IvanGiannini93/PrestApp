@@ -52,6 +52,14 @@ const CONFIRMACIONES = {
 };
 
 /**
+ * Mail del admin del prestamista para el formulario: vacío si su usuario no es un mail (el admin heredado, `admin`),
+ * para que el campo de mail no bloquee guardar el nombre.
+ * @param {Object} p - Prestamista de la lista
+ * @returns {string} Mail o vacío
+ */
+const mailDelAdmin = (p) => (p.emailAdmin?.includes('@') ? p.emailAdmin : '');
+
+/**
  * Panel de la plataforma (SUPERADMIN): prestamistas con sus métricas, alta, edición, suspensión, reactivación y
  * reenvío del acceso a su admin. Nunca muestra datos de los clientes.
  */
@@ -82,9 +90,15 @@ function PrestamistasPage() {
     e.preventDefault();
     setEdicion({ ...edicion, enviando: true, error: '' });
     try {
-      await editar(edicion.prestamista.id, edicion.nombre.trim());
+      const emailAdmin = edicion.emailAdmin.trim().toLowerCase();
+      const cambioElMail = emailAdmin !== '' && emailAdmin !== mailDelAdmin(edicion.prestamista);
+      // El mail va solo si cambió: un admin viejo puede tener un usuario que no es mail y no tiene que bloquear el nombre.
+      await editar(edicion.prestamista.id, {
+        nombre: edicion.nombre.trim(),
+        emailAdmin: cambioElMail ? emailAdmin : undefined,
+      });
       setEdicion(null);
-      avisar('Nombre actualizado');
+      avisar(cambioElMail ? `Guardado. Le enviamos el acceso a ${emailAdmin}` : 'Cambios guardados');
     } catch (err) {
       setEdicion({ ...edicion, enviando: false, error: err.message });
     }
@@ -112,6 +126,7 @@ function PrestamistasPage() {
             <a href={p.url} target="_blank" rel="noreferrer" className="text-minimo text-marca hover:underline">
               {p.slug}
             </a>
+            {p.emailAdmin && <p className="text-minimo text-texto-secundario break-all">Admin: {p.emailAdmin}</p>}
           </div>
         );
       case 'estado':
@@ -147,7 +162,14 @@ function PrestamistasPage() {
         {
           etiqueta: 'Editar',
           icono: Pencil,
-          onClick: () => setEdicion({ prestamista: p, nombre: p.nombre, enviando: false, error: '' }),
+          onClick: () =>
+            setEdicion({
+              prestamista: p,
+              nombre: p.nombre,
+              emailAdmin: mailDelAdmin(p),
+              enviando: false,
+              error: '',
+            }),
         },
         {
           etiqueta: 'Reenviar acceso',
@@ -262,6 +284,18 @@ function PrestamistasPage() {
               onChange={(e) => setEdicion({ ...edicion, nombre: e.target.value })}
               maxLength={100}
               required
+            />
+            <Input
+              label="Mail del admin"
+              type="email"
+              value={edicion.emailAdmin}
+              onChange={(e) => setEdicion({ ...edicion, emailAdmin: e.target.value })}
+              maxLength={50}
+              ayuda={`${
+                mailDelAdmin(edicion.prestamista) || !edicion.prestamista.emailAdmin
+                  ? ''
+                  : `Hoy entra con el usuario «${edicion.prestamista.emailAdmin}». `
+              }Si lo cambiás, el admin pasa a entrar con el mail nuevo y le enviamos ahí una contraseña temporal. La anterior deja de funcionar.`}
             />
             <p className="text-apoyo text-texto-secundario">
               La dirección web ({edicion.prestamista.slug}) no se puede cambiar.

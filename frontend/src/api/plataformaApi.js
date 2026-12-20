@@ -18,12 +18,13 @@ export const getPrestamistas = () => api.get('/plataforma/prestamistas');
 export const crearPrestamista = (data) => api.post('/plataforma/prestamistas', data);
 
 /**
- * Cambia el nombre de un prestamista (el slug no se edita).
+ * Cambia el nombre de un prestamista (el slug no se edita) y el mail de su admin: si cambia, el admin recibe ahí una
+ * contraseña temporal nueva.
  * @param {number} id - Id del prestamista
- * @param {string} nombre - Nombre nuevo
+ * @param {{ nombre: string, emailAdmin?: string }} data - Nombre nuevo y mail del admin
  * @returns {Promise} Respuesta con el prestamista actualizado
  */
-export const editarPrestamista = (id, nombre) => api.put(`/plataforma/prestamistas/${id}`, { nombre });
+export const editarPrestamista = (id, data) => api.put(`/plataforma/prestamistas/${id}`, data);
 
 /**
  * Suspende un prestamista: sus usuarios no entran y sus sesiones dejan de valer.

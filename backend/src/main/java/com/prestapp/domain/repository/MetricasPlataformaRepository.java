@@ -24,7 +24,8 @@ public interface MetricasPlataformaRepository {
      * @param ultimoAcceso     último ingreso de cualquiera de sus usuarios; {@code null} si nadie entró
      */
     record MetricasPrestamista(long id, String nombre, String slug, EstadoPrestamista estado, LocalDateTime creadoEn,
-                               long clientes, long prestamosActivos, LocalDateTime ultimoAcceso) {
+                               long clientes, long prestamosActivos, LocalDateTime ultimoAcceso,
+                               String emailAdmin) {
     }
 
     /**

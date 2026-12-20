@@ -16,10 +16,11 @@ import java.time.LocalDateTime;
  * @param clientes         cantidad de clientes
  * @param prestamosActivos préstamos activos o en mora
  * @param ultimoAcceso     último ingreso de cualquiera de sus usuarios ({@code null} si nadie entró)
+ * @param emailAdmin       usuario (mail) de su admin, el más antiguo ({@code null} si no tiene)
  */
 public record PrestamistaPlataformaResponse(long id, String nombre, String slug, String url, String estado,
                                             LocalDateTime creadoEn, long clientes, long prestamosActivos,
-                                            LocalDateTime ultimoAcceso) {
+                                            LocalDateTime ultimoAcceso, String emailAdmin) {
 
     /**
      * @param metricas métricas del prestamista
@@ -29,6 +30,6 @@ public record PrestamistaPlataformaResponse(long id, String nombre, String slug,
     public static PrestamistaPlataformaResponse de(MetricasPrestamista metricas, String url) {
         return new PrestamistaPlataformaResponse(metricas.id(), metricas.nombre(), metricas.slug(), url,
                 metricas.estado().name(), metricas.creadoEn(), metricas.clientes(), metricas.prestamosActivos(),
-                metricas.ultimoAcceso());
+                metricas.ultimoAcceso(), metricas.emailAdmin());
     }
 }
