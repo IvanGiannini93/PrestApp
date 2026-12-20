@@ -15,7 +15,7 @@ export function useConfiguracion() {
     cargando,
     error,
     recargar: recargarDatos,
-  } = useCarga(cargarConfiguracion, 'Error al cargar la configuración');
+  } = useCarga(cargarConfiguracion, 'No se pudo cargar la configuración');
   // Lo último guardado, hasta la próxima recarga: evita volver a pedir lo que el backend ya devolvió.
   const [guardada, setGuardada] = useState(null);
 

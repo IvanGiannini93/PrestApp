@@ -1,5 +1,5 @@
 import { Ban, CalendarClock, CircleCheck, CircleDot, Clock, TriangleAlert } from 'lucide-react';
-import { diasHasta } from './formatters';
+import { cantidad, diasHasta } from './formatters';
 
 /**
  * Estado del backend → texto, color de estado (ver `theme/clasesDeEstado.js`) e ícono. Es el único lugar que lo
@@ -37,7 +37,7 @@ export function estadoVisual(estado, fechaVencimiento) {
   const dias = diasHasta(fechaVencimiento);
   if (estado === 'EN_MORA') {
     const atraso = Math.max(-dias, 1);
-    return { ...base, texto: `Atrasada · ${atraso} ${atraso === 1 ? 'día' : 'días'}` };
+    return { ...base, texto: `Atrasada · ${cantidad(atraso, 'día')}` };
   }
   if (estado === 'PENDIENTE' && dias === 0) return VENCE_HOY;
   return base;

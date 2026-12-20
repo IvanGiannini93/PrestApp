@@ -1,6 +1,6 @@
 import Table from '../common/Table';
 import StatusBadge from '../common/StatusBadge';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, nombreDelCliente } from '../../utils/formatters';
 
 const COLUMNAS = [
   { key: 'cliente', label: 'Cliente', tarjeta: 'titulo' },
@@ -20,7 +20,7 @@ function PrestamoList({ prestamos, onSelect }) {
   const renderCell = (p, key) => {
     switch (key) {
       case 'cliente':
-        return `${p.clienteNombre} ${p.clienteApellido ?? ''}`.trim();
+        return nombreDelCliente(p);
       case 'saldo':
         return <span className="font-medium">{formatCurrency(p.saldoRestante)}</span>;
       case 'avance':

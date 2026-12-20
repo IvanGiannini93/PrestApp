@@ -1,4 +1,4 @@
-import { formatCurrency, formatFechaLarga } from '../../utils/formatters';
+import { cantidad, formatCurrency, formatFechaLarga } from '../../utils/formatters';
 
 /** Cuántas cuotas por venir se listan debajo del avance. */
 const PROXIMAS_A_MOSTRAR = 3;
@@ -36,7 +36,7 @@ function ResumenPrestamo({ prestamo, omitirCuotaId, titulo }) {
             <div className="h-full rounded-full bg-marca" style={{ width: `${avance}%` }} />
           </div>
           <p className="text-apoyo text-texto-secundario mt-1">
-            {prestamo.cuotasPagadas} de {prestamo.totalCuotas} cuotas pagadas
+            Pagaste {prestamo.cuotasPagadas} de {cantidad(prestamo.totalCuotas, 'cuota')}
           </p>
         </div>
       </div>

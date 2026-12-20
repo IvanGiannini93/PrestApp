@@ -26,7 +26,7 @@ export function usePrestamistas() {
       const response = await getPrestamistas();
       setPrestamistas(response.data.data || []);
     } catch (err) {
-      setError(mensajeDeError(err, 'Error al cargar los prestamistas'));
+      setError(mensajeDeError(err, 'No se pudieron cargar los prestamistas'));
     } finally {
       setLoading(false);
     }
@@ -46,23 +46,23 @@ export function usePrestamistas() {
   );
 
   const crear = useCallback(
-    (data) => ejecutar(() => crearPrestamista(data), 'Error al crear el prestamista'),
+    (data) => ejecutar(() => crearPrestamista(data), 'No se pudo crear el prestamista'),
     [ejecutar]
   );
   const editar = useCallback(
-    (id, nombre) => ejecutar(() => editarPrestamista(id, nombre), 'Error al editar el prestamista'),
+    (id, nombre) => ejecutar(() => editarPrestamista(id, nombre), 'No se pudo editar el prestamista'),
     [ejecutar]
   );
   const suspender = useCallback(
-    (id) => ejecutar(() => suspenderPrestamista(id), 'Error al suspender el prestamista'),
+    (id) => ejecutar(() => suspenderPrestamista(id), 'No se pudo suspender el prestamista'),
     [ejecutar]
   );
   const reactivar = useCallback(
-    (id) => ejecutar(() => reactivarPrestamista(id), 'Error al reactivar el prestamista'),
+    (id) => ejecutar(() => reactivarPrestamista(id), 'No se pudo reactivar el prestamista'),
     [ejecutar]
   );
   const reenviarAcceso = useCallback(
-    (id) => ejecutar(() => reenviarAccesoAdmin(id), 'Error al reenviar el acceso'),
+    (id) => ejecutar(() => reenviarAccesoAdmin(id), 'No se pudo reenviar el acceso'),
     [ejecutar]
   );
 

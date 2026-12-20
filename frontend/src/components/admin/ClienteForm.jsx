@@ -132,8 +132,8 @@ function ClienteForm({ onSubmit, loading, onVolver }) {
             Volver
           </Button>
         )}
-        <Button type="submit" disabled={loading}>
-          {loading ? 'Registrando...' : 'Registrar cliente'}
+        <Button type="submit" cargando={loading}>
+          Registrar cliente
         </Button>
       </AccionesModal>
     </form>

@@ -1,6 +1,6 @@
 import Modal, { AccionesModal } from '../common/Modal';
 import Button from '../common/Button';
-import { formatCurrency } from '../../utils/formatters';
+import { cantidad, formatCurrency, nombreDelCliente } from '../../utils/formatters';
 
 /**
  * Confirmación para cancelar un préstamo (desde la lista o desde el detalle): nombra al cliente, el saldo y las
@@ -11,14 +11,14 @@ import { formatCurrency } from '../../utils/formatters';
  * @param {Function} props.onConfirmar - Cancela el préstamo
  */
 function CancelarPrestamoModal({ prestamo, onClose, onConfirmar }) {
-  const cliente = prestamo ? `${prestamo.clienteNombre} ${prestamo.clienteApellido ?? ''}`.trim() : '';
+  const cliente = nombreDelCliente(prestamo);
   const cuotas = prestamo?.cuotasPendientes ?? 0;
   return (
     <Modal isOpen={!!prestamo} onClose={onClose} title={`¿Cancelar el préstamo de ${cliente}?`}>
       {prestamo && (
         <div className="space-y-2 text-cuerpo text-texto">
           <p>
-            Debe {formatCurrency(prestamo.saldoRestante)} en {cuotas} {cuotas === 1 ? 'cuota' : 'cuotas'} sin cobrar.
+            Debe {formatCurrency(prestamo.saldoRestante)} en {cantidad(cuotas, 'cuota')} sin cobrar.
           </p>
           <p className="text-apoyo text-texto-secundario">
             Las cuotas sin cobrar se cancelan y no se pueden cobrar después. Esto no se puede deshacer.

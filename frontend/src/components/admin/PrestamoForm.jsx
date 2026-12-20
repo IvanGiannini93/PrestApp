@@ -6,7 +6,7 @@ import Alerta from '../common/Alerta';
 import ClienteForm from './ClienteForm';
 import SelectorCliente from './SelectorCliente';
 import { createCliente, getTodosLosClientes } from '../../api/clienteApi';
-import { formatCurrency, formatFechaLarga } from '../../utils/formatters';
+import { cantidad, formatCurrency, formatFechaLarga } from '../../utils/formatters';
 import { FRECUENCIAS, simularPrestamo } from '../../utils/cuotas';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
@@ -74,8 +74,8 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
   const fuera = {
     monto: fueraDeRegla(form.monto, reglas?.montoMinimo, reglas?.montoMaximo, formatCurrency),
     tasaInteres: fueraDeRegla(form.tasaInteres, reglas?.tasaMinima, reglas?.tasaMaxima, (v) => `${v} %`),
-    plazo: fueraDeRegla(form.plazo, reglas?.plazoMinimo, reglas?.plazoMaximo, (v) => `${v} cuotas`),
-    diasGracia: fueraDeRegla(form.diasGracia, 0, reglas?.diasGraciaMaximo, (v) => `${v} días`),
+    plazo: fueraDeRegla(form.plazo, reglas?.plazoMinimo, reglas?.plazoMaximo, (v) => cantidad(v, 'cuota')),
+    diasGracia: fueraDeRegla(form.diasGracia, 0, reglas?.diasGraciaMaximo, (v) => cantidad(v, 'día')),
   };
 
   const cambiar = (campo, valor) => {
@@ -252,8 +252,8 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
               <span className="text-texto-secundario">Completá monto, interés y cuotas para ver el resumen.</span>
             )}
           </p>
-          <Button type="submit" disabled={loading} className="shrink-0">
-            {loading ? 'Creando...' : 'Crear préstamo'}
+          <Button type="submit" cargando={loading} className="shrink-0">
+            Crear préstamo
           </Button>
         </div>
       </AccionesModal>

@@ -4,7 +4,7 @@ import Contenido from '../../components/common/Contenido';
 import EstadoVacio from '../../components/common/EstadoVacio';
 import StatusBadge from '../../components/common/StatusBadge';
 import { conCuotas, getMiHistorial, getMiPrestamo } from '../../api/portalApi';
-import { formatCurrency, formatDate, formatFechaLarga } from '../../utils/formatters';
+import { cantidad, formatCurrency, formatDate, formatFechaLarga } from '../../utils/formatters';
 
 /**
  * Todos los préstamos del cliente con sus cuotas: los vigentes y, aparte, los terminados y cancelados.
@@ -92,7 +92,7 @@ function MisPagosPage() {
                   <div>
                     <p className="text-cuerpo text-texto">{formatCurrency(p.monto)}</p>
                     <p className="text-apoyo text-texto-secundario">
-                      {p.cuotasPagadas} de {p.totalCuotas} cuotas · desde el {formatDate(p.fechaInicio)}
+                      {p.cuotasPagadas} de {cantidad(p.totalCuotas, 'cuota')} · desde el {formatDate(p.fechaInicio)}
                     </p>
                   </div>
                   <StatusBadge status={p.estado} />

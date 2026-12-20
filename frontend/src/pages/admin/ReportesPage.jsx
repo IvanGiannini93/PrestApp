@@ -1,6 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { getGananciasMensuales, getReporteCobranza } from '../../api/reporteApi';
-import { formatCurrency } from '../../utils/formatters';
+import { cantidad, formatCurrency } from '../../utils/formatters';
 import { colores, series } from '../../theme/tokens';
 import { useCarga } from '../../hooks/useCarga';
 import Contenido from '../../components/common/Contenido';
@@ -259,7 +259,7 @@ function Reportes({ reporte, ganancias }) {
                   <span className="flex-1">
                     {c.nombre}
                     <span className="block text-apoyo text-texto-secundario">
-                      {c.cuotas} {c.cuotas === 1 ? 'cuota' : 'cuotas'} · {Math.round((c.monto / totalCartera) * 100)} %
+                      {cantidad(c.cuotas, 'cuota')} · {Math.round((c.monto / totalCartera) * 100)} %
                     </span>
                   </span>
                   <span className="font-semibold">{formatCurrency(c.monto)}</span>
