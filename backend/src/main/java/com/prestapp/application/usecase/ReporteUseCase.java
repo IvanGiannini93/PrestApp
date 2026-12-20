@@ -18,6 +18,7 @@ import com.prestapp.domain.repository.ReporteRepository.IngresoMensual;
 import com.prestapp.domain.repository.ReporteRepository.ResumenCobranza;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -101,15 +102,20 @@ public class ReporteUseCase {
         Map<Long, Cuota> masVieja = (ids.isEmpty() ? List.<Cuota>of() : cuotaRepository.findEnMoraDePrestamos(ids)).stream()
                 .collect(Collectors.toMap(c -> c.getPrestamo().getId(), Function.identity(), (primera, otra) -> primera));
         LocalDate hoy = LocalDate.now(clock);
-        Page<PrestamoAtrasadoResponse> filas = atrasos.map(atraso -> {
-            Cuota cuota = masVieja.get(atraso.prestamoId());
-            Cliente cliente = cuota.getPrestamo().getCliente();
-            return new PrestamoAtrasadoResponse(atraso.prestamoId(), cliente.getId(),
-                    ClienteMapper.nombreCompleto(cliente), cliente.getTelefono(), atraso.cuotas(), atraso.total(),
-                    cuota.getId(), cuota.getNumeroCuota(), cuota.getMonto(), cuota.getFechaVencimiento(),
-                    ChronoUnit.DAYS.between(cuota.getFechaVencimiento(), hoy));
-        });
-        return new AtrasadasResponse(cuotaRepository.totalEnMora(), filas);
+        // Si una cuota se cobró entre las dos consultas, su préstamo puede quedar sin cuota en mora: se saltea.
+        List<PrestamoAtrasadoResponse> filas = atrasos.stream()
+                .filter(atraso -> masVieja.containsKey(atraso.prestamoId()))
+                .map(atraso -> {
+                    Cuota cuota = masVieja.get(atraso.prestamoId());
+                    Cliente cliente = cuota.getPrestamo().getCliente();
+                    return new PrestamoAtrasadoResponse(atraso.prestamoId(), cliente.getId(),
+                            ClienteMapper.nombreCompleto(cliente), cliente.getTelefono(), atraso.cuotas(), atraso.total(),
+                            cuota.getId(), cuota.getNumeroCuota(), cuota.getMonto(), cuota.getFechaVencimiento(),
+                            ChronoUnit.DAYS.between(cuota.getFechaVencimiento(), hoy));
+                })
+                .toList();
+        return new AtrasadasResponse(cuotaRepository.totalEnMora(),
+                new PageImpl<>(filas, atrasos.getPageable(), atrasos.getTotalElements()));
     }
 
     private ProximaCuotaResponse toProximaCuotaResponse(Cuota cuota) {

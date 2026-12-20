@@ -1,12 +1,15 @@
 package com.prestapp.application.mapper;
 
 import com.prestapp.application.dto.response.PrestamoResponse;
+import com.prestapp.domain.model.Cuota;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoCuota;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.Comparator;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Mapper para conversión entre entidad Prestamo y DTOs.
@@ -45,6 +48,7 @@ public class PrestamoMapper {
                     .count()
                 : 0;
 
+        Optional<Cuota> proxima = proximaImpaga(prestamo);
         PrestamoResponse.PrestamoResponseBuilder builder = PrestamoResponse.builder()
                 .id(prestamo.getId())
                 .clienteId(prestamo.getCliente() != null ? prestamo.getCliente().getId() : null)
@@ -64,6 +68,8 @@ public class PrestamoMapper {
                 .totalCuotas(totalCuotas)
                 .cuotasPagadas(pagadas)
                 .cuotasPendientes(totalCuotas - pagadas)
+                .proximaCuotaFecha(proxima.map(Cuota::getFechaVencimiento).orElse(null))
+                .proximaCuotaMonto(proxima.map(Cuota::getMonto).orElse(null))
                 .createdAt(prestamo.getCreatedAt());
 
         if (includeCuotas && prestamo.getCuotas() != null) {
@@ -73,6 +79,19 @@ public class PrestamoMapper {
         }
 
         return builder.build();
+    }
+
+    /**
+     * Próxima cuota a cobrar: la impaga (en mora o pendiente) de vencimiento más cercano. Es el mismo criterio que el
+     * orden por vencimiento del listado.
+     */
+    private static Optional<Cuota> proximaImpaga(Prestamo prestamo) {
+        if (prestamo.getCuotas() == null) {
+            return Optional.empty();
+        }
+        return prestamo.getCuotas().stream()
+                .filter(c -> c.getEstado() == EstadoCuota.PENDIENTE || c.getEstado() == EstadoCuota.EN_MORA)
+                .min(Comparator.comparing(Cuota::getFechaVencimiento).thenComparing(Cuota::getNumeroCuota));
     }
 
     /**

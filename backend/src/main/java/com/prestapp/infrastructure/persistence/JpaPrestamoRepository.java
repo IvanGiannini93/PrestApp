@@ -45,7 +45,13 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
               AND (:nombre = '' OR LOWER(c.nombre) LIKE :nombre ESCAPE '\\')
               AND (:apellido = '' OR LOWER(c.apellido) LIKE :apellido ESCAPE '\\')
               AND (:documento = '' OR c.documento LIKE :documento ESCAPE '\\')
-            ORDER BY p.createdAt DESC, p.id DESC
+            ORDER BY CASE WHEN :porVencimiento = true THEN (
+                         SELECT MIN(cu.fechaVencimiento) FROM Cuota cu
+                         WHERE cu.prestamo = p
+                           AND cu.estado IN (com.prestapp.domain.model.enums.EstadoCuota.PENDIENTE,
+                                             com.prestapp.domain.model.enums.EstadoCuota.EN_MORA))
+                     END ASC NULLS LAST,
+                     p.createdAt DESC, p.id DESC
             """,
             countQuery = """
             SELECT COUNT(p) FROM Prestamo p JOIN p.cliente c
@@ -56,7 +62,8 @@ public interface JpaPrestamoRepository extends JpaRepository<Prestamo, Long>, Pr
             """)
     Page<Prestamo> buscar(@Param("todos") boolean todosLosEstados, @Param("estado") EstadoPrestamo estado,
                           @Param("nombre") String nombrePatron, @Param("apellido") String apellidoPatron,
-                          @Param("documento") String documentoPatron, Pageable pageable);
+                          @Param("documento") String documentoPatron,
+                          @Param("porVencimiento") boolean porVencimiento, Pageable pageable);
 
     /**
      * {@inheritDoc}
