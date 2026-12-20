@@ -6,6 +6,7 @@ package com.prestapp.application.dto.response;
  * @param slug   identificador (subdominio)
  * @param nombre nombre visible
  * @param estado ACTIVO o SUSPENDIDO
+ * @param color  color de marca (VERDE, PETROLEO, AZUL, VIOLETA o GRAFITO)
  */
-public record PrestamistaPublicoResponse(String slug, String nombre, String estado) {
+public record PrestamistaPublicoResponse(String slug, String nombre, String estado, String color) {
 }

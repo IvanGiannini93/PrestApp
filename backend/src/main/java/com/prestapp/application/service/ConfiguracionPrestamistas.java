@@ -157,6 +157,6 @@ public class ConfiguracionPrestamistas implements ReglasVigentes {
         return new ConfiguracionDelPrestamista(
                 new ReglasPrestamo(c.getMontoMinimo(), c.getMontoMaximo(), c.getTasaMinima(), c.getTasaMaxima(),
                         c.getPlazoMinimo(), c.getPlazoMaximo(), c.getDiasGraciaMaximo()),
-                ZoneId.of(c.getZonaHoraria()), c.getNombreVisible(), c.getFirmaMails());
+                ZoneId.of(c.getZonaHoraria()), c.getNombreVisible(), c.getFirmaMails(), c.getColorMarca());
     }
 }

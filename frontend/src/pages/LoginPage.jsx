@@ -11,10 +11,12 @@ import Button from '../components/common/Button';
 import Input from '../components/common/Input';
 import { mensajeDeError } from '../utils/respuestas';
 import { guardarTemporal } from '../utils/contrasenaTemporal';
+import { aplicarColorDeMarca } from '../utils/colorDeMarca';
 
 /**
  * Login de los tres roles, con la marca del prestamista. «Olvidé mi contraseña» está siempre a la vista y lleva el
- * usuario escrito; al volver de la recuperación, confirma el cambio con el usuario precargado.
+ * usuario escrito; al volver de la recuperación, confirma el cambio con el usuario precargado. Toma el color del
+ * prestamista; si la dirección no corresponde a ninguno, lo dice en vez de mostrar el formulario.
  * Si ya hay sesión, va a la pantalla inicial del rol.
  */
 function LoginPage() {
@@ -30,6 +32,7 @@ function LoginPage() {
   const [slug] = useState(slugDelPrestamista);
   const [prestamista, setPrestamista] = useState(null);
   const [errorPrestamista, setErrorPrestamista] = useState('');
+  const [noExiste, setNoExiste] = useState(false);
 
   // El aviso de la recuperación se muestra una vez: se saca del historial para que no vuelva al recargar.
   useEffect(() => {
@@ -44,17 +47,15 @@ function LoginPage() {
       .then((response) => {
         const datos = response.data.data;
         setPrestamista(datos);
+        aplicarColorDeMarca(datos.color);
         if (datos.estado === 'SUSPENDIDO') {
           setErrorPrestamista(`${datos.nombre} está suspendido: por ahora no se puede ingresar.`);
         }
       })
-      .catch((err) =>
-        setErrorPrestamista(
-          err.response?.status === 404
-            ? `No existe el prestamista "${slug}". Revisá la dirección.`
-            : 'No se pudo verificar el prestamista. Probá de nuevo en un momento.'
-        )
-      );
+      .catch((err) => {
+        if (err.response?.status === 404) setNoExiste(true);
+        else setErrorPrestamista('No se pudo verificar el prestamista. Probá de nuevo en un momento.');
+      });
   }, [slug]);
 
   // Si ya está logueado, redirigir a su pantalla inicial
@@ -80,6 +81,17 @@ function LoginPage() {
       setLoading(false);
     }
   };
+
+  if (noExiste) {
+    return (
+      <PantallaPublica titulo="No encontramos este prestamista">
+        <p className="text-cuerpo text-texto-secundario text-center">
+          La dirección <span className="font-medium text-texto">{slug}</span> no corresponde a ningún prestamista.
+          Revisá que esté bien escrita o pedile el enlace a quien te da los préstamos.
+        </p>
+      </PantallaPublica>
+    );
+  }
 
   const titulo =
     slug === SLUG_PLATAFORMA

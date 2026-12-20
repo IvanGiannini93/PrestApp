@@ -1,5 +1,6 @@
 package com.prestapp.domain.model;
 
+import com.prestapp.domain.model.enums.ColorMarca;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -7,8 +8,8 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /**
- * Configuración propia de un prestamista: reglas para dar préstamos, zona horaria ("hoy"), nombre visible y firma de
- * los mails. Una fila por prestamista (su id es el del prestamista).
+ * Configuración propia de un prestamista: reglas para dar préstamos, zona horaria ("hoy"), nombre visible, firma de
+ * los mails y color de marca. Una fila por prestamista (su id es el del prestamista).
  */
 @Entity
 @Table(name = "configuracion_prestamista")
@@ -52,6 +53,11 @@ public class ConfiguracionPrestamista implements PerteneceAPrestamista {
 
     @Column(name = "firma_mails", nullable = false, length = 100)
     private String firmaMails;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "color_marca", nullable = false, length = 20)
+    @Builder.Default
+    private ColorMarca colorMarca = ColorMarca.VERDE;
 
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
