@@ -9,7 +9,8 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 /**
- * DTO de solicitud para registro de clientes.
+ * Datos de un cliente, para darlo de alta o editarlo. El email es opcional: sin él no se le mandan mails y entra al
+ * portal con su documento, por un enlace de invitación.
  */
 @Getter
 @Setter
@@ -37,8 +38,7 @@ public class ClienteRequest {
     @Size(max = 20, message = "El teléfono no puede exceder 20 caracteres")
     private String telefono;
 
-    /** Correo electrónico de contacto. */
-    @NotBlank(message = "El email es obligatorio")
+    /** Correo electrónico de contacto (opcional). */
     @Email(message = "El formato del email es inválido")
     @Size(max = 100, message = "El email no puede exceder 100 caracteres")
     private String email;

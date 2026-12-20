@@ -141,6 +141,16 @@ class AislamientoEntrePrestamistasTest {
     }
 
     @Test
+    @Aisla("PUT /api/v1/clientes/{id}")
+    void editarUnClienteDeOtro() throws Exception {
+        rechazado(put("/api/v1/clientes/{id}", b.clienteId()).header("Authorization", a.tokenAdmin())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                        {"nombre":"Cambiado","apellido":"Por A","documento":"99999999","telefono":"1100000000"}
+                        """));
+    }
+
+    @Test
     @Aisla("POST /api/v1/clientes/{id}/invitacion")
     void invitarAUnClienteDeOtro() throws Exception {
         rechazado(post("/api/v1/clientes/{id}/invitacion", b.clienteId()).header("Authorization", a.tokenAdmin()));

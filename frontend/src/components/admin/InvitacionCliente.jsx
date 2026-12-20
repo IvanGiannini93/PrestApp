@@ -20,10 +20,10 @@ function fechaHoraLocal(utc) {
 
 /**
  * Invitación al portal de un cliente: enlace de un solo uso para mandar por WhatsApp (lo principal), mostrar como QR,
- * copiar o imprimir. Generar otro enlace anula el anterior, así que es secundario y pide confirmación. El backend no
- * dice si ya hay una invitación vigente (B8): la primera vez se avisa que una anterior dejaría de servir.
+ * copiar o imprimir. Generar otro enlace anula el anterior, así que es secundario y pide confirmación. Si al cliente ya
+ * se lo invitó (`acceso`), el primer enlace también avisa que el anterior deja de servir.
  * @param {Object} props
- * @param {Object} props.cliente - Cliente (`id`, `nombre`, `nombreCompleto`, `telefono`)
+ * @param {Object} props.cliente - Cliente (`id`, `nombre`, `nombreCompleto`, `telefono`, `acceso`)
  */
 function InvitacionCliente({ cliente }) {
   const [invitacion, setInvitacion] = useState(null);
@@ -144,9 +144,11 @@ function InvitacionCliente({ cliente }) {
           <Button onClick={generar} cargando={generando} className="w-full">
             Crear enlace de invitación
           </Button>
-          <p className="text-minimo text-texto-secundario">
-            Si ya le habías mandado uno, ese deja de servir y vale el nuevo.
-          </p>
+          {cliente.acceso !== 'SIN_INVITAR' && (
+            <p className="text-minimo text-texto-secundario">
+              Si ya le habías mandado uno, ese deja de servir y vale el nuevo.
+            </p>
+          )}
         </>
       )}
 

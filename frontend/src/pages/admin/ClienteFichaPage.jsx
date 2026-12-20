@@ -1,17 +1,19 @@
-import { useCallback, useEffect } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router-dom';
-import { ArrowLeft, HandCoins, MessageCircle, Phone } from 'lucide-react';
+import { ArrowLeft, HandCoins, MessageCircle, Pencil, Phone } from 'lucide-react';
 import { useCarga } from '../../hooks/useCarga';
 import { useVolver } from '../../hooks/useVolver';
-import { getCliente } from '../../api/clienteApi';
+import { getCliente, updateCliente } from '../../api/clienteApi';
 import { getPrestamos } from '../../api/prestamoApi';
 import { contenidoDePagina } from '../../utils/respuestas';
-import { enlaceWhatsApp, formatCurrency } from '../../utils/formatters';
+import { enlaceWhatsApp, formatCurrency, formatDate } from '../../utils/formatters';
 import Button from '../../components/common/Button';
 import Contenido from '../../components/common/Contenido';
 import Esqueleto from '../../components/common/Esqueleto';
 import StatusBadge from '../../components/common/StatusBadge';
 import InvitacionCliente from '../../components/admin/InvitacionCliente';
+import ClienteForm from '../../components/admin/ClienteForm';
+import Modal from '../../components/common/Modal';
 
 /** Estados de un préstamo que todavía debe. */
 const VIGENTES = ['ACTIVO', 'EN_MORA'];
@@ -30,7 +32,7 @@ const cargarFicha = async (id) => {
 
 /**
  * Ficha del cliente (`/admin/clientes/:id`): cuánto debe en total, sus préstamos, Llamar, WhatsApp, «Nuevo préstamo»
- * con el cliente ya elegido y la invitación al portal.
+ * con el cliente ya elegido, «Editar datos», si ya entró al portal y la invitación.
  */
 function ClienteFichaPage() {
   const { id } = useParams();
@@ -39,6 +41,19 @@ function ClienteFichaPage() {
   const cargar = useCallback(() => cargarFicha(id), [id]);
   const { datos, cargando, error, recargar } = useCarga(cargar, 'No se pudo abrir el cliente');
   const { hash } = useLocation();
+  const [editando, setEditando] = useState(false);
+  const [guardando, setGuardando] = useState(false);
+
+  const guardar = async (form) => {
+    setGuardando(true);
+    try {
+      await updateCliente(id, form);
+      setEditando(false);
+      recargar();
+    } finally {
+      setGuardando(false);
+    }
+  };
 
   // «Invitar al portal» (después del alta) entra con #invitacion: se baja hasta ahí cuando la ficha ya cargó.
   useEffect(() => {
@@ -69,11 +84,16 @@ function ClienteFichaPage() {
       </Button>
 
       <section className="bg-superficie border border-borde rounded-tarjeta p-5 space-y-4">
-        <div>
-          <h1 className="text-titulo text-texto">{nombre}</h1>
-          {cliente.razonSocial && cliente.nombreCompleto && (
-            <p className="text-apoyo text-texto-secundario">{cliente.razonSocial}</p>
-          )}
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-titulo text-texto">{nombre}</h1>
+            {cliente.razonSocial && cliente.nombreCompleto && (
+              <p className="text-apoyo text-texto-secundario">{cliente.razonSocial}</p>
+            )}
+          </div>
+          <Button variant="texto" icono={Pencil} onClick={() => setEditando(true)}>
+            Editar datos
+          </Button>
         </div>
 
         {cliente.telefono && (
@@ -110,6 +130,15 @@ function ClienteFichaPage() {
           <dd className="col-span-2 text-texto break-all">{cliente.email || '-'}</dd>
           <dt className="text-texto-secundario">Teléfono</dt>
           <dd className="col-span-2 text-texto">{cliente.telefono || '-'}</dd>
+          <dt className="text-texto-secundario">Portal</dt>
+          <dd className="col-span-2 text-texto">
+            {cliente.acceso && <StatusBadge status={cliente.acceso} />}
+            {cliente.ultimoAcceso && (
+              <span className="block text-minimo text-texto-secundario mt-1">
+                Última vez: {formatDate(cliente.ultimoAcceso)}
+              </span>
+            )}
+          </dd>
         </dl>
       </section>
 
@@ -141,6 +170,10 @@ function ClienteFichaPage() {
       </section>
 
       <InvitacionCliente cliente={cliente} />
+
+      <Modal isOpen={editando} onClose={() => setEditando(false)} title="Editar cliente" variante="formulario">
+        {editando && <ClienteForm inicial={cliente} onSubmit={guardar} loading={guardando} />}
+      </Modal>
     </div>
   );
 }

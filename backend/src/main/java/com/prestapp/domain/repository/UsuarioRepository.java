@@ -1,5 +1,6 @@
 package com.prestapp.domain.repository;
 
+import java.util.Collection;
 import com.prestapp.domain.model.Usuario;
 
 import java.util.List;
@@ -79,4 +80,12 @@ public interface UsuarioRepository {
      * @return sus usuarios ADMIN
      */
     List<Usuario> findAdmins(Long prestamistaId);
+
+    /**
+     * Usuarios de varios clientes de una vez (para el estado de acceso de un listado).
+     *
+     * @param clienteIds clientes
+     * @return sus usuarios (los que tienen), en el prestamista del contexto
+     */
+    List<Usuario> findByClienteIdIn(Collection<Long> clienteIds);
 }

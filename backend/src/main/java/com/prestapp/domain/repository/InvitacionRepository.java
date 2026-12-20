@@ -1,5 +1,7 @@
 package com.prestapp.domain.repository;
 
+import java.util.List;
+import java.util.Collection;
 import com.prestapp.domain.model.Invitacion;
 
 import java.time.LocalDateTime;
@@ -39,4 +41,10 @@ public interface InvitacionRepository {
      * @return cuántas anuló
      */
     int anularPendientes(Long clienteId, LocalDateTime ahora);
+
+    /**
+     * @param clienteIds clientes
+     * @return los que tienen alguna invitación (usada o no): ya se los invitó
+     */
+    List<Long> clientesInvitados(Collection<Long> clienteIds);
 }

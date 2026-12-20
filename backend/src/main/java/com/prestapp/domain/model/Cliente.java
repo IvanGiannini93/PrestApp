@@ -62,8 +62,8 @@ public class Cliente implements PerteneceAPrestamista {
     @Column(nullable = false, length = 20)
     private String telefono;
 
-    /** Correo electrónico de contacto (único por prestamista). */
-    @Column(nullable = false, length = 100)
+    /** Correo electrónico de contacto (único por prestamista); opcional: sin él no se le mandan mails. */
+    @Column(length = 100)
     private String email;
 
     /** Préstamos asociados al cliente. */

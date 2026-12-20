@@ -74,6 +74,19 @@ public class ClienteController {
     }
 
     /**
+     * Edita los datos de un cliente.
+     *
+     * @param id      identificador del cliente
+     * @param request datos nuevos (los mismos del alta; el email es opcional)
+     * @return el cliente actualizado
+     */
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<ClienteResponse>> actualizar(@PathVariable Long id,
+                                                                   @Valid @RequestBody ClienteRequest request) {
+        return ResponseEntity.ok(ApiResponse.success(clienteUseCase.actualizar(id, request), "Cliente actualizado"));
+    }
+
+    /**
      * Genera una contraseña temporal nueva para el cliente y se la envía por mail.
      *
      * @param id identificador del cliente

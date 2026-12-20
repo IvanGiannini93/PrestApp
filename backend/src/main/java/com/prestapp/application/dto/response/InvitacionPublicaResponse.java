@@ -7,7 +7,7 @@ import java.time.LocalDateTime;
  *
  * @param prestamistaSlug   slug del prestamista (una app lo guarda para los próximos ingresos)
  * @param prestamistaNombre nombre visible del prestamista
- * @param username          usuario del cliente (su email)
+ * @param username          usuario del cliente (su email o, si no tiene, su documento)
  * @param nombre            nombre del cliente, para el saludo
  * @param expiraEn          vencimiento de la invitación (UTC)
  */
