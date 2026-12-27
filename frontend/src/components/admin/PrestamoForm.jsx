@@ -129,7 +129,7 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
         diasGracia: parseInt(form.diasGracia) || 0,
         ...(form.enCurso && {
           cuotasCobradas: parseInt(cuotasCobradas),
-          pagoParcial: pagoParcial === '' ? null : parseFloat(pagoParcial),
+          pagoParcial: parseFloat(pagoParcial) > 0 ? parseFloat(pagoParcial) : null,
         }),
       })
     );

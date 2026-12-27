@@ -101,7 +101,7 @@ public class PrestamoUseCase {
         saved.setCuotas(savedCuotas);
 
         if (request.esEnCurso()) {
-            registrarLoYaCobrado(saved, request.getCuotasCobradas(), request.getPagoParcial());
+            registrarLoYaCobrado(saved, request.getCuotasCobradas(), request.tienePagoParcial() ? request.getPagoParcial() : null);
         }
         return prestamoMapper.toResponse(saved, true);
     }
