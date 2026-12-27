@@ -28,18 +28,21 @@ otro). Costo aproximado: 15–20 USD por mes en total.
    ```
    Agrega 2 GB de swap e instala Docker con compose, Caddy, cron y la AWS CLI, y crea `/opt/prestapp`. Cerrá la sesión y
    volvé a entrar; después seguí con «Primer despliegue» clonando en `/opt/prestapp`.
-7. **DNS**: con el dominio de otro sitio (por ejemplo, una tienda en `tudominio.com`) se usa un subdominio como base:
-   `DOMINIO_BASE=app.tudominio.com`, y los prestamistas entran por `garcia.app.tudominio.com`. En la zona DNS del dominio
-   (Lightsail, Route 53 o el proveedor) van dos registros `A` a la IP estática: `app` y `*.app`. El resto del dominio no
-   se toca.
+7. **DNS** (el dominio es `prestappweb.com`, registrado en Porkbun, con su DNS): en Porkbun → *Domain Management* →
+   *DNS*, borrá los registros de estacionamiento que trae (`ALIAS`/`CNAME` a `pixie.porkbun.com`) y creá dos
+   registros `A` a la IP estática: host vacío (`prestappweb.com`) y host `*` (`*.prestappweb.com`, que cubre `admin`
+   y a cada prestamista). Comprobá con `nslookup garcia.prestappweb.com`: tiene que dar la IP estática.
+   Con el dominio de otro sitio también sirve un subdominio como base (`DOMINIO_BASE=app.otrodominio.com`, registros
+   `app` y `*.app`).
 8. **Mails con Amazon SES** (en lugar de Gmail):
-   - SES → *Identities* → verificá el dominio (`tudominio.com`) y cargá en el DNS los registros DKIM que muestra.
+   - SES → *Identities* → verificá el dominio (`prestappweb.com`) con *Easy DKIM* y cargá en Porkbun los tres `CNAME` que
+     muestra; agregá también el `TXT` de SPF del dominio: `v=spf1 include:amazonses.com ~all`.
    - *SMTP settings* → *Create SMTP credentials*: dan un usuario y una contraseña SMTP (no son los de la cuenta de AWS).
    - Pedí **acceso de producción** (*Account dashboard* → *Request production access*): hasta que lo aprueben (1–2 días)
      solo se puede mandar a direcciones verificadas.
    - En el `.env`: `MAIL_HOST=email-smtp.<región>.amazonaws.com`, `MAIL_PORT=587`, `MAIL_USERNAME` y `MAIL_PASSWORD` con
      las credenciales SMTP, y **`MAIL_FROM` obligatoria** con una dirección del dominio verificado
-     (`MAIL_FROM="PrestApp <no-responder@tudominio.com>"`): el usuario SMTP de SES no es una dirección. Cada mail sale con
+     (`MAIL_FROM="PrestApp <no-responder@prestappweb.com>"`): el usuario SMTP de SES no es una dirección. Cada mail sale con
      el nombre del prestamista y esa dirección.
 9. **Backups en S3**: un bucket privado (ej. `prestapp-backups-<algo>`, con una regla de ciclo de vida que borre a los
    90 días) y un usuario IAM solo con `s3:PutObject` sobre ese bucket. En el servidor, `aws configure` con sus claves y
@@ -55,8 +58,8 @@ docker compose -f docker-compose.prod.yml ps        # los tres en "healthy"
 ```
 
 - `JWT_SECRET`: `openssl rand -base64 48`.
-- `DOMINIO_BASE`: el dominio de la app (`ejemplo.com`). Cada prestamista entra por su subdominio (`garcia.ejemplo.com`):
-  el DNS y el certificado tienen que cubrir `*.ejemplo.com` (ver «HTTPS y subdominios»).
+- `DOMINIO_BASE`: el dominio de la app (`prestappweb.com`). Cada prestamista entra por su subdominio (`garcia.prestappweb.com`):
+  el DNS y el certificado tienen que cubrir `*.prestappweb.com` (ver «HTTPS y subdominios»).
 - Base de datos: dos usuarios. `DB_USERNAME` / `DB_PASSWORD` es el dueño del esquema (en este compose, el superusuario del
   contenedor): solo lo usa Flyway para migrar. La app se conecta con `DB_APP_USERNAME` / `DB_APP_PASSWORD`, un usuario sin
   privilegios que Flyway crea solo al arrancar, al que le aplica Row Level Security (aislamiento entre prestamistas).
@@ -76,8 +79,8 @@ Ningún paso de esta sección se repite por prestamista.
 
 1. **DNS**: un registro `A` (y `AAAA` si hay IPv6) para `DOMINIO_BASE` y uno comodín `*.DOMINIO_BASE`, los dos a la IP del
    servidor. El comodín cubre `admin` y a todos los prestamistas, presentes y futuros.
-2. **Caddy** delante del compose, con el archivo de ejemplo [`deploy/Caddyfile`](deploy/Caddyfile) (reemplazá `ejemplo.com`
-   y el puerto por tu `DOMINIO_BASE` y tu `HTTP_PORT`, por ejemplo `HTTP_PORT=127.0.0.1:8080`: con la IP delante, nginx
+2. **Caddy** delante del compose, con el archivo de ejemplo [`deploy/Caddyfile`](deploy/Caddyfile) (ya trae `prestappweb.com`;
+   con otro dominio, reemplazalo junto con el puerto por tu `DOMINIO_BASE` y tu `HTTP_PORT`, por ejemplo `HTTP_PORT=127.0.0.1:8080`: con la IP delante, nginx
    escucha solo en el servidor y no queda expuesto por HTTP plano aunque el firewall lo deje pasar).
    Con el Caddy de `preparar-servidor.sh`: `sudo cp deploy/Caddyfile /etc/caddy/Caddyfile`, editarlo y
    `sudo systemctl reload caddy`.

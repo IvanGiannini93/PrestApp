@@ -14,6 +14,10 @@ cd "$(dirname "$0")/.."
 variable() { { grep -E "^$1=" .env || true; } | tail -n 1 | cut -d= -f2- | tr -d "\"'\r"; }
 DB_USERNAME="$(variable DB_USERNAME)"
 BACKUP_S3_BUCKET="$(variable BACKUP_S3_BUCKET)"
+if [ -z "$DB_USERNAME" ]; then
+  echo "$(date '+%F %T') error: falta DB_USERNAME en $(pwd)/.env" >&2
+  exit 1
+fi
 
 mkdir -p backups
 ARCHIVO="backups/prestapp_$(date +%F_%H%M).dump"
