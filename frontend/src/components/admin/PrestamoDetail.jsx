@@ -98,7 +98,7 @@ function PrestamoDetail({ prestamo, onCobrado, onAnular, onCancelar, onBack }) {
   };
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-5xl space-y-4">
       <div className="flex items-center justify-between">
         <Button variant="texto" icono={ArrowLeft} onClick={onBack} className="-ml-4">
           Préstamos
