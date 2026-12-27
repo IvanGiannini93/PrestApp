@@ -78,7 +78,7 @@ function ClienteFichaPage() {
     .reduce((suma, p) => suma + Number(p.saldoRestante), 0);
 
   return (
-    <div className="max-w-3xl space-y-4">
+    <div className="max-w-5xl space-y-4">
       <Button variant="texto" icono={ArrowLeft} onClick={volver} className="-ml-4">
         Clientes
       </Button>

@@ -8,7 +8,6 @@ const COLUMNAS = [
   { key: 'fechaPago', label: 'Fecha' },
   { key: 'monto', label: 'Monto' },
   { key: 'medioPago', label: 'Medio' },
-  { key: 'registradoPor', label: 'Registró' },
   { key: 'estado', label: 'Estado', tarjeta: 'esquina' },
 ];
 
@@ -27,7 +26,12 @@ function PagoHistorial({ pagos }) {
       case 'numeroCuota':
         return `Cuota ${pago.numeroCuota}`;
       case 'fechaPago':
-        return formatDate(pago.fechaPago);
+        return (
+          <>
+            {formatDate(pago.fechaPago)}
+            <span className="block text-minimo text-texto-secundario">Registró {pago.registradoPor}</span>
+          </>
+        );
       case 'monto':
         return (
           <span className={pago.anulado ? 'line-through text-texto-secundario' : 'font-medium'}>
