@@ -73,7 +73,7 @@ public class ReglasPrestamoValidator implements ConstraintValidator<ReglasPresta
             if (fechaInicio != null && fechaInicio.isBefore(hoy)) {
                 valido = error(context, "fechaInicio", "La fecha de primer cobro no puede ser anterior a hoy");
             }
-            if ((request.getCuotasCobradas() != null && request.getCuotasCobradas() > 0) || request.getPagoParcial() != null) {
+            if ((request.getCuotasCobradas() != null && request.getCuotasCobradas() > 0) || request.tienePagoParcial()) {
                 valido = error(context, "cuotasCobradas", "Lo ya cobrado se carga solo en un préstamo en curso");
             }
             return valido;

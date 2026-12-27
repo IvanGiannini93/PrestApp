@@ -64,9 +64,14 @@ public class PrestamoRequest {
     @Min(value = 0, message = "Las cuotas cobradas no pueden ser negativas")
     private Integer cuotasCobradas;
 
-    /** Préstamo en curso: lo que ya se cobró de la cuota siguiente a las cobradas (opcional). */
-    @Positive(message = "El pago parcial tiene que ser mayor que cero")
+    /** Préstamo en curso: lo que ya se cobró de la cuota siguiente a las cobradas (opcional; 0 = nada). */
+    @PositiveOrZero(message = "El pago parcial no puede ser negativo")
     private BigDecimal pagoParcial;
+
+    /** Si hay pago parcial: 0 o vacío es que no se cobró nada de la cuota siguiente. */
+    public boolean tienePagoParcial() {
+        return pagoParcial != null && pagoParcial.signum() > 0;
+    }
 
     /** Si es un préstamo en curso. */
     public boolean esEnCurso() {

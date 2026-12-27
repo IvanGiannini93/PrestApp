@@ -115,6 +115,15 @@ class PrestamoEnCursoTest {
     }
 
     @Test
+    void unPagoParcialEnCeroEsSinPagoParcial() throws Exception {
+        JsonNode prestamo = data(crear("""
+                "enCurso":true,"cuotasCobradas":1,"pagoParcial":0""", HOY.minusWeeks(1))
+                .andExpect(status().isCreated()));
+        assertThat(prestamo.get("saldoRestante").decimalValue()).isEqualByComparingTo("8750");
+        assertThat(prestamo.at("/cuotas/1/montoPagado").decimalValue()).isEqualByComparingTo("0");
+    }
+
+    @Test
     void elPagoParcialTieneQueSerMenorQueLaCuota() throws Exception {
         crear("""
                 "enCurso":true,"cuotasCobradas":1,"pagoParcial":1250""", HOY.minusWeeks(2))
