@@ -6,8 +6,8 @@ import Alerta from '../common/Alerta';
 import ClienteForm from './ClienteForm';
 import SelectorCliente from './SelectorCliente';
 import { createCliente, getTodosLosClientes } from '../../api/clienteApi';
-import { cantidad, formatCurrency, formatFechaLarga } from '../../utils/formatters';
-import { FRECUENCIAS, simularPrestamo } from '../../utils/cuotas';
+import { cantidad, fechaEnDias, formatCurrency, formatFechaLarga } from '../../utils/formatters';
+import { FRECUENCIAS, simularEnCurso, simularPrestamo } from '../../utils/cuotas';
 import { useConfiguracion } from '../../hooks/useConfiguracion';
 import { useEnvioFormulario } from '../../hooks/useEnvioFormulario';
 import { useCarga } from '../../hooks/useCarga';
@@ -20,6 +20,8 @@ const CLAVES_DEL_SERVIDOR = {
   plazo: ['plazo', 'cuotas'],
   diasGracia: ['gracia'],
   fechaInicio: ['fecha'],
+  cuotasCobradas: ['cobradas'],
+  pagoParcial: ['parcial'],
 };
 
 /**
@@ -42,6 +44,8 @@ function fueraDeRegla(valor, minimo, maximo, formato = String) {
  * Formulario de préstamo: cliente con búsqueda (o uno nuevo sin salir), monto, interés total, cuotas, frecuencia y
  * primer cobro; días de gracia en «Más opciones». Abajo, fijo, el resumen de lo que se va a crear. Los límites de
  * Configuración se muestran solo si el valor se pasa: el backend los vuelve a validar.
+ * Con «Ya lo venía cobrando» se carga un préstamo en curso (ej. del cuaderno): el primer cobro puede ser pasado y se
+ * indica lo ya cobrado; las cuotas vencidas sin cobrar quedan atrasadas.
  * @param {Object} props
  * @param {Function} props.onSubmit - `(datos) => Promise`; si falla, el error queda en el formulario, junto al campo
  * @param {boolean} props.loading - Estado de carga
@@ -56,6 +60,9 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
     frecuencia: 'SEMANAL',
     fechaInicio: '',
     diasGracia: '0',
+    enCurso: false,
+    cuotasCobradas: '',
+    pagoParcial: '',
   });
   const [creandoCliente, setCreandoCliente] = useState(false);
   const [guardandoCliente, setGuardandoCliente] = useState(false);
@@ -71,6 +78,8 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
   } = useCarga(getTodosLosClientes, 'No se pudieron cargar los clientes');
 
   const simulacion = simularPrestamo(form);
+  const hoy = fechaEnDias(0);
+  const enCurso = form.enCurso ? simularEnCurso(form, hoy) : null;
   const fuera = {
     monto: fueraDeRegla(form.monto, reglas?.montoMinimo, reglas?.montoMaximo, formatCurrency),
     tasaInteres: fueraDeRegla(form.tasaInteres, reglas?.tasaMinima, reglas?.tasaMaxima, (v) => `${v} %`),
@@ -93,6 +102,7 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
         tasaInteres: 'Completá el interés (puede ser 0)',
         plazo: 'Completá la cantidad de cuotas',
         fechaInicio: 'Elegí la fecha del primer cobro',
+        ...(form.enCurso && { cuotasCobradas: 'Completá cuántas cuotas ya cobró (puede ser 0)' }),
       }).filter(([campo]) => form[campo] === '' || form[campo] === undefined)
     );
     if (Object.keys(faltan).length > 0) {
@@ -100,15 +110,27 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
       return;
     }
     if (Object.values(fuera).some(Boolean)) return;
+    if (!form.enCurso && form.fechaInicio < hoy) {
+      setErrores({
+        ...errores,
+        fechaInicio: 'El primer cobro no puede ser pasado. Si ya lo venía cobrando, marcá «Ya lo venía cobrando».',
+      });
+      return;
+    }
     setErrores({});
+    const { cuotasCobradas, pagoParcial, ...datos } = form;
     enviar(() =>
       onSubmit({
-        ...form,
+        ...datos,
         clienteId: parseInt(form.clienteId),
         monto: parseFloat(form.monto),
         tasaInteres: parseFloat(form.tasaInteres),
         plazo: parseInt(form.plazo),
         diasGracia: parseInt(form.diasGracia) || 0,
+        ...(form.enCurso && {
+          cuotasCobradas: parseInt(cuotasCobradas),
+          pagoParcial: pagoParcial === '' ? null : parseFloat(pagoParcial),
+        }),
       })
     );
   };
@@ -207,8 +229,24 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
         </Input>
       </div>
 
+      <label className="flex items-start gap-3 min-h-11 cursor-pointer">
+        <input
+          type="checkbox"
+          className="mt-1 h-5 w-5 accent-marca"
+          checked={form.enCurso}
+          onChange={(e) => cambiar('enCurso', e.target.checked)}
+        />
+        <span>
+          <span className="block text-apoyo font-medium text-texto">Ya lo venía cobrando</span>
+          <span className="block text-minimo text-texto-secundario">
+            Para pasar a la app un préstamo que empezó antes (por ejemplo, anotado en un cuaderno): el primer cobro
+            puede ser una fecha pasada y cargás lo que ya cobraste.
+          </span>
+        </span>
+      </label>
+
       <Input
-        label="Primer cobro"
+        label={form.enCurso ? 'Primer cobro (la fecha original)' : 'Primer cobro'}
         id="fechaInicio"
         error={errores.fechaInicio}
         type="date"
@@ -216,6 +254,33 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
         onChange={handleChange('fechaInicio')}
         required
       />
+
+      {form.enCurso && (
+        <div className="grid grid-cols-2 gap-4">
+          <Input
+            label="Cuotas ya cobradas"
+            ayuda="Enteras, desde la primera."
+            id="cuotasCobradas"
+            error={errores.cuotasCobradas}
+            type="number"
+            inputMode="numeric"
+            value={form.cuotasCobradas}
+            onChange={handleChange('cuotasCobradas')}
+            placeholder="0"
+            required
+          />
+          <Input
+            label="Pago parcial (opcional)"
+            ayuda="Lo que ya cobraste de la cuota siguiente."
+            id="pagoParcial"
+            error={errores.pagoParcial}
+            type="monto"
+            value={form.pagoParcial}
+            onChange={handleChange('pagoParcial')}
+            placeholder="0"
+          />
+        </div>
+      )}
 
       <details className="group" open={Number(form.diasGracia) > 0 || !!fuera.diasGracia || !!errores.diasGracia}>
         <summary className="cursor-pointer list-none text-apoyo font-medium text-marca min-h-11 flex items-center">
@@ -247,13 +312,26 @@ function PrestamoForm({ onSubmit, loading, clienteInicial = '' }) {
                     ? `, el ${formatFechaLarga(simulacion.primera)}`
                     : `, del ${formatFechaLarga(simulacion.primera)} al ${formatFechaLarga(simulacion.ultimaFecha)}`)}
                 . Ganás <strong>{formatCurrency(simulacion.ganancia)}</strong>.
+                {enCurso && (
+                  <>
+                    {' '}
+                    Ya cobrado: <strong>{formatCurrency(enCurso.cobrado)}</strong>
+                    {enCurso.atrasadas > 0 && (
+                      <>
+                        ; {cantidad(enCurso.atrasadas, 'cuota')}{' '}
+                        {enCurso.atrasadas === 1 ? 'queda atrasada' : 'quedan atrasadas'}
+                      </>
+                    )}
+                    .
+                  </>
+                )}
               </>
             ) : (
               <span className="text-texto-secundario">Completá monto, interés y cuotas para ver el resumen.</span>
             )}
           </p>
           <Button type="submit" cargando={loading} className="shrink-0">
-            Crear préstamo
+            {form.enCurso ? 'Cargar préstamo' : 'Crear préstamo'}
           </Button>
         </div>
       </AccionesModal>

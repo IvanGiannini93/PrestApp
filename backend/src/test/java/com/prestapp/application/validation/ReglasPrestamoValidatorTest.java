@@ -67,6 +67,29 @@ class ReglasPrestamoValidatorTest {
     }
 
     @Test
+    void unPrestamoEnCursoAdmiteUnPrimerCobroPasadoHastaTresAnios() {
+        assertThat(errores(enCurso(pedido("5000", "10", 12, 0, HOY.minusYears(1)), 2, null))).isEmpty();
+        assertThat(errores(enCurso(pedido("5000", "10", 12, 0, HOY.minusYears(3)), 0, null))).isEmpty();
+        assertThat(errores(enCurso(pedido("5000", "10", 12, 0, HOY.minusYears(3).minusDays(1)), 0, null)))
+                .containsExactly("fechaInicio: La fecha de primer cobro de un préstamo en curso puede ser de hasta 3 años atrás");
+    }
+
+    @Test
+    void unPrestamoEnCursoNecesitaMenosCuotasCobradasQueElTotal() {
+        assertThat(errores(enCurso(pedido("5000", "10", 12, 0, HOY.minusMonths(2)), null, null)))
+                .containsExactly("cuotasCobradas: Indicá cuántas cuotas ya se cobraron (puede ser 0)");
+        assertThat(errores(enCurso(pedido("5000", "10", 12, 0, HOY.minusMonths(2)), 12, null))).containsExactly(
+                "cuotasCobradas: Las cuotas cobradas tienen que ser menos que el total: si ya cobró todas, no hace falta cargarlo");
+    }
+
+    @Test
+    void loYaCobradoSoloSeCargaEnUnPrestamoEnCurso() {
+        PrestamoRequest nuevo = pedido("5000", "10", 12, 0, HOY);
+        nuevo.setCuotasCobradas(2);
+        assertThat(errores(nuevo)).containsExactly("cuotasCobradas: Lo ya cobrado se carga solo en un préstamo en curso");
+    }
+
+    @Test
     void conOtraConfiguracionCambianLosLimitesYLosMensajes() {
         ReglasPrestamo propias = new ReglasPrestamo(new BigDecimal("500"), new BigDecimal("50000"),
                 new BigDecimal("1"), new BigDecimal("50"), 2, 24, 10);
@@ -95,7 +118,15 @@ class ReglasPrestamoValidatorTest {
     }
 
     private static PrestamoRequest pedido(String monto, String tasa, int plazo, int diasGracia, LocalDate inicio) {
-        return new PrestamoRequest(1L, new BigDecimal(monto), new BigDecimal(tasa), plazo, "SEMANAL", inicio, diasGracia);
+        return new PrestamoRequest(1L, new BigDecimal(monto), new BigDecimal(tasa), plazo, "SEMANAL", inicio, diasGracia,
+                null, null, null);
+    }
+
+    private static PrestamoRequest enCurso(PrestamoRequest request, Integer cobradas, BigDecimal parcial) {
+        request.setEnCurso(true);
+        request.setCuotasCobradas(cobradas);
+        request.setPagoParcial(parcial);
+        return request;
     }
 
     /** Validador de Bean Validation que crea {@link ReglasPrestamoValidator} con las reglas y un reloj fijo. */

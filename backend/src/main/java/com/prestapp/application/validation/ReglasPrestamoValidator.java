@@ -68,11 +68,32 @@ public class ReglasPrestamoValidator implements ConstraintValidator<ReglasPresta
         }
 
         LocalDate fechaInicio = request.getFechaInicio();
-        if (fechaInicio != null && fechaInicio.isBefore(LocalDate.now(clock))) {
-            valido = error(context, "fechaInicio", "La fecha de primer cobro no puede ser anterior a hoy");
+        LocalDate hoy = LocalDate.now(clock);
+        if (!request.esEnCurso()) {
+            if (fechaInicio != null && fechaInicio.isBefore(hoy)) {
+                valido = error(context, "fechaInicio", "La fecha de primer cobro no puede ser anterior a hoy");
+            }
+            if ((request.getCuotasCobradas() != null && request.getCuotasCobradas() > 0) || request.getPagoParcial() != null) {
+                valido = error(context, "cuotasCobradas", "Lo ya cobrado se carga solo en un préstamo en curso");
+            }
+            return valido;
+        }
+        if (fechaInicio != null && fechaInicio.isBefore(hoy.minusYears(ANIOS_EN_CURSO))) {
+            valido = error(context, "fechaInicio",
+                    "La fecha de primer cobro de un préstamo en curso puede ser de hasta " + ANIOS_EN_CURSO + " años atrás");
+        }
+        Integer cobradas = request.getCuotasCobradas();
+        if (cobradas == null) {
+            valido = error(context, "cuotasCobradas", "Indicá cuántas cuotas ya se cobraron (puede ser 0)");
+        } else if (plazo != null && cobradas >= plazo) {
+            valido = error(context, "cuotasCobradas",
+                    "Las cuotas cobradas tienen que ser menos que el total: si ya cobró todas, no hace falta cargarlo");
         }
         return valido;
     }
+
+    /** Hasta cuántos años atrás puede ser el primer cobro de un préstamo en curso (evita fechas mal tipeadas). */
+    static final int ANIOS_EN_CURSO = 3;
 
     private static boolean error(ConstraintValidatorContext context, String campo, String mensaje) {
         // Los mensajes no llevan datos del usuario, solo valores de configuración: no hay interpolación peligrosa.

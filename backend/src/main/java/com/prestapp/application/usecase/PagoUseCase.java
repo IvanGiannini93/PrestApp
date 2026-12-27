@@ -96,14 +96,7 @@ public class PagoUseCase {
         cuota.sumarPago(monto, fecha);
         prestamo.recalcularEstadoYSaldo();
 
-        Pago pago = pagoRepository.save(Pago.builder()
-                .prestamistaId(cuota.getPrestamistaId())
-                .cuota(cuota)
-                .monto(monto)
-                .fechaPago(fecha)
-                .medioPago(medio)
-                .registradoPor(usuario)
-                .build());
+        Pago pago = pagoRepository.save(Pago.de(cuota, monto, fecha, medio, usuario));
         log.info("Pago {} registrado: {} de la cuota {} del préstamo {} con fecha {}, {} por {}",
                 pago.getId(), monto, cuota.getId(), prestamo.getId(), fecha, medio, usuario);
         return pagoMapper.toResponse(pago);
@@ -201,10 +194,13 @@ public class PagoUseCase {
         return pedida;
     }
 
-    /** NO_REGISTRADO solo existe para los pagos anteriores al registro del medio: no se acepta en uno nuevo. */
+    /**
+     * NO_REGISTRADO (pagos anteriores al registro del medio) y CARGA_INICIAL (cuotas cobradas antes de cargar un
+     * préstamo en curso) los pone el sistema: no se aceptan en un pago nuevo.
+     */
     private static MedioPago parsearMedioPago(String valor) {
         return ValorEnum.buscar(MedioPago.class, valor)
-                .filter(medio -> medio != MedioPago.NO_REGISTRADO)
+                .filter(medio -> medio != MedioPago.NO_REGISTRADO && medio != MedioPago.CARGA_INICIAL)
                 .orElseThrow(() -> new BusinessException("Medio de pago inválido: usá EFECTIVO, TRANSFERENCIA u OTRO"));
     }
 }
