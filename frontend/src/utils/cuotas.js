@@ -59,3 +59,23 @@ export function simularPrestamo({ monto, tasaInteres, plazo, frecuencia, fechaIn
     ultimaFecha: fechaInicio ? fechaCuota(fechaInicio, frecuencia, cantidad, gracia) : null,
   };
 }
+
+/**
+ * Cómo queda un préstamo en curso al cargarlo: cuántas de las cuotas sin cobrar ya vencieron (quedan atrasadas) y
+ * cuánto se cobró antes, con las mismas reglas que el backend.
+ * @param {Object} datos - Los de `simularPrestamo`, más `cuotasCobradas` y `pagoParcial`
+ * @param {string} hoy - `yyyy-MM-dd`
+ * @returns {Object|null} `{ cobrado, atrasadas }`, o `null` si falta algo
+ */
+export function simularEnCurso(datos, hoy) {
+  const simulacion = simularPrestamo(datos);
+  const cobradas = parseInt(datos.cuotasCobradas, 10);
+  if (!simulacion || !datos.fechaInicio || !(cobradas >= 0) || cobradas >= simulacion.cantidad) return null;
+  const gracia = parseInt(datos.diasGracia, 10) || 0;
+  let atrasadas = 0;
+  for (let numero = cobradas + 1; numero <= simulacion.cantidad; numero++) {
+    if (fechaCuota(datos.fechaInicio, datos.frecuencia, numero, gracia) < hoy) atrasadas++;
+  }
+  const parcial = Number(datos.pagoParcial) || 0;
+  return { cobrado: Math.round((simulacion.cuota * cobradas + parcial) * 100) / 100, atrasadas };
+}

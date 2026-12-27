@@ -79,6 +79,27 @@ public class Pago implements PerteneceAPrestamista {
     private LocalDateTime anuladoAt;
 
     /**
+     * Un pago nuevo (vigente) de una cuota, del mismo prestamista que la cuota.
+     *
+     * @param cuota         cuota que se paga
+     * @param monto         monto pagado
+     * @param fecha         fecha real del cobro
+     * @param medio         medio de pago
+     * @param registradoPor usuario que lo registra
+     * @return pago sin guardar
+     */
+    public static Pago de(Cuota cuota, BigDecimal monto, LocalDate fecha, MedioPago medio, String registradoPor) {
+        return Pago.builder()
+                .prestamistaId(cuota.getPrestamistaId())
+                .cuota(cuota)
+                .monto(monto)
+                .fechaPago(fecha)
+                .medioPago(medio)
+                .registradoPor(registradoPor)
+                .build();
+    }
+
+    /**
      * Establece la fecha de creación antes de persistir.
      */
     @PrePersist

@@ -11,13 +11,16 @@ export const MEDIOS_PAGO = [
   { value: 'OTRO', label: 'Otro' },
 ];
 
+/** Medios que pone el sistema y no se eligen al pagar. */
+const MEDIOS_DEL_SISTEMA = { NO_REGISTRADO: 'Sin registrar', CARGA_INICIAL: 'Carga inicial' };
+
 /**
  * Nombre legible de un medio de pago.
  * @param {string} medio - Valor del backend
  * @returns {string} Etiqueta
  */
 export const etiquetaMedioPago = (medio) =>
-  MEDIOS_PAGO.find((m) => m.value === medio)?.label || (medio === 'NO_REGISTRADO' ? 'Sin registrar' : medio);
+  MEDIOS_PAGO.find((m) => m.value === medio)?.label || MEDIOS_DEL_SISTEMA[medio] || medio;
 
 /** Hasta cuántos días atrás se puede registrar un cobro (como `PagoUseCase.DIAS_HACIA_ATRAS` del backend). */
 export const DIAS_HACIA_ATRAS = 30;

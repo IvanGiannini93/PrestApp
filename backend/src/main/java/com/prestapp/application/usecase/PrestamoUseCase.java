@@ -2,17 +2,22 @@ package com.prestapp.application.usecase;
 
 import com.prestapp.application.dto.request.PrestamoRequest;
 import com.prestapp.application.dto.response.PrestamoResponse;
+import com.prestapp.application.exception.BusinessException;
 import com.prestapp.application.mapper.PrestamoMapper;
+import com.prestapp.application.security.CurrentUser;
 import com.prestapp.application.util.ValorEnum;
 import com.prestapp.domain.model.Cliente;
 import com.prestapp.domain.model.Cuota;
+import com.prestapp.domain.model.Pago;
 import com.prestapp.domain.model.Prestamo;
 import com.prestapp.domain.model.enums.EstadoCuota;
 import com.prestapp.domain.model.enums.EstadoPrestamo;
 import com.prestapp.domain.model.enums.OrdenPrestamos;
 import com.prestapp.domain.model.enums.FrecuenciaPago;
+import com.prestapp.domain.model.enums.MedioPago;
 import com.prestapp.domain.repository.ClienteRepository;
 import com.prestapp.domain.repository.CuotaRepository;
+import com.prestapp.domain.repository.PagoRepository;
 import com.prestapp.domain.repository.PrestamoRepository;
 import com.prestapp.domain.service.CuotaCalculatorService;
 import com.prestapp.application.exception.ResourceNotFoundException;
@@ -22,6 +27,9 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.LocalDate;
 import java.util.List;
 import java.text.Normalizer;
 import java.util.Locale;
@@ -45,12 +53,16 @@ public class PrestamoUseCase {
     private final CuotaRepository cuotaRepository;
     private final CuotaCalculatorService cuotaCalculatorService;
     private final PrestamoMapper prestamoMapper;
+    private final PagoRepository pagoRepository;
+    private final CurrentUser currentUser;
+    private final Clock clock;
 
     /**
      * Crea un nuevo préstamo con cálculo automático de cuotas.
      * <p>
      * Valida que el cliente exista, crea el préstamo, calcula las cuotas
-     * según los parámetros y persiste todo en una transacción.
+     * según los parámetros y persiste todo en una transacción. Un préstamo en curso, además, registra lo ya cobrado
+     * (ver {@link #registrarLoYaCobrado}).
      * </p>
      *
      * @param request DTO con parámetros del préstamo
@@ -88,7 +100,41 @@ public class PrestamoUseCase {
         List<Cuota> savedCuotas = cuotaRepository.saveAll(cuotas);
         saved.setCuotas(savedCuotas);
 
+        if (request.esEnCurso()) {
+            registrarLoYaCobrado(saved, request.getCuotasCobradas(), request.getPagoParcial());
+        }
         return prestamoMapper.toResponse(saved, true);
+    }
+
+    /**
+     * Préstamo en curso: las primeras {@code cobradas} cuotas quedan PAGADAS y, si hay pago parcial, se suma a la
+     * siguiente. Cada uno deja su pago con medio {@link MedioPago#CARGA_INICIAL}, con fecha de su vencimiento (o hoy,
+     * si se cobró por adelantado), así el historial queda completo. Las vencidas sin cobrar quedan EN_MORA en el
+     * momento y el estado y el saldo del préstamo se recalculan.
+     */
+    private void registrarLoYaCobrado(Prestamo prestamo, int cobradas, BigDecimal pagoParcial) {
+        LocalDate hoy = LocalDate.now(clock);
+        String usuario = currentUser.username();
+        List<Cuota> cuotas = prestamo.getCuotas();
+        for (Cuota cuota : cuotas.subList(0, cobradas)) {
+            cobrar(cuota, cuota.saldo(), hoy, usuario);
+        }
+        if (pagoParcial != null) {
+            Cuota siguiente = cuotas.get(cobradas);
+            if (pagoParcial.compareTo(siguiente.saldo()) >= 0) {
+                throw new BusinessException("El pago parcial tiene que ser menor que la cuota #"
+                        + siguiente.getNumeroCuota() + ": si se cobró entera, sumala a las cuotas cobradas");
+            }
+            cobrar(siguiente, pagoParcial, hoy, usuario);
+        }
+        cuotas.forEach(cuota -> cuota.marcarEnMoraSiVencio(hoy));
+        prestamo.recalcularEstadoYSaldo();
+    }
+
+    private void cobrar(Cuota cuota, BigDecimal monto, LocalDate hoy, String usuario) {
+        LocalDate fecha = cuota.getFechaVencimiento().isAfter(hoy) ? hoy : cuota.getFechaVencimiento();
+        cuota.sumarPago(monto, fecha);
+        pagoRepository.save(Pago.de(cuota, monto, fecha, MedioPago.CARGA_INICIAL, usuario));
     }
 
     /**
